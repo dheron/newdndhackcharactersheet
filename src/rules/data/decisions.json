@@ -87,6 +87,9 @@
     ],
     "languages": ["Thieves' Cant"]
   },
+  "twoWeaponFighting": {
+    "rule": "How the sheet reads two-weapon fighting (Player's Handbook v3, Combat) where the handbook is silent (David, 6 December 2026). The off-hand attack uses the same Hit Bns as any weapon; only its damage changes. 'A different Light melee weapon' means a second weapon, so two of the same (e.g. 2 Daggers) are allowed when the inventory holds two. A Ranger's 'no size restriction' means any melee weapon without the Two-Handed trait, in either hand. One melee row at a time is marked Off-hand (a screen-only tick in its Note box; 'Off-hand' prints in the note)."
+  },
   "preparing": "Spells are prepared like 5e: mark spells prepared, spend slots separately.",
   "cantripClasses": ["Wizard", "Cleric", "Druid", "Bard"],
   "alignments": {

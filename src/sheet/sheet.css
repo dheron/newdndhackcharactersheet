@@ -1041,6 +1041,25 @@
   max-width: 70%;
 }
 
+.pg .off-hand {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.pg .off-hand input {
+  margin: 0;
+}
+
+.pg .off-hand-print {
+  font-size: 10px;
+  font-weight: bold;
+  flex: none;
+}
+
 .pg .xp-mark {
   font-size: 10px;
   font-weight: bold;

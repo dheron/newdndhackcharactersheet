@@ -19,6 +19,8 @@ export interface WeaponRow {
   name: string;
   magic: number;
   note: string;
+  /** Melee only: held in the off hand for two-weapon fighting. */
+  offHand?: boolean;
 }
 
 export const MELEE_ROWS = 4;

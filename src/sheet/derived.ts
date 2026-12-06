@@ -7,7 +7,7 @@ import { classesLabel } from "../engine/multiclass";
 import { experienceSlotsFor } from "../creation/draft";
 import { parseItem, rolledScores, type Character, type WeaponRow } from "../model/character";
 import { armour as armourList, weapons as weaponList } from "../rules";
-import { cannotWearReason, classesForbidding, isRangedWeapon, restrictionsFor, weaponWarning, type Restriction } from "../engine/equipment";
+import { cannotWearReason, classesForbidding, isRangedWeapon, offHandProblem, restrictionsFor, weaponWarning, type Restriction } from "../engine/equipment";
 
 export type ItemKind = "armour" | "shield" | "melee" | "ranged";
 
@@ -61,6 +61,11 @@ export function equipBlocked(c: Character, item: { kind: ItemKind; name: string 
 }
 
 /** Inventory items of a kind, for the armour and weapon dropdowns (each name once). */
+/** How many of a weapon or armour the inventory holds ("2 x Dagger" counts 2). */
+export function inventoryCount(c: Character, name: string): number {
+  return c.play.inventory.reduce((n, line) => (equippable(line)?.name === name ? n + parseItem(line).count : n), 0);
+}
+
 export function inventoryOf(c: Character, kind: ItemKind): string[] {
   const names = c.play.inventory.map(equippable).filter((x): x is { kind: ItemKind; name: string } => x !== null && x.kind === kind).map((x) => x.name);
   return [...new Set(names)];
@@ -152,13 +157,23 @@ export function sheetFor(c: Character) {
   const fighter = c.classes.includes("Fighter");
   const sheet = deriveSheet({ race: c.race, classes: classLevels(c), scores, armour: c.play.armour, shield: c.play.shield, weapons: [], specialization: c.specialization });
   const ac = armourClass(c.classes, c.play.armour, c.play.shield, sheet.bonuses.ac);
-  const rows = (list: WeaponRow[]): WeaponRowView[] =>
+  // Two-weapon fighting (Player's Handbook v3): the off-hand attack adds no STR damage bonus unless it is
+  // negative. A Ranger's Two-Handed Fighting replaces that rule (STR applies, no Light limit) unless armour
+  // switches the ability off. The off-hand hit bonus is the same as any weapon's (David).
+  const restrictionsNow = restrictionsFor(c.classes, c.play.armour);
+  const twoHandedFighting = c.classes.includes("Ranger") && !restrictionsNow.some((r) => r.cls === "Ranger" && (r.abilities === "all" || r.abilities.includes("Two-Handed Fighting")));
+  const mainHands = c.play.melee.filter((r) => r.name && !r.offHand).map((r) => r.name);
+  const rows = (list: WeaponRow[], melee: boolean): WeaponRowView[] =>
     list.map((row) => {
       if (!row.name) return { row, line: null, warning: null };
+      const offHand = melee && Boolean(row.offHand);
       // A weapon the classes do not allow gets no class Attack Bonus, only the ability score bonus (Player's Handbook v3).
-      const warning = weaponWarning(c.classes, c.race, row.name);
-      const line = weaponLine(row.name, warning ? 0 : sheet.attackBonus, sheet.bonuses, fighter ? c.specialization : null, row.magic);
-      return { row, line, warning: warning && `${warning}: no class Attack Bonus` };
+      const notAllowed = weaponWarning(c.classes, c.race, row.name);
+      const bonuses = offHand && !twoHandedFighting ? { ...sheet.bonuses, damage: Math.min(0, sheet.bonuses.damage) } : sheet.bonuses;
+      const line = weaponLine(row.name, notAllowed ? 0 : sheet.attackBonus, bonuses, fighter ? c.specialization : null, row.magic);
+      const pairProblem = offHand ? offHandProblem(row.name, mainHands, twoHandedFighting) : null;
+      const warnings = [notAllowed && `${notAllowed}: no class Attack Bonus`, pairProblem && `Off-hand: ${pairProblem}`].filter(Boolean);
+      return { row, line, warning: warnings.length ? warnings.join("; ") : null };
     });
   const { fixed } = experienceSlotsFor(c.classes, c.race);
   // The CON column(s) the character's classes use, for the HP per hit die box.
@@ -175,8 +190,8 @@ export function sheetFor(c: Character) {
     classLabel: classesLabel(c.classes),
     conColumns,
     ac: { ...ac, misc: c.play.acMisc, total: ac.total + c.play.acMisc },
-    melee: rows(c.play.melee),
-    ranged: rows(c.play.ranged),
+    melee: rows(c.play.melee, true),
+    ranged: rows(c.play.ranged, false),
     experiences: [...fixed, ...c.experiences],
     abilities: [
       ...currentAbilities(sheet.classAbilities).filter((a) => isAbility(a.text)).map((a) => ({ raw: a.text, text: multi ? `${a.cls}: ${a.text}` : a.text, off: abilityOff(restrictions, a.cls, a.text) })),

@@ -7,7 +7,7 @@ import { fixedRng } from "../src/engine/dice";
 import { choicesFor, hpGain, hpStep, rollHitDie, spellbookOptions } from "../src/engine/levels";
 import { statBonuses } from "../src/engine/derive";
 import { emptyDraft, experienceSlots, knownSpellCount, toCharacter, withClasses, type Draft } from "../src/creation/draft";
-import { choiceHint, currentAbilities, sheetFor, takesNote } from "../src/sheet/derived";
+import { choiceHint, currentAbilities, inventoryCount, sheetFor, takesNote } from "../src/sheet/derived";
 import type { Character } from "../src/model/character";
 
 const rolls = (values: number[]): StatRoll[] => STATS.map((stat, pick) => ({ stat, pick, method: "t", dice: [values[pick]!], kept: [values[pick]!], total: values[pick]! }) as StatRoll);
@@ -130,5 +130,36 @@ describe("Player's Handbook v3", () => {
     expect(hpStep("Fighter", 11)).toEqual({ kind: "flat", amount: 3 });
     const b = statBonuses({ STR: 10, DEX: 10, CON: 18, INT: 10, WIS: 10, CHA: 10 });
     expect(hpGain("Fighter", hpStep("Fighter", 11), null, 1, b)).toBe(3);
+  });
+
+  describe("two-weapon fighting", () => {
+    const melee = (c: Character, ...rows: [string, boolean][]) => ({ ...c, play: { ...c.play, melee: [...rows.map(([name, offHand]) => ({ name, magic: 0, note: "", offHand })), ...c.play.melee.slice(rows.length)] } });
+    // STR 17 (Mountain Dwarf +1): STR damage +3.
+    it("off hand: Light weapons only, no STR damage unless negative", () => {
+      const f = make(["Fighter"]); // Weapon Specialization (melee) +2 still applies
+      const ok = sheetFor(melee(f, ["Short Sword", false], ["Dagger", true]));
+      expect(ok.melee[0]!.line!.damage).toBe("1d6 +5");
+      expect(ok.melee[1]!.line).toMatchObject({ damage: "1d4 +2", hitBonus: 3 });
+      expect(ok.melee[1]!.warning).toBeNull();
+      expect(sheetFor(melee(f, ["Long Sword", false], ["Dagger", true])).melee[1]!.warning).toBe("Off-hand: main-hand weapon must be Light too");
+      expect(sheetFor(melee(f, ["Dagger", false], ["Long Sword", true])).melee[1]!.warning).toBe("Off-hand: off-hand weapon must be Light");
+      expect(sheetFor(melee(f, ["Dagger", true])).melee[0]!.warning).toBe("Off-hand: no main-hand melee weapon");
+    });
+    it("Ranger Two-Handed Fighting: any one-handed melee weapon, STR damage applies", () => {
+      const r = make(["Ranger"]);
+      const pair = sheetFor(melee(r, ["Long Sword", false], ["Battle Axe", true]));
+      expect(pair.melee[1]!.line!.damage).toBe("1d8/1d10 +3");
+      expect(pair.melee[1]!.warning).toBeNull();
+      expect(sheetFor(melee(r, ["Long Sword", false], ["Great Axe", true])).melee[1]!.warning).toBe("Off-hand: a Two-Handed weapon cannot go in the off hand");
+      // A multiclass Ranger in heavy armour loses Two-Handed Fighting and uses the general rule.
+      const fr = wearing(make(["Fighter", "Ranger"], "Elf (Wood)"), "Chain Mail");
+      const heavy = sheetFor(melee(fr, ["Long Sword", false], ["Battle Axe", true]));
+      expect(heavy.melee[1]!.warning).toBe("Off-hand: off-hand weapon must be Light");
+    });
+    it("a second row of the same weapon needs two in the inventory", () => {
+      const f = make(["Fighter"]);
+      expect(inventoryCount({ ...f, play: { ...f.play, inventory: ["2 x Dagger", "Long Sword"] } }, "Dagger")).toBe(2);
+      expect(inventoryCount({ ...f, play: { ...f.play, inventory: ["Dagger"] } }, "Dagger")).toBe(1);
+    });
   });
 });

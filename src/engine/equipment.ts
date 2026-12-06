@@ -185,6 +185,25 @@ export function classAllowsWeapon(cls: ClassName, w: Weapon): boolean {
   return true;
 }
 
+/**
+ * Two-weapon fighting (Player's Handbook v3, Combat). Everyone: a Light melee weapon in each hand.
+ * A Ranger with Two-Handed Fighting: any melee weapon without the Two-Handed trait in either hand
+ * (David's reading of "no size restriction"). Returns the problem with the pair, or null.
+ */
+export function offHandProblem(offHand: string, mainHands: string[], twoHandedFighting: boolean): string | null {
+  const off = weaponByName(offHand);
+  const mains = mainHands.map(weaponByName).filter(isMelee);
+  if (mains.length === 0) return "no main-hand melee weapon";
+  if (twoHandedFighting) {
+    if (isTwoHanded(off)) return "a Two-Handed weapon cannot go in the off hand";
+    if (mains.every(isTwoHanded)) return "the main-hand weapon is Two-Handed";
+    return null;
+  }
+  if (!off.traits.includes("Light")) return "off-hand weapon must be Light";
+  if (!mains.some((w) => w.traits.includes("Light"))) return "main-hand weapon must be Light too";
+  return null;
+}
+
 /** A warning when none of the character's classes (nor an Elf's race) allows the weapon, else null. */
 export function weaponWarning(classes: ClassName[], race: string, name: string): string | null {
   const w = weaponByName(name);

@@ -6,7 +6,7 @@ import type { SaveKey } from "../rules";
 import type { Coins } from "../engine/coins";
 import { classXp } from "../engine/levels";
 import { EXPERIENCE_LINES, parseItem, type Character, type PlayState, type WeaponRow } from "../model/character";
-import { alignmentShort, choiceHint, classAndLevel, takesNote, equipBlocked, equippable, inventoryOf, isEquipped, toggleEquip, type SheetView, type WeaponRowView } from "./derived";
+import { alignmentShort, choiceHint, classAndLevel, takesNote, equipBlocked, equippable, inventoryCount, inventoryOf, isEquipped, toggleEquip, type SheetView, type WeaponRowView } from "./derived";
 
 export type Update = (fn: (c: Character) => Character) => void;
 
@@ -289,13 +289,18 @@ export function Page1({ c, view, update }: { c: Character; view: SheetView; upda
         ranged={false}
         rows={view.melee}
         options={inventoryOf(c, "melee")}
-        onChange={(i, row) => play({ melee: c.play.melee.map((r, j) => (j === i ? row : r)) })}
+        owned={(name) => inventoryCount(c, name)}
+        onChange={(i, row) =>
+          // Only one weapon is in the off hand at a time.
+          play({ melee: c.play.melee.map((r, j) => (j === i ? row : row.offHand && !c.play.melee[i]!.offHand ? { ...r, offHand: false } : r)) })
+        }
       />
       <WeaponTable
         title="Ranged weapons"
         ranged
         rows={view.ranged}
         options={inventoryOf(c, "ranged")}
+        owned={(name) => inventoryCount(c, name)}
         onChange={(i, row) => play({ ranged: c.play.ranged.map((r, j) => (j === i ? row : r)) })}
       />
 
@@ -456,7 +461,22 @@ function BonusRow({ items }: { items: ([string, string] | null)[] }) {
   );
 }
 
-function WeaponTable({ title, ranged, rows, options, onChange }: { title: string; ranged: boolean; rows: WeaponRowView[]; options: string[]; onChange: (i: number, row: WeaponRow) => void }) {
+function WeaponTable({
+  title,
+  ranged,
+  rows,
+  options,
+  owned,
+  onChange,
+}: {
+  title: string;
+  ranged: boolean;
+  rows: WeaponRowView[];
+  options: string[];
+  /** How many of a weapon the inventory holds: a second row of the same weapon needs two (two-weapon fighting). */
+  owned: (name: string) => number;
+  onChange: (i: number, row: WeaponRow) => void;
+}) {
   return (
     <div>
       <div class="sh left">{title}</div>
@@ -471,9 +491,9 @@ function WeaponTable({ title, ranged, rows, options, onChange }: { title: string
         <div class="l">Type</div>
         <div class="l">Note</div>
         {rows.map(({ row, line, warning }, i) => [
-          <select key={`n${i}`} class="b in" aria-label={`${title} ${i + 1}`} value={row.name} onChange={(e) => onChange(i, { ...row, name: (e.target as HTMLSelectElement).value })}>
+          <select key={`n${i}`} class="b in" aria-label={`${title} ${i + 1}`} value={row.name} onChange={(e) => onChange(i, { ...row, name: (e.target as HTMLSelectElement).value, offHand: false })}>
             <option value="" />
-            {[...new Set([...options.filter((o) => !rows.some((r, j) => j !== i && r.row.name === o)), ...(row.name ? [row.name] : [])])].map((o) => (
+            {[...new Set([...options.filter((o) => rows.filter((r, j) => j !== i && r.row.name === o).length < owned(o)), ...(row.name ? [row.name] : [])])].map((o) => (
               <option key={o} value={o}>
                 {o}
               </option>
@@ -487,6 +507,13 @@ function WeaponTable({ title, ranged, rows, options, onChange }: { title: string
           <Box key={`d${i}`}>{line?.damage ?? ""}</Box>,
           <Box key={`t${i}`}>{line?.type ?? ""}</Box>,
           <div key={`o${i}`} class="b val note-box">
+            {!ranged && row.name && (
+              <label class="off-hand no-print" title="Held in the off hand for two-weapon fighting">
+                <input type="checkbox" checked={Boolean(row.offHand)} onChange={() => onChange(i, { ...row, offHand: !row.offHand })} />
+                Off-hand
+              </label>
+            )}
+            {!ranged && row.offHand && <span class="print-only-inline off-hand-print">Off-hand</span>}
             {warning && <span class="armour-warning">{warning}</span>}
             <TextInput label={`${title} ${i + 1} note`} value={row.note} onChange={(v) => onChange(i, { ...row, note: v })} />
           </div>,
