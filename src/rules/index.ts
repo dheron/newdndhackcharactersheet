@@ -30,7 +30,10 @@ export interface ClassRules {
   armour: string | null;
   weapons: string | null;
   experiences: { docText: string | null; fixed: string[]; total: number | null };
+  /** Classes with a spellbook (Wizard, Bard). */
   knownSpells?: { docText: string };
+  /** Spells prepared: base plus class level, or plus half class level rounded up (Player's Handbook v3). */
+  prepared?: { docText: string; base: number; halfLevel: boolean };
   xp: number[];
   attackBonus: number[];
   spellAttack?: number[];
@@ -186,13 +189,26 @@ export function abilitiesUpTo(cls: ClassName, level: number): { level: number; t
     .flatMap(({ lvl, list }) => list.map((text) => ({ level: lvl, text })));
 }
 
+/** Classes that keep a spellbook: Wizard and Bard (Player's Handbook v3). */
+export const hasSpellbook = (cls: ClassName) => Boolean(classes[cls].knownSpells);
+
 /**
- * Wizard spells known (Classes v4): "1st level = known languages, +1 spell on each level up".
- * Known languages is the INT Languages column of Ability Score Tables v4.
+ * Spells in a Wizard's or Bard's spellbook from levelling: the languages known at 1st level, plus
+ * one spell with each level (Player's Handbook v3; Classes v4 for the Wizard). Known languages is
+ * the INT Languages column of Ability Score Tables v4. Spells copied later, and a Bard's Magical
+ * Secrets, come on top.
  */
-export function wizardSpellsKnown(level: number, intScore: number): number {
+export function spellbookSize(level: number, intScore: number): number {
   checkLevel(level);
   return abilityValue("INT", "languages", intScore) + (level - 1);
+}
+
+/** How many spells a caster can prepare at a class level, or null for a class that casts no spells. */
+export function spellsPrepared(cls: ClassName, level: number): number | null {
+  checkLevel(level);
+  const p = classes[cls].prepared;
+  if (!p) return null;
+  return p.base + (p.halfLevel ? Math.ceil(level / 2) : level);
 }
 
 /** Hit die size from the level 1 HP column ("1d10" gives 10). */

@@ -1,5 +1,5 @@
 import { useRef, useState } from "preact/hooks";
-import { CLASS_NAMES, STATS, abilitiesUpTo, classes, hitDie, multiclass as multiclassRules, raceByName, races, type ClassName, type Stat } from "../rules";
+import { CLASS_NAMES, STATS, abilitiesUpTo, classes, hasSpellbook, hitDie, multiclass as multiclassRules, raceByName, races, type ClassName, type Stat } from "../rules";
 import { EXPECTED_ROLL, ROLL_METHODS, capWasteChance, rollForPick } from "../engine/abilities";
 import { rollTotal } from "../engine/dice";
 import { WEAPON_FILTERS, armourByName, armourChoosable, optionAvailable, optionsFor, weaponsFor, type Slot } from "../engine/equipment";
@@ -689,12 +689,12 @@ function SpellsStep({ draft, update }: StepProps) {
                 </div>
               </>
             )}
-            {cls === "Wizard" ? (
+            {hasSpellbook(cls) ? (
               <>
                 <h3>
                   Spellbook: choose {nKnown} ({nKnown - draft.knownSpells.length} left)
                 </h3>
-                <p class="hint">A Wizard knows as many spells as their INT Languages at 1st level, of any level they can cast.</p>
+                <p class="hint">A {cls}'s spellbook starts with as many spells as the languages they know (INT Languages), of any level they can cast.</p>
                 {knowableSpellLevels(cls, 1).map((lvl) => (
                   <div key={lvl}>
                     <h4>Level {lvl}</h4>

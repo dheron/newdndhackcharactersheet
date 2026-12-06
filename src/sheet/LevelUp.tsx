@@ -11,7 +11,7 @@ import {
   hpGain,
   rollHitDie,
   secretOptions,
-  wizardSpellOptions,
+  spellbookOptions,
 } from "../engine/levels";
 import type { Character, SecretSpell } from "../model/character";
 import { allExperiences, characterScores } from "./derived";
@@ -102,7 +102,7 @@ function LevelUpForm({ c, index, onApply, onCancel }: { c: Character; index: num
   const rollValid = ch.hp.kind === "flat" || (roll !== null && roll >= 1 && roll <= ch.hp.die);
   const gain = rollValid ? hpGain(cls, ch.hp, ch.hp.kind === "roll" ? roll : null, c.classes.length, bonuses) : null;
   const complete =
-    rollValid && cantrips.length === ch.cantrips && known.length === ch.knownSpells && expertise.length === Math.min(ch.expertise, expertiseOptions(allExperiences(c), c).length) && secrets.length === ch.magicalSecrets;
+    rollValid && cantrips.length === ch.cantrips && known.length === Math.min(ch.knownSpells, spellbookOptions(c, ch.cls, ch.newLevel).length) && expertise.length === Math.min(ch.expertise, expertiseOptions(allExperiences(c), c).length) && secrets.length === ch.magicalSecrets;
 
   const oldLevel = ch.newLevel - 1;
   const atkBefore = attackBonus(cls, oldLevel);
@@ -189,7 +189,7 @@ function LevelUpForm({ c, index, onApply, onCancel }: { c: Character; index: num
       )}
 
       <Picker label="New cantrip" count={ch.cantrips} options={cantripOptions(c, cls)} chosen={cantrips} name={(s) => s} spell={(s) => s} onChange={setCantrips} />
-      <Picker label="New spell for the spellbook" count={ch.knownSpells} options={wizardSpellOptions(c, ch.newLevel)} chosen={known} name={(s) => s} spell={(s) => s} onChange={setKnown} />
+      <Picker label="New spell for the spellbook" count={ch.knownSpells} options={spellbookOptions(c, ch.cls, ch.newLevel)} chosen={known} name={(s) => s} spell={(s) => s} onChange={setKnown} />
       <Picker
         label="Expertise (double the bonus)"
         count={Math.min(ch.expertise, expertiseOptions(allExperiences(c), c).length)}

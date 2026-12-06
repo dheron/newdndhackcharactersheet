@@ -46,7 +46,7 @@ Source: David, in chat (not yet in the Drive docs). Kept in `src/rules/data/deci
 - Multiclass restrictions on the sheet: How the sheet applies the Classes v4 multiclass restrictions (David: allow the armour, flag what stops working). Unarmoured means no armour; a shield is not armour.
   - Ranger: Two-Handed Fighting, Natural Explorer, spellcasting off in Heavy armour; Barbarian: all class abilities off in Light, Medium, Heavy armour; Thief: Backstab, Evasion off in Medium, Heavy armour; Bard: spellcasting off in Heavy armour; Wizard: spellcasting off in Light, Medium, Heavy armour
 - Coins: Coins are Platinum, Gold, Silver and Copper. Exchange rates are the standard 5e ones (David); they are not in the docs and were written from memory: 1 pp = 10 gp, 1 gp = 10 sp, 1 sp = 10 cp. Buying pays with the smallest coins first and gives change.
-- Ability upgrades: When a class ability improves at a later level, the sheet shows only the newest line (David). Extra Attack, gained twice with the same text, shows once as 'Extra Attack (x2)'; both Aura of Protection lines stay because they do different things; Magical Secrets shows once (the spells are listed on page 2). Wild Shape Swim and Fly are additions, not upgrades.
+- Ability upgrades: When a class ability improves at a later level, the sheet shows only the newest line (David). Extra Attack, gained twice with the same text, shows once as 'Extra Attack (x2)'; both Aura of Protection lines stay because they do different things; Magical Secrets shows once (the spells are listed on page 2). Wild Shape Swim and Fly are additions, not upgrades. Savage Blows (Player's Handbook v3): the 13th level line replaces nothing at 9th (exploding dice stay); the 17th replaces the 13th. An entry starting with ^ is a pattern.
 - Not on the Abilities list: Class abilities and race traits that are rules rather than abilities are left off the Abilities list (David): Expertise, bonus Experiences, multiclass restrictions, and (applying the same idea) ability score picks, cantrip counts (shown on page 2), and Barbarian's doubled CON and DEX (already in HP and AC). Save bonus traits and the Human XP bonus stay on the list (David). Thieves' Cant is a language.
   - Left off as rules: "Expertise (Pick two experiences, you may double the bonus)"; "Expertise (Pick two more)"; "Expertise (Pick 2 more)"; "2 Cantrips"; "3 Cantrips"; "3rd Cantrip"; "Third Cantrip"; "4th Cantrip"; "5th Cantrips"; "Double Con bonus to HP. Double Dex bonus to AC"; "Bonus Experience Stonecunning: things regarding slopes, new construction, stone traps, and gauging depth underground."; "Gains bonus Experiences in Woodland Stealth and Tracking."; "Gains bonus Experience in Mountain Survival."; "+1 to any two ability scores."; "Two Bonus Experiences."; "+1 to any two ability scores, plus one bonus Experience."
   - Shown as languages: "Thieves Cant’"
@@ -132,15 +132,15 @@ Source: Classes v4 (1UDB0LV9BfAtNSdZ3lAkDJWmv1Wi6RIQGlaXwbqs3rpg)
 | 6 | 4,450 | 3 | 6d12 |   |
 | 7 | 7,300 | 4 | 7d12 |   |
 | 8 | 11,200 | 5 | 8d12 |   |
-| 9 | 16,300 | 5 | 9d12 | Brutal Critical: 1 Extra Damage dice on Crit (note: maybe this should be exploding damage and avoid crit trigger) |
+| 9 | 16,300 | 5 | 9d12 | Savage Blows: weapon damage dice explode on their maximum roll |
 | 10 | 22,750 | 6 | 10d12 |   |
 | 11 | 30,700 | 6 | 10d12+3 |   |
 | 12 | 44,200 | 7 | 10d12+6 | Extra Attack |
-| 13 | 67,400 | 7 | 10d12+9 | Brutal Critical: 2 Extra Damage dice on Crit |
+| 13 | 67,400 | 7 | 10d12+9 | Savage Blows: 2 extra damage dice on a critical hit |
 | 14 | 95,150 | 8 | 10d12+12 |   |
 | 15 | 140,800 | 9 | 10d12+15 |   |
 | 16 | 223,650 | 9 | 10d12+18 |   |
-| 17 | 325,900 | 10 | 10d12+21 | Brutal Critical: 3 Extra Damage dice on Crit |
+| 17 | 325,900 | 10 | 10d12+21 | Savage Blows: 3 extra damage dice on a critical hit |
 | 18 | 467,600 | 10 | 10d12+24 |   |
 | 19 | 609,300 | 11 | 10d12+27 |   |
 | 20 | 751,000 | 12 | 10d12+30 |   |
@@ -162,7 +162,7 @@ Source: Classes v4 (1UDB0LV9BfAtNSdZ3lAkDJWmv1Wi6RIQGlaXwbqs3rpg)
 | 7 | 8,600 | 4 | 7d10 | 4, 3 |   |
 | 8 | 13,000 | 5 | 8d10 | 4, 3 |   |
 | 9 | 20,420 | 5 | 9d10 | 4, 3, 2 |   |
-| 10 | 30,910 | 6 | 10d10 | 4, 3, 2 | Aura of Protection - All good creatures get +1 to saves |
+| 10 | 30,910 | 6 | 10d10 | 4, 3, 2 | Aura of Protection - All good creatures in the aura, including the Paladin, also get +1 to saves |
 | 11 | 44,540 | 6 | 10d10+3 | 4, 3, 3 |   |
 | 12 | 64,300 | 7 | 10d10+6 | 4, 3, 3 | Extra Attack |
 | 13 | 72,530 | 7 | 10d10+9 | 4, 3, 3, 1 |   |
@@ -182,7 +182,7 @@ Source: Classes v4 (1UDB0LV9BfAtNSdZ3lAkDJWmv1Wi6RIQGlaXwbqs3rpg)
 
 | Level | XP | Attack | HP | Slots (1st, 2nd, ...) | Abilities |
 |---|---|---|---|---|---|
-| 1 | 0 | 1 | 1d10 | none | Two-Handed Fighting - No size restriction on off hand weapons. Str bonus to damage applied to off-hand.; Favoured Enemy - +4 attack and damage; Natural Explorer - Pick terrain. +4 when trying to navigate, track, move unseen, forage etc |
+| 1 | 0 | 1 | 1d10 | none | Two-Handed Fighting - No size restriction on off hand weapons. Str bonus to damage applied to off-hand.; Favoured Enemy - Pick one non-humanoid monster type (aberration, beast, celestial, construct, dragon, elemental, fey, fiend, giant, monstrosity, ooze, plant or undead) or one humanoid race. +4 to attack and damage rolls against it; Natural Explorer - Pick terrain. +4 when trying to navigate, track, move unseen, forage etc |
 | 2 | 350 | 1 | 2d10 | 2 |   |
 | 3 | 800 | 2 | 3d10 | 3 |   |
 | 4 | 1,480 | 2 | 4d10 | 3 |   |
@@ -242,14 +242,14 @@ Source: Classes v4 (1UDB0LV9BfAtNSdZ3lAkDJWmv1Wi6RIQGlaXwbqs3rpg)
 
 | Level | XP | Attack | HP | Slots (1st, 2nd, ...) | Abilities |
 |---|---|---|---|---|---|
-| 1 | 0 | 0 | 1d8 | 2 | Wild Shape - CR ¼; 2 Cantrips |
+| 1 | 0 | 0 | 1d8 | 2 | Wild Shape - beast of DL up to Druid level / 2, rounded down (minimum DL 1/4); 2 Cantrips |
 | 2 | 300 | 1 | 2d8 | 3 |   |
-| 3 | 700 | 1 | 3d8 | 3, 1 | Wild Shape - CR Druid Level / 3 round down |
-| 4 | 1,300 | 2 | 4d8 | 3, 2 | Wild Shape - Swim |
+| 3 | 700 | 1 | 3d8 | 3, 1 | Wild Shape: larger forms |
+| 4 | 1,300 | 2 | 4d8 | 3, 2 | Wild Shape: Swim |
 | 5 | 2,450 | 2 | 5d8 | 3, 3, 1 | 3rd Cantrip |
 | 6 | 4,230 | 2 | 6d8 | 3, 3, 2 |   |
 | 7 | 6,720 | 3 | 7d8 | 3, 3, 2, 1 |   |
-| 8 | 10,000 | 3 | 8d8 | 3, 3, 3, 2 | Wild Shape- Fly |
+| 8 | 10,000 | 3 | 8d8 | 3, 3, 3, 2 | Wild Shape: Fly |
 | 9 | 15,070 | 3 | 9d8 | 4, 4, 3, 2, 1 |   |
 | 10 | 21,950 | 4 | 10d8 | 4, 4, 3, 3, 2 | Elemental Wild Shape |
 | 11 | 30,650 | 4 | 10d8+2 | 5, 4, 4, 3, 2, 1 |   |
@@ -268,6 +268,7 @@ Source: Classes v4 (1UDB0LV9BfAtNSdZ3lAkDJWmv1Wi6RIQGlaXwbqs3rpg)
 - Armour: Light/Medium armour, Ringmail, Chainmail
 - Weapons: All weapons
 - Experiences: pickpocket, arcana, 4 others (fixed: pickpocket, arcana; total: 6)
+- The Bard's spellbook starts with a number of spells equal to the number of languages the Bard knows. The Bard adds one spell to the spellbook with each level. Spells the Bard gains through Magical Secrets are added to the spellbook.
 - Cantrips known: 2 from level 1, 3 from level 5, 4 from level 13
 
 | Level | XP | Attack | HP | Slots (1st, 2nd, ...) | Abilities |
@@ -592,17 +593,17 @@ Source: Races (1mOugghME6PHrir0T-gvva6MyXfOSbPCV1ZAxtaixT30)
 | Dwarf (Hill) | +1 CON, +1 WIS, -1 CHA | 25 ft | magicItem +2 | any: +2 vs poison | Stonecunning | Dwarves have darkvision to 60 feet. +2 on saves against poison and +2 on Magic Item saves against magic items. Bonus Experience Stonecunning: things regarding slopes, new construction, stone traps, and gauging depth underground. |
 | Dwarf (Mountain) | +1 STR, +1 CON, -1 CHA | 25 ft | magicItem +2 | any: +2 vs poison | Stonecunning | Dwarves have darkvision to 60 feet. +2 on saves against poison and +2 on Magic Item saves against magic items. Bonus Experience Stonecunning: things regarding slopes, new construction, stone traps, and gauging depth underground. |
 | Dragonborn | +1 STR, -1 DEX, +1 CHA | 30 ft |   |   |   | Breath weapon: a 15-foot cone of fire, once per short or long rest, targets make a Blast/Barrage save. Damage scales with level, 2d6 at 1st-5th, 3d6 at 6th-10th, 4d6 at 11th-15th, 5d6 at 16th-20th. |
-| Elf (Drow) | +2 DEX, -1 CON, +1 INT, -2 CHA | 30 ft |   |   |   | Elves are immune to magical sleep and charm. They are able to use Long Swords and Long Bows regardless of class. They also have a passive chance to notice secret doors within a short distance, resolved as a roll under Wisdom. Darkvision to 120 feet. Light sensitivity imposes -2 on attack rolls and sight-based checks in bright light. Innate spells: Dancing Lights at will from 1st level, Faerie Fire once per day from 3rd, Darkness once per day from 5th. |
-| Elf (High) | +1 DEX, -1 CON, +1 INT | 30 ft |   |   |   | Elves are immune to magical sleep and charm. They are able to use Long Swords and Long Bows regardless of class. They also have a passive chance to notice secret doors within a short distance, resolved as a roll under Wisdom. |
-| Elf (Wood) | +1 DEX, -1 CON, +1 WIS | 30 ft |   |   | Woodland Stealth, Tracking | Elves are immune to magical sleep and charm. They are able to use Long Swords and Long Bows regardless of class. They also have a passive chance to notice secret doors within a short distance, resolved as a roll under Wisdom. Gains bonus Experiences in Woodland Stealth and Tracking. |
+| Elf (Drow) | +2 DEX, -1 CON, +1 INT, -2 CHA | 30 ft |   |   |   | Elves are immune to magical sleep and charm. They are able to use Long Swords and Long Bows regardless of class. An Elf within 10 feet of a secret door has a 1 in 6 chance of noticing it. Roll a d6. Darkvision to 120 feet. Light sensitivity imposes -2 on attack rolls and sight-based checks in bright light. Innate spells: Dancing Lights at will from 1st level, Faerie Fire once per day from 3rd, Darkness once per day from 5th. |
+| Elf (High) | +1 DEX, -1 CON, +1 INT | 30 ft |   |   |   | Elves are immune to magical sleep and charm. They are able to use Long Swords and Long Bows regardless of class. An Elf within 10 feet of a secret door has a 1 in 6 chance of noticing it. Roll a d6. |
+| Elf (Wood) | +1 DEX, -1 CON, +1 WIS | 30 ft |   |   | Woodland Stealth, Tracking | Elves are immune to magical sleep and charm. They are able to use Long Swords and Long Bows regardless of class. An Elf within 10 feet of a secret door has a 1 in 6 chance of noticing it. Roll a d6. Gains bonus Experiences in Woodland Stealth and Tracking. |
 | Firbolg | +1 STR, -1 DEX, +1 WIS | 30 ft |   |   |   | Firbolg Magic grants Detect Magic and Disguise Self, each once per day from 1st level. Powerful Build counts them as one size larger for carrying, pushing, and dragging. |
 | Gnome (Deep) | +1 DEX, -1 INT, +1 WIS, -2 CHA | 25 ft |   | spell: +2 vs illusions |   | Gnomes have darkvision to 60 feet (120 for Deep Gnomes) and +2 on Spell saves against illusions. Darkvision to 120 feet. Non-Detection is constant and always active. |
 | Gnome (Forest) | -1 STR, +1 DEX, -1 INT, +1 WIS | 25 ft |   | spell: +2 vs illusions |   | Gnomes have darkvision to 60 feet (120 for Deep Gnomes) and +2 on Spell saves against illusions. Speaks with small animals. |
 | Gnome (Rock) | +1 DEX, +1 INT, -1 WIS | 25 ft | magicItem +2 | spell: +2 vs illusions; blastBarrage: +2 vs mechanical traps |   | Gnomes have darkvision to 60 feet (120 for Deep Gnomes) and +2 on Spell saves against illusions. +2 on saves vs Magic Items and on Blast/Barrage saves against mechanical traps. |
 | Goliath | +2 STR, -1 DEX, +1 CON, -1 CHA | 30 ft |   | any: +2 vs cold | Mountain Survival | Mountain Born +2 saves vs Cold. Gains bonus Experience in Mountain Survival. |
 | Half-Elf | +1 to any two | 30 ft |   | spell: +2 vs sleep and charm | 2 of choice | +1 to any two ability scores. +2 on Spell saves against sleep and charm. Two Bonus Experiences. |
-| Halfling (Lightfoot) | -1 STR, +1 DEX, +1 CHA | 25 ft | magicItem +2 | any: +2 vs poison and fear |   | +2 on saves against poison/fear, +2 on saves vs Magic Item. Lucky: reroll a natural 1 on any attack roll, or saving throw. Reroll a natural 20 on any ability check |
-| Halfling (Stout) | -1 STR, +1 DEX, +1 CON | 25 ft | magicItem +2 | any: +2 vs poison and fear |   | +2 on saves against poison/fear, +2 on saves vs Magic Item. They gain +2 on saves against poison. |
+| Halfling (Lightfoot) | -1 STR, +1 DEX, +1 CHA | 25 ft | magicItem +2 | any: +2 vs fear |   | +2 on saves against fear and +2 on saves vs Magic Items. Lucky: reroll a natural 1 on any attack roll, or saving throw. Reroll a natural 20 on any ability check |
+| Halfling (Stout) | -1 STR, +1 DEX, +1 CON | 25 ft | magicItem +2 | any: +2 vs poison and fear |   | +2 on saves against fear and +2 on saves vs Magic Items. They gain +2 on saves against poison. |
 | Human | +1 to any two | 30 ft |   |   | 1 of choice | +1 to any two ability scores, plus one bonus Experience. +20% experience points gained |
 | Tiefling | +1 INT, +1 CHA, -1 WIS | 30 ft |   | any: +2 vs fire |   | Darkvision to 60 feet and +2 to saves vs fire. |
 

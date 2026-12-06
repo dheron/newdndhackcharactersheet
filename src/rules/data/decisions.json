@@ -62,8 +62,8 @@
     "valueInCopper": { "pp": 1000, "gp": 100, "sp": 10, "cp": 1 }
   },
   "abilityUpgrades": {
-    "rule": "When a class ability improves at a later level, the sheet shows only the newest line (David). Extra Attack, gained twice with the same text, shows once as 'Extra Attack (x2)'; both Aura of Protection lines stay because they do different things; Magical Secrets shows once (the spells are listed on page 2). Wild Shape Swim and Fly are additions, not upgrades.",
-    "replace": ["Backstab", "Cleave", "Brutal Critical", "Wild Shape - CR", "Expertise"],
+    "rule": "When a class ability improves at a later level, the sheet shows only the newest line (David). Extra Attack, gained twice with the same text, shows once as 'Extra Attack (x2)'; both Aura of Protection lines stay because they do different things; Magical Secrets shows once (the spells are listed on page 2). Wild Shape Swim and Fly are additions, not upgrades. Savage Blows (Player's Handbook v3): the 13th level line replaces nothing at 9th (exploding dice stay); the 17th replaces the 13th. An entry starting with ^ is a pattern.",
+    "replace": ["Backstab", "Cleave", "^Savage Blows: \\d+ extra", "Expertise"],
     "count": ["Extra Attack"],
     "once": ["Magical Secrets"]
   },

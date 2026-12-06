@@ -1,6 +1,6 @@
 {
   "source": "Races (1mOugghME6PHrir0T-gvva6MyXfOSbPCV1ZAxtaixT30)",
-  "note": "modifiers apply after rolling. chooseTwo races pick two different stats for +1 each. traits copy the doc text, including the text shared by all subraces. saveBonus applies to every save of that type; situational bonuses are shown as notes. bonusExperiences are added to the class count; bonusExperienceChoices are free picks. move is in feet.",
+  "note": "Elf secret doors and Halfling save bonuses follow Player's Handbook v3 (16bb7HXyDB0qPADyf6QqTxWD9cRlMbLzdnvhb0mJAN_0). modifiers apply after rolling. chooseTwo races pick two different stats for +1 each. traits copy the doc text, including the text shared by all subraces. saveBonus applies to every save of that type; situational bonuses are shown as notes. bonusExperiences are added to the class count; bonusExperienceChoices are free picks. move is in feet.",
   "races": [
     {
       "name": "Dwarf (Duergar)",
@@ -60,7 +60,7 @@
       "traits": [
         "Elves are immune to magical sleep and charm.",
         "They are able to use Long Swords and Long Bows regardless of class.",
-        "They also have a passive chance to notice secret doors within a short distance, resolved as a roll under Wisdom.",
+        "An Elf within 10 feet of a secret door has a 1 in 6 chance of noticing it. Roll a d6.",
         "Darkvision to 120 feet.",
         "Light sensitivity imposes -2 on attack rolls and sight-based checks in bright light.",
         "Innate spells: Dancing Lights at will from 1st level, Faerie Fire once per day from 3rd, Darkness once per day from 5th."
@@ -76,7 +76,7 @@
       "traits": [
         "Elves are immune to magical sleep and charm.",
         "They are able to use Long Swords and Long Bows regardless of class.",
-        "They also have a passive chance to notice secret doors within a short distance, resolved as a roll under Wisdom."
+        "An Elf within 10 feet of a secret door has a 1 in 6 chance of noticing it. Roll a d6."
       ],
       "saveBonus": {},
       "situational": [],
@@ -89,7 +89,7 @@
       "traits": [
         "Elves are immune to magical sleep and charm.",
         "They are able to use Long Swords and Long Bows regardless of class.",
-        "They also have a passive chance to notice secret doors within a short distance, resolved as a roll under Wisdom.",
+        "An Elf within 10 feet of a secret door has a 1 in 6 chance of noticing it. Roll a d6.",
         "Gains bonus Experiences in Woodland Stealth and Tracking."
       ],
       "saveBonus": {},
@@ -180,11 +180,11 @@
       "modifiers": { "STR": -1, "DEX": 1, "CHA": 1 },
       "move": 25,
       "traits": [
-        "+2 on saves against poison/fear, +2 on saves vs Magic Item.",
+        "+2 on saves against fear and +2 on saves vs Magic Items.",
         "Lucky: reroll a natural 1 on any attack roll, or saving throw. Reroll a natural 20 on any ability check"
       ],
       "saveBonus": { "magicItem": 2 },
-      "situational": [{ "save": null, "text": "+2 vs poison and fear" }],
+      "situational": [{ "save": null, "text": "+2 vs fear" }],
       "bonusExperiences": []
     },
     {
@@ -192,7 +192,7 @@
       "modifiers": { "STR": -1, "DEX": 1, "CON": 1 },
       "move": 25,
       "traits": [
-        "+2 on saves against poison/fear, +2 on saves vs Magic Item.",
+        "+2 on saves against fear and +2 on saves vs Magic Items.",
         "They gain +2 on saves against poison."
       ],
       "saveBonus": { "magicItem": 2 },

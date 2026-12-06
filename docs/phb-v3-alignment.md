@@ -1,0 +1,65 @@
+# Player's Handbook v3: alignment check
+
+Source of truth: the Google Doc "Player's Handbook v3" (`16bb7HXyDB0qPADyf6QqTxWD9cRlMbLzdnvhb0mJAN_0`), working draft of 24 November 2026, read on 6 December 2026. Exported to `sources/players-handbook.md`.
+
+## Where the app's rules come from today
+
+| Rule area | App file | Source named in the file |
+|---|---|---|
+| XP, Attack Bonus, HP dice, slots, cantrips, class ability text | `src/rules/data/classes.json` | Classes v4 |
+| Saving throw targets | `src/rules/data/saving-throws.json` | Saving Throws |
+| Ability score bonuses | `src/rules/data/ability-scores.json` | Ability Score Tables v4 |
+| Race modifiers, traits, save bonuses | `src/rules/data/races.json` | Races (detailed) |
+| Weapons, armour, starting equipment options | `src/rules/data/equipment.json` | Weapons and Armour sheet, Starting Equipment sheet |
+| Multiclass combinations and restrictions | `src/rules/data/multiclass.json` | Classes v4 |
+| Turn Undead | `src/rules/data/turn-undead.json` | Classes v4 |
+| Class armour and weapon readings, ability upgrades, levelling, coins, alignments | `src/rules/data/decisions.json` | David, in chat |
+| Magic weapon bonus | `src/sheet/derived.ts` (`sheetFor`) | David's sheet design |
+| Disallowed weapon and armour warnings | `src/engine/equipment.ts`, `src/sheet/derived.ts` | David, in chat |
+| Spells prepared | `src/sheet/Page2.tsx` (no limit) | none |
+| Wizard spellbook size | `src/rules/index.ts` (`wizardSpellsKnown`) | Classes v4 |
+| Level-up HP roll | `src/engine/levels.ts` (`hpStep`, `rollHitDie`) | Classes v4 and David |
+
+Checked by script and found identical to the handbook: every class's XP, Attack Bonus, Wizard Spell Atk, HP column, spell slots and saving throw table; every ability score table; the weapon and armour tables; the Turn Undead table; the multiclass combinations; the 7d6 to 2d6 rolling rounds.
+
+## Change list
+
+| # | Rule | App now | Handbook says | Change |
+|---|---|---|---|---|
+| 1 | Magic weapon bonus | Mag adds to Hit Bns only | +N to both the attack roll and the damage roll (Core Rules, Attack rolls) | `src/engine/derive.ts` `weaponLine` (line 139): add a magic argument to hit and damage. `src/sheet/derived.ts` line 148: pass it in. |
+| 2 | Barbarian 9, 13, 17 | Brutal Critical: 1, 2, 3 extra dice on a crit | Savage Blows: dice explode at 9th; 2 extra dice on a crit at 13th, 3 at 17th | `classes.json` Barbarian abilities. `decisions.json` abilityUpgrades: replace "Brutal Critical" with the 13th and 17th lines only, so the 9th level line stays. `src/sheet/derived.ts` `groupOf` (line 115): allow a pattern. |
+| 3 | Spells prepared | No limit | Wizard, Cleric, Druid: 2 + class level. Bard, Ranger, Paladin: 2 + half class level, rounded up | New `spellsPrepared` in `src/rules/index.ts`; `src/sheet/Page2.tsx` shows "Prepared n of N" and stops ticking past N. |
+| 4 | Elf secret doors | "a passive chance ... resolved as a roll under Wisdom" | Within 10 feet, 1 in 6 chance; roll a d6 | `races.json`, the three Elf entries. |
+| 5 | Halfling saves | Both subraces: +2 vs poison and fear | All Halflings: +2 vs fear, +2 vs Magic Items. Only Stout: +2 vs poison | `races.json`, both Halfling entries (traits and situational notes). |
+| 6 | Wild Shape | "Wild Shape - CR ¼", "CR Druid Level / 3 round down" | DL up to Druid level / 2, rounded down, minimum DL 1/4. Table: 3rd "larger forms", 4th Swim, 8th Fly | `classes.json` Druid 1, 3, 4, 8. `decisions.json` abilityUpgrades: drop "Wild Shape - CR". |
+| 7 | Paladin Aura of Protection, 10th | "All good creatures get +1 to saves" | All good creatures in the aura, including the Paladin, also get +1 to saves. Both entries stay | `classes.json` Paladin 10. Both lines already stay. |
+| 8 | Ranger Favoured Enemy | "+4 attack and damage", no choice | Pick one non-humanoid type from the list, or one humanoid race; +4 attack and damage against it | `classes.json` Ranger 1. `src/sheet/derived.ts` `takesNote` (line 132) and `Page1.tsx` line 315: a write-in box for the choice, like Natural Explorer. |
+| 9 | Spellbooks | Wizard only: languages + 1 per level. Bard has no spellbook; sees its whole list | Wizard and Bard: start with spells equal to languages known, +1 per level. Bard Magical Secrets go in the spellbook. Copying from a spellbook or scroll: 2 hours and 50 gp per spell level; a scroll also needs an INT check and is destroyed either way; a scroll spell need not be on the class list. Copying your own: 1 hour and 10 gp per level | `src/rules/index.ts` `wizardSpellsKnown` becomes `spellbookSize` for both. `src/creation/draft.ts` and `Creation.tsx` (line 692): the Bard picks its starting spells. `src/engine/levels.ts` (lines 100, 115): the Bard adds one spell per level. `Page2.tsx`: the Bard page lists its spellbook (blank lines fill the same space as before, so the print layout keeps its size); "Add to spellbook" offers off-list spells "from a scroll", only for spell levels the caster has slots for; a screen-only note gives the copying costs. |
+| 10 | Conditions | The app has no conditions | Strength and Dexterity ability checks and Blast/Barrage saves | None: nothing in the app to change. |
+| 11 | Disallowed armour | AC note: "Not allowed for ..." | Disadvantage on STR and DEX checks, attack rolls and Blast/Barrage saves, and no spellcasting | `src/sheet/derived.ts` `armourWarnings` and `castingOff` (lines 170 to 180). Casting classes that do not allow the armour lose spellcasting. |
+| 12 | Disallowed weapon | Weapon note: "Not a ... weapon"; class Attack Bonus still added | No class Attack Bonus; only the ability score bonus | `src/sheet/derived.ts` line 147: Base 0 when the weapon is not allowed; note text says why. |
+| 13 | Level up HP | Reroll a first 1 once; flat number from 11th | Same | None. Tested. |
+| 14 | Typos | Copied as written | Listed in Open Issues | None: list only (see report). |
+
+## Results
+
+Each changed rule has an example character in `tests/phb-v3.test.ts` (all pass). Print check: all 13 sample characters, including a 19th level Bard with every Bard spell in the spellbook and a Wizard in Leather, print on the expected number of Letter pages with nothing cut off.
+
+### Changed
+
+| # | Rule | Files | Example and result |
+|---|---|---|---|
+| 1 | Magic weapon +N on hit and damage | `src/engine/derive.ts`, `src/sheet/derived.ts` | Fighter 1, STR 17, Long Sword: +3, 1d8/1d10 +5. With Mag 1: +4, 1d8/1d10 +6 |
+| 2 | Savage Blows | `classes.json`, `decisions.json`, `src/sheet/derived.ts` | Barbarian 13: exploding dice line and "2 extra dice" line. Barbarian 20: exploding dice and "3 extra dice"; no Brutal Critical |
+| 3 | Spells prepared | `classes.json`, `src/rules/index.ts`, `src/sheet/Page2.tsx` | Wizard 1: 3. Cleric 5: 7. Bard 1: 3. Ranger 5: 5. Paladin 6: 5. Ticking stops at the limit |
+| 4 | Elf secret doors | `races.json` | All three Elves show the 1 in 6 text |
+| 5 | Halfling saves | `races.json` | Lightfoot: "+2 vs fear", Magic Item +2. Stout: "+2 vs poison and fear" |
+| 6 | Wild Shape by DL | `classes.json`, `decisions.json` | Druid 1: "DL up to Druid level / 2, rounded down (minimum DL 1/4)"; no CR text at any level |
+| 7 | Aura of Protection at 10th | `classes.json` | Paladin 10 shows both lines |
+| 8 | Favoured Enemy choice | `classes.json`, `src/sheet/derived.ts`, `src/sheet/Page1.tsx` | Ranger 1: the full text and an "Enemy" box beside it |
+| 9 | Wizard and Bard spellbooks | `classes.json`, `src/rules/index.ts`, `src/engine/derive.ts`, `src/engine/levels.ts`, `src/creation/draft.ts`, `src/creation/Creation.tsx`, `src/sheet/LevelUp.tsx`, `src/sheet/Page2.tsx` | Bard 1, INT 16: picks 5 spells at creation; level up offers one more, not ones already in the book or taken by Magical Secrets. "Add to spellbook" offers scroll spells from other lists, only for levels with slots. Copying costs shown on screen |
+| 11 | Disallowed armour | `src/engine/equipment.ts`, `src/sheet/derived.ts` | Wizard in Leather: AC note "Not allowed: disadvantage on STR/DEX checks, attacks, Blast/Barrage saves; no spells", Blast / Barrage note "Disadvantage (armour)", spellcasting off. Thief in Chain Mail: same, without "no spells". Fighter/Druid in Chain Mail: Druid cannot cast, no disadvantage. Cleric in Plate: nothing |
+| 12 | Disallowed weapon | `src/sheet/derived.ts` | Wizard 6 (Attack Bonus 1), STR 17: Long Sword +2 (Base 0), note "Not a Wizard weapon: no class Attack Bonus"; Dagger +3 |
+| 13 | Level up HP | none | d10: 1 then 6 gives 6; 1 then 1 gives 1. Fighter 11: +3 flat, no CON |
+
+Also: `sources/players-handbook.md` (the export), `CLAUDE.md` (source table), `docs/character-sheet-spec.md`, `docs/rules-report.md` (regenerated), and the tests in `tests/sheet.test.ts`, `tests/engine.test.ts`, `tests/levels.test.ts`, `tests/rules-data.test.ts`.

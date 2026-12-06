@@ -18,6 +18,7 @@ Project folder: `1p1r75V5ebopMRWvEFa_mRU6wO_asvqVv`
 
 | Doc | ID | Use |
 |---|---|---|
+| Player's Handbook v3 | `16bb7HXyDB0qPADyf6QqTxWD9cRlMbLzdnvhb0mJAN_0` | The rules authority: wins over the docs below where they differ (exported to `sources/players-handbook.md`; alignment notes in `docs/phb-v3-alignment.md`) |
 | High Level Goals | `10Elr36luH2lsMM6S8l5fJkhVxOkaAOGzevqPV1xnEhA` | Design intent |
 | Classes v4 | `1UDB0LV9BfAtNSdZ3lAkDJWmv1Wi6RIQGlaXwbqs3rpg` | Class tables (XP, attack bonus, HP dice, slots, abilities, cantrips), multiclassing, Turn Undead |
 | Ability Score Tables v4 | `12Z-sJECWgoBKFgWoIo3S7c3JgT_EjOBl5LQZU8VOHT0` | Every stat bonus, scores 3 to 24 |

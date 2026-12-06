@@ -7,7 +7,7 @@ import { classesLabel } from "../engine/multiclass";
 import { experienceSlotsFor } from "../creation/draft";
 import { parseItem, rolledScores, type Character, type WeaponRow } from "../model/character";
 import { armour as armourList, weapons as weaponList } from "../rules";
-import { cannotWearReason, isRangedWeapon, restrictionsFor, weaponWarning, type Restriction } from "../engine/equipment";
+import { cannotWearReason, classesForbidding, isRangedWeapon, restrictionsFor, weaponWarning, type Restriction } from "../engine/equipment";
 
 export type ItemKind = "armour" | "shield" | "melee" | "ranged";
 
@@ -112,7 +112,8 @@ export function allExperiences(c: Character): string[] {
 }
 
 const UPGRADES = decisions.abilityUpgrades;
-const groupOf = (text: string, prefixes: string[]) => prefixes.find((p) => text.startsWith(p)) ?? null;
+/** The upgrade group an ability belongs to: a prefix, or a pattern when the entry starts with "^". */
+const groupOf = (text: string, prefixes: string[]) => prefixes.find((p) => (p.startsWith("^") ? new RegExp(p).test(text) : text.startsWith(p))) ?? null;
 
 /**
  * A class's abilities as they stand now: an improved ability replaces its older line, a repeated
@@ -133,8 +134,12 @@ export function currentAbilities(list: { cls: ClassName; text: string }[]): { cl
   return out.map((o) => ({ cls: o.cls, text: o.count > 1 ? `${o.text} (x${o.count})` : o.text }));
 }
 
-/** Abilities that ask the player to write a choice next to them (Natural Explorer: "Pick terrain"). */
-export const takesNote = (abilityText: string) => abilityText.startsWith("Natural Explorer");
+/** Abilities that ask the player to write a choice next to them, with the box's label (Player's Handbook v3). */
+export function takesNote(abilityText: string): string | null {
+  if (abilityText.startsWith("Natural Explorer")) return "Terrain";
+  if (abilityText.startsWith("Favoured Enemy")) return "Enemy";
+  return null;
+}
 
 export function sheetFor(c: Character) {
   const scores = characterScores(c);
@@ -144,17 +149,22 @@ export function sheetFor(c: Character) {
   const rows = (list: WeaponRow[]): WeaponRowView[] =>
     list.map((row) => {
       if (!row.name) return { row, line: null, warning: null };
-      const line = weaponLine(row.name, sheet.attackBonus, sheet.bonuses, fighter ? c.specialization : null);
-      return { row, line: { ...line, magic: row.magic, hitBonus: line.hitBonus + row.magic }, warning: weaponWarning(c.classes, c.race, row.name) };
+      // A weapon the classes do not allow gets no class Attack Bonus, only the ability score bonus (Player's Handbook v3).
+      const warning = weaponWarning(c.classes, c.race, row.name);
+      const line = weaponLine(row.name, warning ? 0 : sheet.attackBonus, sheet.bonuses, fighter ? c.specialization : null, row.magic);
+      return { row, line, warning: warning && `${warning}: no class Attack Bonus` };
     });
   const { fixed } = experienceSlotsFor(c.classes, c.race);
   // The CON column(s) the character's classes use, for the HP per hit die box.
   const conColumns = [...new Set(c.classes.map((cls) => (isWarrior(cls) ? sheet.bonuses.hpPerHitDieWarrior : sheet.bonuses.hpPerHitDie)))];
   const multi = c.classes.length > 1;
   const restrictions = restrictionsFor(c.classes, c.play.armour);
+  const gear = gearRules(c, sheet.casters.map((x) => x.cls), restrictions);
+  const saves = gear.disadvantage ? { ...sheet.saves, blastBarrage: { ...sheet.saves.blastBarrage, notes: ["Disadvantage (armour)", ...sheet.saves.blastBarrage.notes] } } : sheet.saves;
   return {
     scores,
     ...sheet,
+    saves,
     hpMax: totalHp(level1Hp(c.classes, sheet.bonuses), c),
     classLabel: classesLabel(c.classes),
     conColumns,
@@ -168,20 +178,52 @@ export function sheetFor(c: Character) {
     ],
     /** Short warnings for the AC row's Note box: what the worn armour switches off (multiclass restrictions). */
     armourWarnings: [
-      ...[c.play.armour, c.play.shield ? "Shield" : null].flatMap((name) => {
-        const why = name ? cannotWearReason(c.classes, name) : null;
-        return why ? [`${name}: ${why}`] : [];
-      }),
+      ...gear.warnings,
       ...restrictions.map((r) => `${r.cls}: no ${r.abilities === "all" ? "class abilities" : [...r.abilities, ...(r.spellcasting ? ["spellcasting"] : [])].join(", ")}`),
     ],
     /** Spellcasting switched off by armour, per class, with the reason. */
-    castingOff: Object.fromEntries(restrictions.filter((r) => r.spellcasting).map((r) => [r.cls, r.reason])) as Partial<Record<ClassName, string>>,
+    castingOff: gear.castingOff,
     /** Languages that come from class abilities (Thieves' Cant). */
     languages: sheet.classAbilities.map((a) => a.text).filter((t) => LANGUAGES.has(t)),
   };
 }
 
 export type SheetView = ReturnType<typeof sheetFor>;
+
+/**
+ * Worn armour (and Shield) the classes do not allow (Player's Handbook v3). Armour that none of
+ * the classes allow gives disadvantage on STR and DEX checks, attack rolls and Blast/Barrage
+ * saves. A casting class that does not allow it cannot cast spells; for a multiclass character
+ * this is the "a casting class cannot cast spells" rule. Multiclass restrictions are added too.
+ * A shield is not armour (Player's Handbook v3, Barbarian; David), so a Shield the classes do not
+ * allow gets only a warning.
+ */
+function gearRules(c: Character, casters: ClassName[], restrictions: Restriction[]) {
+  const castingOff: Partial<Record<ClassName, string>> = Object.fromEntries(restrictions.filter((r) => r.spellcasting).map((r) => [r.cls, r.reason]));
+  const warnings: string[] = [];
+  let disadvantage = false;
+  if (c.play.shield) {
+    const why = cannotWearReason(c.classes, "Shield");
+    if (why) warnings.push(`Shield: ${why}`);
+  }
+  for (const name of [c.play.armour]) {
+    if (!name) continue;
+    const forbidding = classesForbidding(c.classes, name);
+    if (forbidding.length === 0) continue;
+    const silenced = forbidding.filter((cls) => casters.includes(cls) && !castingOff[cls]);
+    for (const cls of silenced) castingOff[cls] = `not while wearing ${name} (not allowed for ${cls})`;
+    if (forbidding.length === c.classes.length) {
+      disadvantage = true;
+      // Short enough for the AC Note box; the armour's name is in the box beside it.
+      warnings.push(`Not allowed: disadvantage on STR/DEX checks, attacks, Blast/Barrage saves${casters.length > 0 ? "; no spells" : ""}`);
+    } else {
+      const why = cannotWearReason(c.classes, name);
+      if (why) warnings.push(`${name}: ${why}`);
+      if (silenced.length > 0) warnings.push(`${silenced.join(", ")}: no spellcasting`);
+    }
+  }
+  return { warnings, castingOff, disadvantage };
+}
 
 /** Most slots the class ever has at each spell level (the printed slot boxes), and how many it has now. */
 export function slotTable(cls: ClassName, level: number): { spellLevel: number; max: number; now: number }[] {

@@ -1,6 +1,6 @@
 {
   "source": "Classes v4 (1UDB0LV9BfAtNSdZ3lAkDJWmv1Wi6RIQGlaXwbqs3rpg)",
-  "note": "Per-level arrays: index 0 is level 1. hp is the doc's HP column. spellSlots lists slots per spell level, 1st first. abilities and cantrips are keyed by class level. Text is copied from the doc; where the doc ran two entries together they are split into separate strings.",
+  "note": "Per-level arrays: index 0 is level 1. hp is the doc's HP column. spellSlots lists slots per spell level, 1st first. abilities and cantrips are keyed by class level. Text is copied from the doc; where the doc ran two entries together they are split into separate strings. Player's Handbook v3 (16bb7HXyDB0qPADyf6QqTxWD9cRlMbLzdnvhb0mJAN_0) wins where it differs: spells prepared and the Bard spellbook come from it, and Barbarian Savage Blows, Druid Wild Shape, Paladin Aura of Protection at 10th and Ranger Favoured Enemy are worded from it.",
   "classes": {
     "Fighter": {
       "armour": "Any armour, Shields",
@@ -29,10 +29,10 @@
         "1": ["Double Con bonus to HP. Double Dex bonus to AC", "Reckless Attack: Can attack with advantage, enemies get advantage to attack PC"],
         "3": ["Danger Sense: Double Dex bonus to save vs Blast/Barrage. Dex bonus to an save vs traps"],
         "5": ["Extra Attack"],
-        "9": ["Brutal Critical: 1 Extra Damage dice on Crit (note: maybe this should be exploding damage and avoid crit trigger)"],
+        "9": ["Savage Blows: weapon damage dice explode on their maximum roll"],
         "12": ["Extra Attack"],
-        "13": ["Brutal Critical: 2 Extra Damage dice on Crit"],
-        "17": ["Brutal Critical: 3 Extra Damage dice on Crit"]
+        "13": ["Savage Blows: 2 extra damage dice on a critical hit"],
+        "17": ["Savage Blows: 3 extra damage dice on a critical hit"]
       }
     },
     "Paladin": {
@@ -42,6 +42,7 @@
       "xp": [0, 350, 800, 1480, 2940, 5280, 8600, 13000, 20420, 30910, 44540, 64300, 72530, 95730, 140970, 239440, 411720, 617360, 823000, 1028640],
       "attackBonus": [1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 7, 8, 9, 9, 10, 10, 11, 12],
       "hp": ["1d10", "2d10", "3d10", "4d10", "5d10", "6d10", "7d10", "8d10", "9d10", "10d10", "10d10+3", "10d10+6", "10d10+9", "10d10+12", "10d10+15", "10d10+18", "10d10+21", "10d10+24", "10d10+27", "10d10+30"],
+      "prepared": { "docText": "2 plus half class level, rounded up", "base": 2, "halfLevel": true },
       "spellSlots": [[], [2], [3], [3], [4, 2], [4, 2], [4, 3], [4, 3], [4, 3, 2], [4, 3, 2], [4, 3, 3], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 1], [4, 3, 3, 2], [4, 3, 3, 2], [4, 3, 3, 3, 1], [4, 3, 3, 3, 1], [4, 3, 3, 3, 2], [4, 3, 3, 3, 2]],
       "abilities": {
         "1": [
@@ -52,7 +53,7 @@
         "3": ["Turn Undead - as per 2e add"],
         "5": ["Extra Attack"],
         "6": ["Aura of Protection - 10ft radius. All summoned and evil creatures suffer a -1 penalty to their attack rolls."],
-        "10": ["Aura of Protection - All good creatures get +1 to saves"],
+        "10": ["Aura of Protection - All good creatures in the aura, including the Paladin, also get +1 to saves"],
         "12": ["Extra Attack"]
       }
     },
@@ -63,11 +64,12 @@
       "xp": [0, 350, 800, 1480, 2940, 5280, 8600, 13000, 20420, 30910, 44540, 64300, 72530, 95730, 140970, 239440, 411720, 617360, 823000, 1028640],
       "attackBonus": [1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 7, 8, 9, 9, 10, 10, 11, 12],
       "hp": ["1d10", "2d10", "3d10", "4d10", "5d10", "6d10", "7d10", "8d10", "9d10", "10d10", "10d10+3", "10d10+6", "10d10+9", "10d10+12", "10d10+15", "10d10+18", "10d10+21", "10d10+24", "10d10+27", "10d10+30"],
+      "prepared": { "docText": "2 plus half class level, rounded up", "base": 2, "halfLevel": true },
       "spellSlots": [[], [2], [3], [3], [4, 2], [4, 2], [4, 3], [4, 3], [4, 3, 2], [4, 3, 2], [4, 3, 3], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 1], [4, 3, 3, 2], [4, 3, 3, 2], [4, 3, 3, 3, 1], [4, 3, 3, 3, 1], [4, 3, 3, 3, 2], [4, 3, 3, 3, 2]],
       "abilities": {
         "1": [
           "Two-Handed Fighting - No size restriction on off hand weapons. Str bonus to damage applied to off-hand.",
-          "Favoured Enemy - +4 attack and damage",
+          "Favoured Enemy - Pick one non-humanoid monster type (aberration, beast, celestial, construct, dragon, elemental, fey, fiend, giant, monstrosity, ooze, plant or undead) or one humanoid race. +4 to attack and damage rolls against it",
           "Natural Explorer - Pick terrain. +4 when trying to navigate, track, move unseen, forage etc"
         ],
         "5": ["Extra Attack"],
@@ -81,6 +83,7 @@
       "xp": [0, 300, 700, 1300, 2450, 4230, 6720, 10000, 15070, 21950, 30650, 41180, 63090, 87010, 122480, 181470, 262810, 364890, 491310, 617730],
       "attackBonus": [0, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7, 8],
       "hp": ["1d8", "2d8", "3d8", "4d8", "5d8", "6d8", "7d8", "8d8", "9d8", "10d8", "10d8+2", "10d8+4", "10d8+6", "10d8+8", "10d8+10", "10d8+12", "10d8+14", "10d8+16", "10d8+18", "10d8+20"],
+      "prepared": { "docText": "2 plus class level", "base": 2, "halfLevel": false },
       "spellSlots": [[2], [3], [3, 1], [3, 2], [3, 3, 1], [3, 3, 2], [3, 3, 2, 1], [3, 3, 3, 2], [4, 4, 3, 2, 1], [4, 4, 3, 3, 2], [5, 4, 4, 3, 2, 1], [6, 5, 5, 3, 2, 2], [6, 6, 6, 4, 2, 2], [6, 6, 6, 5, 3, 2, 1], [6, 6, 6, 6, 4, 2, 1], [7, 7, 7, 6, 4, 3, 1], [7, 7, 7, 7, 5, 3, 2], [8, 8, 8, 8, 6, 4, 2], [9, 9, 8, 8, 6, 4, 2], [9, 9, 9, 8, 7, 5, 2]],
       "cantrips": { "1": 2, "5": 3, "13": 4 },
       "abilities": {
@@ -97,14 +100,15 @@
       "xp": [0, 300, 700, 1300, 2450, 4230, 6720, 10000, 15070, 21950, 30650, 41180, 63090, 87010, 122480, 181470, 262810, 364890, 491310, 617730],
       "attackBonus": [0, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 5, 5, 5, 6, 6, 6, 7, 7, 8],
       "hp": ["1d8", "2d8", "3d8", "4d8", "5d8", "6d8", "7d8", "8d8", "9d8", "10d8", "10d8+2", "10d8+4", "10d8+6", "10d8+8", "10d8+10", "10d8+12", "10d8+14", "10d8+16", "10d8+18", "10d8+20"],
+      "prepared": { "docText": "2 plus class level", "base": 2, "halfLevel": false },
       "spellSlots": [[2], [3], [3, 1], [3, 2], [3, 3, 1], [3, 3, 2], [3, 3, 2, 1], [3, 3, 3, 2], [4, 4, 3, 2, 1], [4, 4, 3, 3, 2], [5, 4, 4, 3, 2, 1], [6, 5, 5, 3, 2, 2], [6, 6, 6, 4, 2, 2], [6, 6, 6, 5, 3, 2, 1], [6, 6, 6, 6, 4, 2, 1], [7, 7, 7, 6, 4, 3, 1], [7, 7, 7, 7, 5, 3, 2], [8, 8, 8, 8, 6, 4, 2], [9, 9, 8, 8, 6, 4, 2], [9, 9, 9, 8, 7, 5, 2]],
       "cantrips": { "1": 2, "5": 3, "13": 4 },
       "abilities": {
-        "1": ["Wild Shape - CR ¼", "2 Cantrips"],
-        "3": ["Wild Shape - CR Druid Level / 3 round down"],
-        "4": ["Wild Shape - Swim"],
+        "1": ["Wild Shape - beast of DL up to Druid level / 2, rounded down (minimum DL 1/4)", "2 Cantrips"],
+        "3": ["Wild Shape: larger forms"],
+        "4": ["Wild Shape: Swim"],
         "5": ["3rd Cantrip"],
-        "8": ["Wild Shape- Fly"],
+        "8": ["Wild Shape: Fly"],
         "10": ["Elemental Wild Shape"],
         "13": ["4th Cantrip"],
         "18": ["Timeless Body"]
@@ -117,6 +121,8 @@
       "xp": [0, 300, 1000, 2460, 4730, 7850, 11850, 18070, 26530, 37270, 50310, 67390, 71340, 89410, 120380, 224760, 392350, 598980, 805600, 1012220],
       "attackBonus": [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5],
       "hp": ["1d6", "2d6", "3d6", "4d6", "5d6", "6d6", "7d6", "8d6", "9d6", "10d6", "10d6+2", "10d6+4", "10d6+6", "10d6+8", "10d6+10", "10d6+12", "10d6+14", "10d6+16", "10d6+18", "10d6+20"],
+      "prepared": { "docText": "2 plus half class level, rounded up", "base": 2, "halfLevel": true },
+      "knownSpells": { "docText": "The Bard's spellbook starts with a number of spells equal to the number of languages the Bard knows. The Bard adds one spell to the spellbook with each level. Spells the Bard gains through Magical Secrets are added to the spellbook." },
       "spellSlots": [[2], [3], [4], [4, 1], [4, 2], [4, 3], [4, 4], [4, 4, 1], [4, 4, 2], [4, 4, 3], [4, 4, 4], [4, 4, 4, 1], [4, 4, 4, 2], [4, 4, 4, 3], [4, 4, 4, 4], [4, 4, 4, 4, 1], [4, 4, 4, 4, 2], [4, 4, 4, 4, 3], [4, 4, 4, 4, 4, 1], [4, 4, 4, 4, 4, 2]],
       "cantrips": { "1": 2, "5": 3, "13": 4 },
       "abilities": {
@@ -158,6 +164,7 @@
       "attackBonus": [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 4],
       "spellAttack": [0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 6],
       "hp": ["1d4", "2d4", "3d4", "4d4", "5d4", "6d4", "7d4", "8d4", "9d4", "10d4", "10d4+1", "10d4+2", "10d4+3", "10d4+4", "10d4+5", "10d4+6", "10d4+7", "10d4+8", "10d4+9", "10d4+10"],
+      "prepared": { "docText": "2 plus class level", "base": 2, "halfLevel": false },
       "spellSlots": [[2], [3], [4, 2], [4, 3], [4, 3, 2], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 2], [4, 3, 3, 3, 1], [4, 4, 3, 3, 2], [4, 4, 4, 3, 2, 1], [4, 4, 4, 4, 3, 2], [5, 5, 5, 4, 4, 2, 1], [5, 5, 5, 5, 4, 3, 1], [5, 5, 5, 5, 5, 3, 2, 1], [5, 5, 5, 5, 5, 3, 2, 1], [5, 5, 5, 5, 5, 3, 3, 2, 1], [5, 5, 5, 5, 5, 3, 3, 2, 1], [5, 5, 5, 5, 5, 3, 3, 3, 1], [5, 5, 5, 5, 5, 4, 3, 3, 2]],
       "cantrips": { "1": 3, "5": 4, "13": 5 },
       "abilities": {

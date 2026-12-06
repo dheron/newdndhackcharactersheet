@@ -9,7 +9,8 @@ import {
   raceByName,
   spells,
   spellSlots,
-  wizardSpellsKnown,
+  spellbookSize,
+  hasSpellbook,
   type ClassName,
   type Stat,
 } from "../rules";
@@ -125,10 +126,10 @@ export function expertiseChoices(d: Draft): string[] {
 }
 
 export function isCasterClass(cls: ClassName): boolean {
-  return cantripsKnown(cls, 1) > 0 || cls === "Wizard";
+  return cantripsKnown(cls, 1) > 0 || hasSpellbook(cls);
 }
 
-/** Classes that choose spells during creation: those with cantrips, and Wizards. */
+/** Classes that choose spells during creation: those with cantrips, and those with a spellbook. */
 export function creationCasters(d: Draft): ClassName[] {
   return d.classes.filter(isCasterClass);
 }
@@ -139,10 +140,11 @@ export function cantripCount(cls: ClassName): number {
 
 export function knownSpellCount(d: Draft): number {
   const s = scores(d);
-  return d.classes.includes("Wizard") && s ? wizardSpellsKnown(1, s.INT) : 0;
+  // Only one class with a spellbook (Wizard or Bard) is in any allowed combination.
+  return d.classes.some(hasSpellbook) && s ? spellbookSize(1, s.INT) : 0;
 }
 
-/** Spell levels a Wizard can know: any level they have slots for (David). */
+/** Spell levels a Wizard or Bard can have in the spellbook: any level they have slots for (David; Player's Handbook v3). */
 export function knowableSpellLevels(cls: ClassName, level: number): number[] {
   return spellSlots(cls, level).map((_, i) => i + 1);
 }
@@ -246,7 +248,7 @@ export function toCharacter(d: Draft): Character {
     equipment,
     gold,
     cantrips: Object.fromEntries(creationCasters(d).map((c) => [c, d.cantrips[c] ?? []])),
-    knownSpells: d.classes.includes("Wizard") ? d.knownSpells : [],
+    knownSpells: d.classes.some(hasSpellbook) ? d.knownSpells : [],
     levelUps: [],
     expertise: d.expertise,
     magicalSecrets: [],

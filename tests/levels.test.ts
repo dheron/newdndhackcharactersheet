@@ -14,7 +14,7 @@ import {
   rollHitDie,
   secretOptions,
   undoLevelUp,
-  wizardSpellOptions,
+  spellbookOptions,
   xpWithBonus,
 } from "../src/engine/levels";
 import { emptyDraft, experienceSlots, toCharacter, withClasses, type Draft } from "../src/creation/draft";
@@ -69,7 +69,7 @@ describe("gaining a level", () => {
     let c = addXp(make(["Wizard"], "Human"), 5000);
     const ch = choicesFor(c, 0);
     expect(ch).toMatchObject({ cls: "Wizard", newLevel: 2, cantrips: 0, knownSpells: 1, expertise: 0, magicalSecrets: 0 });
-    const spell = wizardSpellOptions(c, 2)[0]!;
+    const spell = spellbookOptions(c, "Wizard", 2)[0]!;
     const maxBefore = sheetFor(c).hpMax!;
     c = { ...c, play: { ...c.play, hpCurrent: 3 } };
     const after = applyLevelUp(c, 0, { roll: 3, hpGain: 4, cantrips: [], knownSpells: [spell], expertise: [], magicalSecrets: [] });

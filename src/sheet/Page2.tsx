@@ -1,7 +1,8 @@
 // Page 2 for spellcasters, following the approved page 2 wireframes
 // (design/wireframes/page2-<class>.dc.html) and docs/character-sheet-spec.md.
-// Wizards list their spellbook; other casters see their whole class list and tick what they prepare.
-import { spells, turnUndead } from "../rules";
+// Wizards and Bards list their spellbook; other casters see their whole class list and tick what
+// they prepare, up to the number they can prepare (Player's Handbook v3).
+import { CLASS_NAMES, hasSpellbook, spells, spellsPrepared, spellTexts, turnUndead } from "../rules";
 import { emptyCasting, type Character } from "../model/character";
 import type { Caster } from "../engine/derive";
 import { slotTable, turnUndeadColumn } from "./derived";
@@ -19,7 +20,10 @@ export function Page2({ c, caster, castingOff, update }: { c: Character; caster:
   if (!layout) return null;
   const slots = slotTable(cls, caster.level);
   const isWizard = cls === "Wizard";
+  const book = hasSpellbook(cls);
   const mine = c.play.casting[cls] ?? emptyCasting();
+  const maxPrepared = spellsPrepared(cls, caster.level) ?? 0;
+  const full = mine.prepared.length >= maxPrepared;
   const setCasting = (patch: Partial<typeof mine>) =>
     update((ch) => ({ ...ch, play: { ...ch.play, casting: { ...ch.play.casting, [cls]: { ...(ch.play.casting[cls] ?? emptyCasting()), ...patch } } } }));
   const togglePrepared = (name: string) => setCasting({ prepared: mine.prepared.includes(name) ? mine.prepared.filter((p) => p !== name) : [...mine.prepared, name] });
@@ -34,6 +38,7 @@ export function Page2({ c, caster, castingOff, update }: { c: Character; caster:
   const showTurnUndead = layout.turnUndead;
   const rowStyle = `height:${layout.rowHeight}px`;
   const cantrips = c.cantrips[cls] ?? [];
+  const owned = new Set([...c.knownSpells, ...c.magicalSecrets.map((m) => m.spell)]);
 
   const square = (key: number, filled: boolean) => <span key={key} class={filled ? "sq have" : "sq"} />;
   const slotBand = (i: number) => {
@@ -68,9 +73,11 @@ export function Page2({ c, caster, castingOff, update }: { c: Character; caster:
       </div>
     );
   };
-  const spellRow = (s: string, label: string = s) => (
-    <SpellRow key={s} name={s} label={label} style={rowStyle} checked={mine.prepared.includes(s)} onToggle={() => togglePrepared(s)} />
-  );
+  const prepRow = (s: string, label: string, isBook: boolean, key: string | number = s) => {
+    const on = mine.prepared.includes(s);
+    return <SpellRow key={key} book={isBook} name={s} label={label} style={rowStyle} checked={on} disabled={!on && full} onToggle={() => togglePrepared(s)} />;
+  };
+  const spellRow = (s: string, label: string = s) => prepRow(s, label, false);
   const box = (id: BoxId) => {
     if (id === "cantrips") {
       const lines = Math.max(layout.cantripLines, cantrips.length);
@@ -94,9 +101,10 @@ export function Page2({ c, caster, castingOff, update }: { c: Character; caster:
     const level = id;
     const all = list[String(level)] ?? [];
     const locked = (slots[level - 1]?.now ?? 0) === 0;
-    if (isWizard) {
-      const known = c.knownSpells.filter((s) => all.includes(s));
-      const lines = Math.max(layout.spellbookLines?.[level - 1] ?? 0, known.length);
+    if (book) {
+      const known = c.knownSpells.filter((s) => spellLevelOf(s, cls) === level);
+      // A Bard's spellbook keeps the space its whole class list used, so the printed page keeps its size.
+      const lines = Math.max(layout.spellbookLines?.[level - 1] ?? all.length, known.length);
       return (
         <div key={level} class={locked ? "bx locked" : "bx"}>
           <div class="bh">{ordinal(level)} level</div>
@@ -104,7 +112,7 @@ export function Page2({ c, caster, castingOff, update }: { c: Character; caster:
           {Array.from({ length: lines }, (_, k) => {
             const s = known[k];
             return s ? (
-              <SpellRow key={k} book name={s} label={s} style={rowStyle} checked={mine.prepared.includes(s)} onToggle={() => togglePrepared(s)} />
+              prepRow(s, s, true, k)
             ) : (
               <div key={k} class="rw book" style={rowStyle}>
                 <span class="ck" />
@@ -112,7 +120,13 @@ export function Page2({ c, caster, castingOff, update }: { c: Character; caster:
               </div>
             );
           })}
-          <AddSpell options={all.filter((s) => !c.knownSpells.includes(s))} onAdd={(s) => update((ch) => ({ ...ch, knownSpells: [...ch.knownSpells, s] }))} />
+          {!locked && (
+            <AddSpell
+              classList={all.filter((s) => !owned.has(s))}
+              scroll={scrollSpells(level).filter((s) => !owned.has(s) && !all.includes(s))}
+              onAdd={(s) => update((ch) => ({ ...ch, knownSpells: [...ch.knownSpells, s] }))}
+            />
+          )}
           <div style="height:4px" />
         </div>
       );
@@ -175,7 +189,15 @@ export function Page2({ c, caster, castingOff, update }: { c: Character; caster:
         </div>
       </div>
 
-      <p class="spell-hint no-print">To read a spell, rest the pointer on it, or on a touch screen press and hold it.</p>
+      <p class="spell-hint no-print">
+        To read a spell, rest the pointer on it, or on a touch screen press and hold it. Prepared: {mine.prepared.length} of {maxPrepared}.
+      </p>
+      {book && (
+        <p class="spell-hint no-print">
+          Copying a spell from another spellbook or a scroll takes 2 hours and 50 gp per spell level. A scroll spell need not be on the {cls} list; copying it also needs an Intelligence
+          check, and the scroll is destroyed whether it succeeds or fails. Copying your own spell into another book takes 1 hour and 10 gp per level.
+        </p>
+      )}
       {castingOff && (
         <div class="banner" role="status">
           No spellcasting: {castingOff}
@@ -230,11 +252,11 @@ export function Page2({ c, caster, castingOff, update }: { c: Character; caster:
 }
 
 /** A spell with its Prepared tick box; hovering it (or holding it on a touch screen) shows the spell card. */
-function SpellRow({ name, label, style, checked, onToggle, book }: { name: string; label: string; style: string; checked: boolean; onToggle: () => void; book?: boolean }) {
+function SpellRow({ name, label, style, checked, onToggle, book, disabled }: { name: string; label: string; style: string; checked: boolean; onToggle: () => void; book?: boolean; disabled?: boolean }) {
   const info = useSpellInfo(name);
   return (
     <label class={book ? "rw book" : "rw"} style={style} {...info}>
-      <input type="checkbox" class="ck" aria-label={`${name} prepared`} checked={checked} onChange={onToggle} />
+      <input type="checkbox" class="ck" aria-label={`${name} prepared`} checked={checked} disabled={disabled} onChange={onToggle} />
       <span class={book ? "nm" : ""}>{label}</span>
     </label>
   );
@@ -250,16 +272,39 @@ function CantripLine({ name }: { name: string }) {
   );
 }
 
-function AddSpell({ options, onAdd }: { options: string[]; onAdd: (s: string) => void }) {
-  if (options.length === 0) return null;
+/** A spell's level: its level on this class's list, else the level in the Spell Compendium. */
+function spellLevelOf(name: string, cls: (typeof CLASS_NAMES)[number]): number | null {
+  for (const [lvl, list] of Object.entries(spells[cls]?.levels ?? {})) if (list.includes(name)) return Number(lvl);
+  const m = /^(\d+)/.exec(spellTexts[name]?.level ?? "");
+  return m ? Number(m[1]) : null;
+}
+
+/** Every spell of a spell level on any class's list: what a scroll can hold (a scroll has no class). */
+function scrollSpells(level: number): string[] {
+  const out = new Set<string>();
+  for (const from of CLASS_NAMES) for (const s of spells[from]?.levels[String(level)] ?? []) out.add(s);
+  return [...out].sort((a, b) => a.localeCompare(b));
+}
+
+function AddSpell({ classList, scroll, onAdd }: { classList: string[]; scroll: string[]; onAdd: (s: string) => void }) {
+  if (classList.length === 0 && scroll.length === 0) return null;
   return (
     <select class="add no-print" aria-label="Add a spell to the spellbook" value="" onChange={(e) => onAdd((e.target as HTMLSelectElement).value)}>
       <option value="">Add to spellbook...</option>
-      {options.map((o) => (
+      {classList.map((o) => (
         <option key={o} value={o}>
           {o}
         </option>
       ))}
+      {scroll.length > 0 && (
+        <optgroup label="From a scroll (other lists)">
+          {scroll.map((o) => (
+            <option key={o} value={o}>
+              {o}
+            </option>
+          ))}
+        </optgroup>
+      )}
     </select>
   );
 }

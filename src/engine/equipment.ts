@@ -147,6 +147,12 @@ export function cannotWearReason(classes: ClassName[], armourName: string): stri
   return `Not allowed for ${classes.join(" / ")}`;
 }
 
+/** The character's classes that do not allow this armour (or Shield). */
+export function classesForbidding(classes: ClassName[], armourName: string): ClassName[] {
+  const a = armourByName(armourName);
+  return classes.filter((c) => !classAllows(c, a));
+}
+
 export interface Restriction {
   cls: ClassName;
   /** "all" class abilities, or the names of the abilities switched off. */

@@ -29,7 +29,7 @@ Top to bottom:
    - **Experiences:** 13 lines.
    - **Saving throws** (David): each row is Save (the number from the class table for the level), then the save type in the middle, then Bonus (every bonus that always applies: racial, and DEX on Blast / Barrage; it is added to the d20 roll). There is no total. Rows in this order: Spell, Blast / Barrage, Petrification / Polymorph, Magic Item, Death / Paralyze. Each row has a blank note line under it for situational bonuses, plus two spare note lines at the bottom.
 3. **Armour class row:** AC (total, 2 digits) = Armour (name) + AC + Shield + DEX + Misc, then a Note box.
-4. **Melee weapons (4 rows):** Name, Hit Bns, Base, STR, Mag, Damage, Type (1 character), Note.
+4. **Melee weapons (4 rows):** Name, Hit Bns, Base, STR, Mag, Damage, Type (1 character), Note. Mag (a magic weapon's +N) is added to both Hit Bns and Damage (Player's Handbook v3).
 5. **Ranged weapons (3 rows):** Name, Range (fits NNN/NNN), Hit Bns, Base, DEX, Mag, Damage, Type, Note.
 6. **Bottom (three columns):** "Abilities / Languages" over the first column; "Inventory / Notes" spanning the other two, which are separate columns (inventory, then notes). The inventory starts with the starting equipment and gold. Each weapon gets one row however many the character has.
    - An improved ability replaces its older line (Backstab x2 becomes x3); Extra Attack twice shows "Extra Attack (x2)"; both Aura of Protection lines stay.
@@ -42,7 +42,7 @@ One page per casting class. Same structure for all:
 
 - **Header:** Name, Class and level, Spell atk = Base + (INT for Wizard) + Misc, and a potency box.
 - **Level boxes** in columns, ordered top to bottom then left to right. Each box has a black title bar, then a white band with **Slots** and **Spent** tick boxes (never inside the black bar), then the spells.
-- **Preparing** works like 5e: tick the box beside a spell to mark it prepared; slots are spent separately.
+- **Preparing** works like 5e: tick the box beside a spell to mark it prepared; slots are spent separately. A Wizard, Cleric or Druid prepares 2 + class level; a Bard, Ranger or Paladin 2 + half class level, rounded up (Player's Handbook v3). On screen the page shows "Prepared n of N" and stops ticking at N.
 - Slot boxes per level are the class's maximum at that spell level, from the Classes doc.
 
 | Class | Spells | Cantrips box | Spell atk Base | Potency | Extra |
@@ -50,7 +50,7 @@ One page per casting class. Same structure for all:
 | Wizard | Blank spellbook lines, more at low levels (17 at 1st down to 6 at 9th) | 5 lines | Wizard Spell Atk column | Arcane (INT) | |
 | Cleric | Cleric Spellbook list printed, tick to prepare | 4 blank lines | Class Attack Bonus | Divine (WIS) | Turn Undead table |
 | Druid | Druid Spellbook list printed | 4 blank lines | Class Attack Bonus | Divine (WIS) | |
-| Bard | Bard Spellbook list printed (4 columns) | 4 blank lines | Class Attack Bonus | Arcane (INT) | |
+| Bard | Spellbook spells, then blank lines, in the space the Bard list used (4 columns) | 4 blank lines | Class Attack Bonus | Arcane (INT) | |
 | Paladin | Paladin Spellbook list printed (2 columns) | none | Class Attack Bonus | Divine (WIS) | Turn Undead table (two levels lower) |
 | Ranger | Ranger Spellbook list printed (2 columns) | none | Class Attack Bonus | Divine (WIS) | |
 
@@ -59,7 +59,7 @@ One page per casting class. Same structure for all:
 - Multiclass characters: one page 1 showing all classes, and a page 2 for each casting class.
 - Multiclass creation (David): combinations by race from Classes v4 (starred classes can be swapped as the table's key says; "Mage" is Wizard). Experiences: every fixed one from each class plus the highest free count. Starting equipment: the player picks one class's options. HP for each class level is what that class would get (hit die plus that class's own CON bonus) divided by the number of classes, rounded down, never below 1; at 1st level every class gains a level at once with the maximum hit die. Hit dice lines show one class each.
 - Cantrips exist for Wizard, Cleric, Druid and Bard only (counts in the Classes doc).
-- Preparing spells works like 5e. Spellbook size is not capped.
+- Preparing spells works like 5e. Spellbook size is not capped. Wizards and Bards keep a spellbook (Player's Handbook v3): it starts with as many spells as the languages they know, and gains one spell each level; a Bard's Magical Secrets are in it too. "Add to spellbook" offers the class list and, under "From a scroll", spells of other lists, for spell levels the caster has slots for. A screen-only note gives the copying costs.
 - Wizard spells known: INT Languages at 1st level, +1 spell on each level up (Classes v4).
 - Cleric, Druid, Bard, Ranger and Paladin spell attack uses the class Attack Bonus from the levelling chart. Potency: Wizard and Bard arcane (INT); Cleric, Druid, Paladin and Ranger divine (WIS).
 - Starting gold is 2d6 gp. Armour Strength requirements are enforced during creation.
@@ -73,7 +73,7 @@ One page per casting class. Same structure for all:
 ## Equipment in play
 
 - The inventory is one item per line. Armour, Shield and weapon lines have a tick box: tick to equip, untick to unequip. The armour and weapon dropdowns list what is in the inventory. Each weapon has one row however many the character carries.
-- Starting equipment offers only armour the character's classes allow. In play, armour or weapons the classes do not allow can be equipped, with a warning written in the AC note or the weapon's note (David). A Druid, single or multiclassed, wears only Padded, Leather, Hide and a Shield (David); Elves may use Long Swords and Long Bows whatever their class (Races).
+- Starting equipment offers only armour the character's classes allow. In play, armour or weapons the classes do not allow can be equipped, with a warning written in the AC note or the weapon's note (David). Armour none of the classes allow: disadvantage on STR and DEX checks, attack rolls and Blast/Barrage saves (also noted on the Blast / Barrage save), and no spellcasting. A casting class that does not allow the worn armour cannot cast, also for a multiclass character. A weapon none of the classes allow gets no class Attack Bonus (Base shows 0), only the ability bonus (Player's Handbook v3). A Shield is not armour for these rules; it only gets a warning. A Druid, single or multiclassed, wears only Padded, Leather, Hide and a Shield (David); Elves may use Long Swords and Long Bows whatever their class (Races).
 - Each inventory line has a remove button (screen only) that takes away one; removing the last of an equipped item unequips it. Chain Mail and Banded Mail (and Scale Mail and Brigandine, Ranseur and Pike) are separate items.
 - Multiclass restrictions (Classes v4): the armour can be worn, and while it is, the affected abilities are greyed with the reason, the AC row's Note box says what is switched off (printed too), and on screen a casting class's page 2 says "No spellcasting" (David).
 - XP and Current HP start blank; the player writes them.
@@ -96,12 +96,12 @@ From the Expanded Experiences doc (David): one list, with the DnD core skills fi
 ## Levelling up
 
 - The toolbar has an Add XP box. XP earned gets the race's XP bonus (Human +20%) and is added to the XP total; a multiclass character's XP is divided equally between the classes.
-- When a class reaches its next XP Required, a Level up button appears. The level-up panel shows the HP for the level, what is new (abilities, Attack Bonus, spell slots) and asks for any picks: new cantrips, a Wizard's new spell, Thief Expertise, Bard Magical Secrets.
+- When a class reaches its next XP Required, a Level up button appears. The level-up panel shows the HP for the level, what is new (abilities, Attack Bonus, spell slots) and asks for any picks: new cantrips, a Wizard's or Bard's new spellbook spell, Thief Expertise, Bard Magical Secrets.
 - HP: levels 2 to 10 roll the class hit die (Roll button, or type a roll made with real dice; a first roll of 1 is rerolled once, David) plus that class's CON bonus; from 11th the HP column's flat step with no CON. Multiclass divides by the number of classes, never below 1. Current HP goes up by the same amount.
 - Each level gained is recorded with its roll and picks, so Undo last level takes it back exactly.
 - New Experiences are gained by DM fiat (David): the player writes them on the spare Experience lines.
 - Magical Secrets: any spell from any class's list, any level (David).
-- Thief Expertise: two Experiences picked at creation, and two more at 6th and 16th, marked +4 on the sheet. Magical Secrets spells appear in their own box on the Bard's page 2. Natural Explorer has a box for the terrain.
+- Thief Expertise: two Experiences picked at creation, and two more at 6th and 16th, marked +4 on the sheet. Magical Secrets spells appear in their own box on the Bard's page 2. Natural Explorer has a box for the terrain, and Favoured Enemy a box for the enemy.
 
 ## Character library (phase 5)
 
@@ -120,7 +120,7 @@ The Print button prints the same pages: page 1, then a page 2 for each casting c
 
 ## On screen (phase 3)
 
-The app shows the same pages as the print layout, with worked-out values filled in and inputs for what changes in play: XP, current and temp HP, hit dice lines 2 and 3, extra Experiences, save notes, armour, shield, AC misc and note, weapons with Mag and Note, languages, inventory and notes. Page 2 shows the slots the character has now (filled), Spent tick boxes for those, and a Prepared tick beside each spell; Wizards add spells to their spellbook from the list. In the desktop app every change is saved back to the character's file.
+The app shows the same pages as the print layout, with worked-out values filled in and inputs for what changes in play: XP, current and temp HP, hit dice lines 2 and 3, extra Experiences, save notes, armour, shield, AC misc and note, weapons with Mag and Note, languages, inventory and notes. Page 2 shows the slots the character has now (filled), Spent tick boxes for those, and a Prepared tick beside each spell; Wizards and Bards add spells to their spellbook from the list. In the desktop app every change is saved back to the character's file.
 
 ## Open questions
 

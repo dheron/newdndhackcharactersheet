@@ -3,7 +3,7 @@
 // - Levels 2 to 10 roll the class hit die and add that class's CON bonus; from 11th the HP column
 //   adds a flat amount with no CON. A multiclass character divides either by the number of classes.
 // - New cantrips, a Wizard's new spell, Thief Expertise and Bard Magical Secrets are picked when levelling.
-import { CLASS_NAMES, abilitiesUpTo, cantripsKnown, classes, raceByName, spellSlots, spells, type ClassName } from "../rules";
+import { CLASS_NAMES, abilitiesUpTo, cantripsKnown, classes, hasSpellbook, raceByName, spellSlots, spells, type ClassName } from "../rules";
 import { hpForClassLevel, type StatBonuses } from "./derive";
 import { defaultRng, rollDie, type Rng } from "./dice";
 import type { Character, LevelUp, SecretSpell } from "../model/character";
@@ -97,7 +97,7 @@ export function choicesFor(c: Character, index: number): LevelChoices {
     hp: hpStep(cls, newLevel),
     newAbilities,
     cantrips: Math.max(0, cantripsKnown(cls, newLevel) - cantripsKnown(cls, newLevel - 1)),
-    knownSpells: cls === "Wizard" ? 1 : 0,
+    knownSpells: hasSpellbook(cls) ? 1 : 0,
     expertise: 2 * newAbilities.filter((t) => t.startsWith("Expertise")).length,
     magicalSecrets: newAbilities.filter((t) => t.startsWith("Magical Secrets")).length,
   };
@@ -111,9 +111,10 @@ export function cantripOptions(c: Character, cls: ClassName): string[] {
   return (spells[cls]?.levels["0"] ?? []).filter((s) => !known.includes(s));
 }
 
-/** Wizard spells of any level castable at the new level, not yet in the spellbook. */
-export function wizardSpellOptions(c: Character, newLevel: number): string[] {
-  return castableLevels("Wizard", newLevel).flatMap((l) => (spells.Wizard?.levels[String(l)] ?? []).filter((s) => !c.knownSpells.includes(s)));
+/** A Wizard's or Bard's class spells of any level castable at the new level, not yet in the spellbook. */
+export function spellbookOptions(c: Character, cls: ClassName, newLevel: number): string[] {
+  const owned = new Set([...c.knownSpells, ...c.magicalSecrets.map((m) => m.spell)]);
+  return castableLevels(cls, newLevel).flatMap((l) => (spells[cls]?.levels[String(l)] ?? []).filter((s) => !owned.has(s)));
 }
 
 /** Magical Secrets: any spell from any class's list, of any level (David). */

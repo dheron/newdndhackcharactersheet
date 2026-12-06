@@ -13,7 +13,8 @@ import {
   raceByName,
   saveTargets,
   spellSlots,
-  wizardSpellsKnown,
+  spellbookSize,
+  hasSpellbook,
   type ClassName,
   type SaveKey,
   type Stat,
@@ -135,15 +136,16 @@ export function bestAttackBonus(classes: ClassLevel[]): number {
   return Math.max(...classes.map((c) => attackBonus(c.cls, c.level)));
 }
 
-export function weaponLine(name: string, base: number, bonuses: StatBonuses, specialization: "melee" | "ranged" | null = null): WeaponLine {
+/** A weapon's line. A magic weapon's +N goes on both the attack roll and the damage roll (Player's Handbook v3). */
+export function weaponLine(name: string, base: number, bonuses: StatBonuses, specialization: "melee" | "ranged" | null = null, magic = 0): WeaponLine {
   const w = weaponByName(name);
   const ranged = isRangedWeapon(w);
   const stat = ranged ? bonuses.rangedHit : bonuses.meleeHit;
   const spec = specialization === (ranged ? "ranged" : "melee") ? SPECIALIZATION_DAMAGE : 0;
-  const dmgBonus = (ranged ? 0 : bonuses.damage) + spec;
+  const dmgBonus = (ranged ? 0 : bonuses.damage) + spec + magic;
   const die = w.damage ?? "";
   const damage = dmgBonus === 0 ? die : `${die} ${dmgBonus > 0 ? "+" : "-"}${Math.abs(dmgBonus)}`;
-  return { name, ranged, hitBonus: base + stat, base, stat, magic: 0, damage, type: w.type, range: w.range };
+  return { name, ranged, hitBonus: base + stat + magic, base, stat, magic, damage, type: w.type, range: w.range };
 }
 
 /** Saves: multiclass characters use the most favourable (lowest) target of their classes (Classes v4). */
@@ -172,7 +174,8 @@ export interface Caster {
   potencyKind: "arcane" | "divine";
   slots: number[];
   cantrips: number;
-  wizardKnown: number | null;
+  /** Spellbook spells from levelling (Wizard, Bard), or null for a class with no spellbook. */
+  spellbookSize: number | null;
 }
 
 export function casterFor(c: ClassLevel, scores: Record<Stat, number>, bonuses: StatBonuses): Caster | null {
@@ -189,7 +192,7 @@ export function casterFor(c: ClassLevel, scores: Record<Stat, number>, bonuses: 
     potencyKind: casting.potency as "arcane" | "divine",
     slots: spellSlots(c.cls, c.level),
     cantrips: cantripsKnown(c.cls, c.level),
-    wizardKnown: c.cls === "Wizard" ? wizardSpellsKnown(c.level, scores.INT) : null,
+    spellbookSize: hasSpellbook(c.cls) ? spellbookSize(c.level, scores.INT) : null,
   };
 }
 

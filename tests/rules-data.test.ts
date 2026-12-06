@@ -18,7 +18,7 @@ import {
   spells,
   startingOptions,
   weapons,
-  wizardSpellsKnown,
+  spellbookSize,
 } from "../src/rules";
 import abilityData from "../src/rules/data/ability-scores.json";
 
@@ -112,9 +112,9 @@ describe("classes", () => {
   });
 
   it("counts Wizard spells known from INT languages plus one per level", () => {
-    expect(wizardSpellsKnown(1, 10)).toBe(2);
-    expect(wizardSpellsKnown(1, 18)).toBe(7);
-    expect(wizardSpellsKnown(5, 16)).toBe(9);
+    expect(spellbookSize(1, 10)).toBe(2);
+    expect(spellbookSize(1, 18)).toBe(7);
+    expect(spellbookSize(5, 16)).toBe(9);
   });
 
   it("counts cantrips from the class table", () => {

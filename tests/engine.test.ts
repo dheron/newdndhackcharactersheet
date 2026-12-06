@@ -176,7 +176,7 @@ describe("derived sheet values", () => {
 
   it("works out Wizard spellcasting", () => {
     const sheet = deriveSheet({ race: "Elf (High)", classes: [{ cls: "Wizard", level: 1 }], scores: scores([8, 14, 12, 17, 10, 10]), armour: null, shield: false, weapons: ["Dagger"] });
-    expect(sheet.casters[0]).toMatchObject({ spellAttack: 2, potency: -2, potencyKind: "arcane", slots: [2], cantrips: 3, wizardKnown: 6 });
+    expect(sheet.casters[0]).toMatchObject({ spellAttack: 2, potency: -2, potencyKind: "arcane", slots: [2], cantrips: 3, spellbookSize: 6 });
   });
 });
 

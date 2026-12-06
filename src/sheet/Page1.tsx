@@ -308,18 +308,18 @@ export function Page1({ c, view, update }: { c: Character; view: SheetView; upda
               <li key={a.text} class={a.off ? "off" : ""}>
                 {a.text}
                 {a.off && <span class="why"> ({a.off})</span>}
-                {takesNote(a.raw) && (
+                {takesNote(a.raw) !== null && (
                   <>
                     {" "}
                     <input
                       class="in ability-note no-print"
                       type="text"
                       aria-label={`${a.raw.split(" - ")[0]} choice`}
-                      placeholder="Terrain"
+                      placeholder={takesNote(a.raw)!}
                       value={c.abilityNotes[a.raw] ?? ""}
                       onInput={(e) => update((ch) => ({ ...ch, abilityNotes: { ...ch.abilityNotes, [a.raw]: (e.target as HTMLInputElement).value } }))}
                     />
-                    <span class="print-only-inline">{c.abilityNotes[a.raw] ? `Terrain: ${c.abilityNotes[a.raw]}` : ""}</span>
+                    <span class="print-only-inline">{c.abilityNotes[a.raw] ? `${takesNote(a.raw)}: ${c.abilityNotes[a.raw]}` : ""}</span>
                   </>
                 )}
               </li>

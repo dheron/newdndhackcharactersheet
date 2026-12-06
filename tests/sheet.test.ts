@@ -48,13 +48,14 @@ describe("the sheet from a saved character", () => {
     expect(sheetFor(c).abilities.some((a) => a.text.startsWith("+1 to any two"))).toBe(false);
   });
 
-  it("adds magic to hit and AC misc to AC", () => {
+  it("adds magic to hit and damage, and AC misc to AC (Player's Handbook v3)", () => {
     const c = toCharacter(fighter());
     const before = sheetFor(c);
     const after = sheetFor({ ...c, play: { ...c.play, acMisc: 1, melee: c.play.melee.map((r, i) => (i === 0 ? { ...r, magic: 1 } : r)) } });
     expect(after.ac.total).toBe(before.ac.total + 1);
     expect(after.melee[0]!.line!.hitBonus).toBe(before.melee[0]!.line!.hitBonus + 1);
-    expect(after.melee[0]!.line!.damage).toBe(before.melee[0]!.line!.damage);
+    expect(before.melee[0]!.line!.damage).toBe("1d8/1d10 +5");
+    expect(after.melee[0]!.line!.damage).toBe("1d8/1d10 +6");
     expect(after.melee[1]!.line).toBeNull();
   });
 
@@ -113,7 +114,11 @@ describe("abilities list", () => {
     expect(at("Fighter", 5).filter((t) => t.startsWith("Extra Attack"))).toEqual(["Extra Attack"]);
     expect(at("Paladin", 10).filter((t) => t.startsWith("Aura of Protection"))).toHaveLength(2);
     const druid = at("Druid", 8);
-    expect(druid.filter((t) => t.startsWith("Wild Shape"))).toEqual(["Wild Shape - CR Druid Level / 3 round down", "Wild Shape - Swim", "Wild Shape- Fly"]);
+    expect(druid.filter((t) => t.startsWith("Wild Shape"))).toEqual(["Wild Shape - beast of DL up to Druid level / 2, rounded down (minimum DL 1/4)", "Wild Shape: larger forms", "Wild Shape: Swim", "Wild Shape: Fly"]);
+    const savage = (level: number) => at("Barbarian", level).filter((t) => t.startsWith("Savage Blows"));
+    expect(savage(9)).toEqual(["Savage Blows: weapon damage dice explode on their maximum roll"]);
+    expect(savage(13)).toEqual(["Savage Blows: weapon damage dice explode on their maximum roll", "Savage Blows: 2 extra damage dice on a critical hit"]);
+    expect(savage(17)).toEqual(["Savage Blows: weapon damage dice explode on their maximum roll", "Savage Blows: 3 extra damage dice on a critical hit"]);
     expect(at("Bard", 12).filter((t) => t.startsWith("Magical Secrets"))).toEqual(["Magical Secrets - pick spell from any list"]);
   });
 
@@ -165,7 +170,10 @@ describe("equipping from the inventory", () => {
     const wiz = { ...toCharacter(fighter()), classes: ["Wizard" as const], levels: [1] };
     expect(equipBlocked(wiz, { kind: "armour", name: "Leather" })).toBeNull();
     const wearing = { ...wiz, play: { ...wiz.play, armour: "Leather", shield: true } };
-    expect(sheetFor(wearing).armourWarnings).toEqual(["Leather: Not allowed for Wizard", "Shield: Not allowed for Wizard"]);
+    expect(sheetFor(wearing).armourWarnings).toEqual([
+      "Shield: Not allowed for Wizard",
+      "Not allowed: disadvantage on STR/DEX checks, attacks, Blast/Barrage saves; no spells",
+    ]);
     const fd = { ...toCharacter(fighter()), classes: ["Fighter" as const, "Druid" as const], levels: [1, 1] };
     expect(canWear(fd.classes, "Chain Mail")).toBe(false);
     expect(canWear(fd.classes, "Hide")).toBe(true);
@@ -183,7 +191,7 @@ describe("equipping from the inventory", () => {
     expect(weaponWarning(["Fighter", "Wizard"], "Human", "Great Axe")).toBeNull();
     const base = toCharacter(fighter());
     const wiz = { ...base, classes: ["Wizard" as const], levels: [1] };
-    expect(sheetFor(wiz).melee[0]!.warning).toBe("Not a Wizard weapon");
+    expect(sheetFor(wiz).melee[0]!.warning).toBe("Not a Wizard weapon: no class Attack Bonus");
   });
 
   it("removes one of an item, and unequips it when the last one goes", () => {
