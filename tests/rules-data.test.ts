@@ -102,9 +102,9 @@ describe("classes", () => {
     // Barbarian uses the Fighter XP table (Classes v4, corrected by David).
     expect(classes.Barbarian.xp).toEqual(classes.Fighter.xp);
     expect(classes.Thief.experiences.total).toBe(9);
-    expect(classes.Paladin.armour).toBe("Any armour, Shields");
-    expect(classes.Paladin.experiences).toEqual({ docText: "Religion, 3 others", fixed: ["Religion"], total: 4 });
-    expect(classes.Wizard.experiences).toEqual({ docText: "Arcana, 3 others", fixed: ["Arcana"], total: 4 });
+    expect(classes.Paladin.armour).toBe("Light, Medium, Heavy, Shield");
+    expect(classes.Paladin.experiences).toEqual({ docText: "Religion and 3 others", fixed: ["Religion"], total: 4 });
+    expect(classes.Wizard.experiences).toEqual({ docText: "Arcana and 3 others", fixed: ["Arcana"], total: 4 });
   });
 
   it("gives every class an Experiences count", () => {
@@ -126,7 +126,7 @@ describe("classes", () => {
   });
 
   it("lists abilities gained up to a level", () => {
-    expect(abilitiesUpTo("Fighter", 1).map((a) => a.text)).toEqual(["Weapon Specialization: +2 damage to either melee or ranged attack (pick one)."]);
+    expect(abilitiesUpTo("Fighter", 1).map((a) => a.text)).toEqual(["Weapon Specialization: +2 damage to either melee or ranged attacks (pick one)"]);
     expect(abilitiesUpTo("Fighter", 3)).toHaveLength(2);
   });
 

@@ -141,6 +141,12 @@ export function takesNote(abilityText: string): string | null {
   return null;
 }
 
+/** The handbook's description of what may be chosen for an ability, if the class data has one. */
+export function choiceHint(abilityText: string): string | undefined {
+  for (const cls of Object.values(classes)) for (const [name, hint] of Object.entries(cls.choiceHints ?? {})) if (abilityText.startsWith(name)) return hint;
+  return undefined;
+}
+
 export function sheetFor(c: Character) {
   const scores = characterScores(c);
   const fighter = c.classes.includes("Fighter");
@@ -195,27 +201,23 @@ export type SheetView = ReturnType<typeof sheetFor>;
  * the classes allow gives disadvantage on STR and DEX checks, attack rolls and Blast/Barrage
  * saves. A casting class that does not allow it cannot cast spells; for a multiclass character
  * this is the "a casting class cannot cast spells" rule. Multiclass restrictions are added too.
- * A shield is not armour (Player's Handbook v3, Barbarian; David), so a Shield the classes do not
- * allow gets only a warning.
+ * A Shield counts as armour here (David). Only for the Barbarian is a shield not armour, and every
+ * Barbarian may carry one, so a Barbarian never gets this warning for a shield.
  */
 function gearRules(c: Character, casters: ClassName[], restrictions: Restriction[]) {
   const castingOff: Partial<Record<ClassName, string>> = Object.fromEntries(restrictions.filter((r) => r.spellcasting).map((r) => [r.cls, r.reason]));
   const warnings: string[] = [];
   let disadvantage = false;
-  if (c.play.shield) {
-    const why = cannotWearReason(c.classes, "Shield");
-    if (why) warnings.push(`Shield: ${why}`);
-  }
-  for (const name of [c.play.armour]) {
+  for (const name of [c.play.armour, c.play.shield ? "Shield" : null]) {
     if (!name) continue;
     const forbidding = classesForbidding(c.classes, name);
     if (forbidding.length === 0) continue;
     const silenced = forbidding.filter((cls) => casters.includes(cls) && !castingOff[cls]);
     for (const cls of silenced) castingOff[cls] = `not while wearing ${name} (not allowed for ${cls})`;
     if (forbidding.length === c.classes.length) {
+      // Short enough for the AC Note box.
+      if (!disadvantage) warnings.push(`${name === "Shield" ? "Shield not" : "Not"} allowed: disadvantage on STR/DEX checks, attacks, Blast/Barrage saves${casters.length > 0 ? "; no spells" : ""}`);
       disadvantage = true;
-      // Short enough for the AC Note box; the armour's name is in the box beside it.
-      warnings.push(`Not allowed: disadvantage on STR/DEX checks, attacks, Blast/Barrage saves${casters.length > 0 ? "; no spells" : ""}`);
     } else {
       const why = cannotWearReason(c.classes, name);
       if (why) warnings.push(`${name}: ${why}`);

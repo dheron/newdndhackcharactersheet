@@ -6,7 +6,7 @@ import type { SaveKey } from "../rules";
 import type { Coins } from "../engine/coins";
 import { classXp } from "../engine/levels";
 import { EXPERIENCE_LINES, parseItem, type Character, type PlayState, type WeaponRow } from "../model/character";
-import { alignmentShort, classAndLevel, takesNote, equipBlocked, equippable, inventoryOf, isEquipped, toggleEquip, type SheetView, type WeaponRowView } from "./derived";
+import { alignmentShort, choiceHint, classAndLevel, takesNote, equipBlocked, equippable, inventoryOf, isEquipped, toggleEquip, type SheetView, type WeaponRowView } from "./derived";
 
 export type Update = (fn: (c: Character) => Character) => void;
 
@@ -316,6 +316,7 @@ export function Page1({ c, view, update }: { c: Character; view: SheetView; upda
                       type="text"
                       aria-label={`${a.raw.split(" - ")[0]} choice`}
                       placeholder={takesNote(a.raw)!}
+                      title={choiceHint(a.raw)}
                       value={c.abilityNotes[a.raw] ?? ""}
                       onInput={(e) => update((ch) => ({ ...ch, abilityNotes: { ...ch.abilityNotes, [a.raw]: (e.target as HTMLInputElement).value } }))}
                     />

@@ -7,7 +7,7 @@ import { fixedRng } from "../src/engine/dice";
 import { choicesFor, hpGain, hpStep, rollHitDie, spellbookOptions } from "../src/engine/levels";
 import { statBonuses } from "../src/engine/derive";
 import { emptyDraft, experienceSlots, knownSpellCount, toCharacter, withClasses, type Draft } from "../src/creation/draft";
-import { currentAbilities, sheetFor, takesNote } from "../src/sheet/derived";
+import { choiceHint, currentAbilities, sheetFor, takesNote } from "../src/sheet/derived";
 import type { Character } from "../src/model/character";
 
 const rolls = (values: number[]): StatRoll[] => STATS.map((stat, pick) => ({ stat, pick, method: "t", dice: [values[pick]!], kept: [values[pick]!], total: values[pick]! }) as StatRoll);
@@ -59,21 +59,24 @@ describe("Player's Handbook v3", () => {
   });
 
   it("6. Wild Shape is limited by DL, half the Druid level", () => {
-    expect(at("Druid", 1).filter((t) => t.startsWith("Wild Shape"))).toEqual(["Wild Shape - beast of DL up to Druid level / 2, rounded down (minimum DL 1/4)"]);
+    expect(at("Druid", 1).filter((t) => t.startsWith("Wild Shape"))).toEqual([
+      "Wild Shape - The beast's Danger Level can be no higher than the Druid's level divided by 2, rounded down, with a minimum of DL 1/4.",
+    ]);
     expect(at("Druid", 20).some((t) => t.includes("CR"))).toBe(false);
   });
 
   it("7. a 10th level Paladin keeps both Aura of Protection lines", () => {
     expect(at("Paladin", 10).filter((t) => t.startsWith("Aura of Protection"))).toEqual([
-      "Aura of Protection - 10ft radius. All summoned and evil creatures suffer a -1 penalty to their attack rolls.",
-      "Aura of Protection - All good creatures in the aura, including the Paladin, also get +1 to saves",
+      "Aura of Protection - In a 10 foot radius, all summoned and evil creatures suffer a -1 penalty to their attack rolls.",
+      "Aura of Protection - All good creatures in the aura, including the Paladin, also get +1 to saves.",
     ]);
   });
 
   it("8. a Ranger writes the Favoured Enemy choice next to it", () => {
     const fe = at("Ranger", 1).find((t) => t.startsWith("Favoured Enemy"))!;
-    expect(fe).toMatch(/Pick one non-humanoid monster type .* or one humanoid race\. \+4 to attack and damage rolls against it/);
+    expect(fe).toMatch(/Pick one non-humanoid monster type or one humanoid race\. \+4 to attack rolls and damage rolls against that choice\./);
     expect(takesNote(fe)).toBe("Enemy");
+    expect(choiceHint(fe)).toMatch(/^One non-humanoid monster type \(aberration, .* or undead\) or one humanoid race, such as goblin, orc or gnoll$/);
     expect(takesNote(at("Ranger", 1).find((t) => t.startsWith("Natural Explorer"))!)).toBe("Terrain");
   });
 

@@ -1,16 +1,15 @@
-// Turns each Starting Equipment option (Weapons and Armour sheet) into concrete choices.
-// The table is keyed by the exact option text, so a change in the sheet makes the
+// Turns each starting equipment option (Player's Handbook v3 class entries) into concrete choices.
+// The table is keyed by the exact option text, so a change in the options makes the
 // "every option is mapped" test fail until this file is updated.
 import { armour, decisions, startingOptions, weapons, type Armour, type ClassName, type Weapon } from "../rules";
 
 /**
  * Interpretations (listed in docs/rules-report.md):
- * - Melee means any weapon that is not a bow, crossbow, sling or dart.
- * - One-Handed means without the Two-Handed trait.
- * - Names in the options are matched to the tables: "Learther Armour" = Leather, "Light Cross" = Light Crossbow,
- *   "Longsword" = Long Sword, "Shortsword" = Short Sword, "Shortbow" = Short Bow.
- * - Ranger's "One-Handed Martial" is melee only (David).
- * - Druid and Wizard weapons are the class weapon lists in Classes v4.
+ * - Melee means any weapon that is not a bow, crossbow, sling or dart; One-Handed means without the
+ *   Two-Handed trait (Player's Handbook v3, Starting equipment).
+ * - "Leather Armour" in the options is the Leather armour row.
+ * - Ranger's One-Handed Martial option is melee only (Player's Handbook v3).
+ * - Druid and Wizard weapons are the class weapon lists in Player's Handbook v3.
  */
 const RANGED_ONLY = new Set(["Short Bow", "Light Crossbow", "Sling", "Dart", "Long Bow", "Hand Crossbow", "Heavy Crossbow"]);
 const DRUID_WEAPONS = ["Club", "Dagger", "Dart", "Javelin", "Mace", "Quarterstaff", "Scimitar", "Sickle", "Sling", "Spear"];
@@ -50,25 +49,25 @@ export const OPTION_SLOTS: Record<string, Slot[]> = {
   "Chain Mail": [wear("Chain Mail")],
   "Chain Shirt and Shield": [wear("Chain Shirt"), shield],
   "Leather and Long Bow": [wear("Leather"), weapon("Long Bow")],
-  "Scale Mail / Brigandine / Chain Shirt and One-Handed Martial": [wear("Scale Mail", "Brigandine", "Chain Shirt"), pick("oneHandedMartialMelee")],
-  "Learther Armour and Long Bow": [wear("Leather"), weapon("Long Bow")],
-  "One Handed Martial Melee and Shield": [pick("oneHandedMartialMelee"), shield],
-  "Shortbow and Dagger": [weapon("Short Bow"), weapon("Dagger")],
-  "One Handed Martial Melee and Short Sword": [pick("oneHandedMartialMelee"), weapon("Short Sword")],
+  "Scale Mail, Brigandine or Chain Shirt, and One-Handed Martial Melee": [wear("Scale Mail", "Brigandine", "Chain Shirt"), pick("oneHandedMartialMelee")],
+  "Leather Armour and Long Bow": [wear("Leather"), weapon("Long Bow")],
+  "One-Handed Martial Melee and Shield": [pick("oneHandedMartialMelee"), shield],
+  "Short Bow and Dagger": [weapon("Short Bow"), weapon("Dagger")],
+  "One-Handed Martial Melee and Short Sword": [pick("oneHandedMartialMelee"), weapon("Short Sword")],
   Shield: [shield],
   "Any light or thrown weapon": [pick("lightOrThrown")],
   "Scale Mail and Shield": [wear("Scale Mail"), shield],
   "Leather Armour and any Druid weapon": [wear("Leather"), pick("druidWeapon")],
   "Hide Armour and any Druid weapon": [wear("Hide"), pick("druidWeapon")],
-  "Any Druid Weapon": [pick("druidWeapon")],
+  "Any Druid weapon": [pick("druidWeapon")],
   "Studded Leather": [wear("Studded Leather")],
   "Leather Armour and Rapier": [wear("Leather"), weapon("Rapier")],
-  "Light Cross and 2 Dagger": [weapon("Light Crossbow"), weapon("Dagger", 2)],
-  "Longsword and Shortsword": [weapon("Long Sword"), weapon("Short Sword")],
-  "Chain Shirt and One Handed Martial Melee": [wear("Chain Shirt"), pick("oneHandedMartialMelee")],
+  "Light Crossbow and 2 Daggers": [weapon("Light Crossbow"), weapon("Dagger", 2)],
+  "Long Sword and Short Sword": [weapon("Long Sword"), weapon("Short Sword")],
+  "Chain Shirt and One-Handed Martial Melee": [wear("Chain Shirt"), pick("oneHandedMartialMelee")],
   "Heavy Crossbow and Dagger": [weapon("Heavy Crossbow"), weapon("Dagger")],
   "Any two Martial Melee weapons": [pick("martialMelee", 2)],
-  "Any two Wizard Weapons": [pick("wizardWeapon", 2)],
+  "Any two Wizard weapons": [pick("wizardWeapon", 2)],
 };
 
 export function slotsFor(option: string): Slot[] {

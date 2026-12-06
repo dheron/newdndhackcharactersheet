@@ -113,7 +113,7 @@ describe("equipment", () => {
   });
 
   it("Wizards have no Choice Two", () => {
-    const d: Draft = { ...withClass(base(), "Wizard"), choiceOne: "Any two Wizard Weapons", slotPicks: { "one:0": ["Dagger", "Quarterstaff"] }, gold: { rolls: [1, 1], total: 2 } };
+    const d: Draft = { ...withClass(base(), "Wizard"), choiceOne: "Any two Wizard weapons", slotPicks: { "one:0": ["Dagger", "Quarterstaff"] }, gold: { rolls: [1, 1], total: 2 } };
     expect(stepComplete(d, "equipment")).toBe(true);
   });
 });
@@ -201,7 +201,7 @@ describe("multiclass creation", () => {
       expertise: ["Stealth", "Exp 0"],
       equipmentClass: "Thief",
       choiceOne: "Studded Leather",
-      choiceTwo: "Longsword and Shortsword",
+      choiceTwo: "Long Sword and Short Sword",
       gold: { rolls: [1, 2], total: 3 },
     };
     expect(currentStep(d)).toBe("done");

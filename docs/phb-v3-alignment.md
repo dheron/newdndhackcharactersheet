@@ -39,7 +39,7 @@ Checked by script and found identical to the handbook: every class's XP, Attack 
 | 11 | Disallowed armour | AC note: "Not allowed for ..." | Disadvantage on STR and DEX checks, attack rolls and Blast/Barrage saves, and no spellcasting | `src/sheet/derived.ts` `armourWarnings` and `castingOff` (lines 170 to 180). Casting classes that do not allow the armour lose spellcasting. |
 | 12 | Disallowed weapon | Weapon note: "Not a ... weapon"; class Attack Bonus still added | No class Attack Bonus; only the ability score bonus | `src/sheet/derived.ts` line 147: Base 0 when the weapon is not allowed; note text says why. |
 | 13 | Level up HP | Reroll a first 1 once; flat number from 11th | Same | None. Tested. |
-| 14 | Typos | Copied as written | Listed in Open Issues | None: list only (see report). |
+| 14 | Wording and typos | Copied from the older docs, typos included | The handbook's wording, typos corrected | All class abilities, class armour, weapon and Experience text, race traits, starting equipment options, multiclass rules and Turn Undead labels now use the handbook's wording (David, 6 December 2026). This fixes "Learther Armour", "You are immunity to disease" and "Thieves Cant’". |
 
 ## Results
 
@@ -63,3 +63,9 @@ Each changed rule has an example character in `tests/phb-v3.test.ts` (all pass).
 | 13 | Level up HP | none | d10: 1 then 6 gives 6; 1 then 1 gives 1. Fighter 11: +3 flat, no CON |
 
 Also: `sources/players-handbook.md` (the export), `CLAUDE.md` (source table), `docs/character-sheet-spec.md`, `docs/rules-report.md` (regenerated), and the tests in `tests/sheet.test.ts`, `tests/engine.test.ts`, `tests/levels.test.ts`, `tests/rules-data.test.ts`.
+
+### Follow-up (David, 6 December 2026)
+
+- **Wording:** every rules text in `classes.json`, `races.json`, `equipment.json` (starting options), `multiclass.json` and `turn-undead.json` now uses the handbook's words. An ability is the class table entry, or "Name - description" where the handbook describes it in a paragraph. The option names in `src/engine/equipment.ts` and the rule texts kept off the Abilities list in `decisions.json` follow. One exception: the Favoured Enemy line leaves out the list of monster types, because the full text pushed the Ranger's page 1 past one printed page. The list shows as the hint on the Enemy box on screen.
+- **Typos fixed:** "Learther Armour" (now "Leather Armour"), "You are immunity to disease" (now "You are immune to disease."), "Thieves Cant’" (now "Thieves' Cant"), plus "Shortbow", "Light Cross and 2 Dagger", "Longsword and Shortsword", "One Handed", "Jack of All Trade", "an save" and the lower case "pickpocket, arcana". "Mage" for Wizard is not an issue.
+- **Shields:** a Shield counts as armour for every class except the Barbarian, who may always carry one. A Wizard with a Shield gets the disadvantage note and cannot cast; a Fighter/Wizard with a Shield cannot cast Wizard spells.

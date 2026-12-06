@@ -40,7 +40,7 @@
     "elfExtra": ["Long Sword", "Long Bow"]
   },
   "multiclassRestrictions": {
-    "rule": "How the sheet applies the Classes v4 multiclass restrictions (David: allow the armour, flag what stops working). Unarmoured means no armour; a shield is not armour.",
+    "rule": "How the sheet applies the multiclass restrictions (Player's Handbook v3; David: allow the armour, flag what stops working). Unarmoured means no armour. A shield is not armour for the Barbarian (handbook); for every other class a shield counts as armour (David), so a casting class that does not allow a shield cannot cast while one is carried.",
     "classes": {
       "Ranger": { "abilities": ["Two-Handed Fighting", "Natural Explorer"], "spellcasting": true, "offIn": ["Heavy"] },
       "Barbarian": { "abilities": "all", "spellcasting": false, "offIn": ["Light", "Medium", "Heavy"] },
@@ -70,24 +70,22 @@
   "notOnAbilityList": {
     "rule": "Class abilities and race traits that are rules rather than abilities are left off the Abilities list (David): Expertise, bonus Experiences, multiclass restrictions, and (applying the same idea) ability score picks, cantrip counts (shown on page 2), and Barbarian's doubled CON and DEX (already in HP and AC). Save bonus traits and the Human XP bonus stay on the list (David). Thieves' Cant is a language.",
     "rules": [
-      "Expertise (Pick two experiences, you may double the bonus)",
-      "Expertise (Pick two more)",
-      "Expertise (Pick 2 more)",
-      "2 Cantrips",
-      "3 Cantrips",
-      "3rd Cantrip",
-      "Third Cantrip",
-      "4th Cantrip",
-      "5th Cantrips",
-      "Double Con bonus to HP. Double Dex bonus to AC",
-      "Bonus Experience Stonecunning: things regarding slopes, new construction, stone traps, and gauging depth underground.",
-      "Gains bonus Experiences in Woodland Stealth and Tracking.",
-      "Gains bonus Experience in Mountain Survival.",
+      "Expertise",
+      "Expertise (pick two more)",
+      "2 cantrips",
+      "3 cantrips",
+      "Third cantrip",
+      "Fourth cantrip",
+      "Fifth cantrip",
+      "Double Con bonus to HP. Double Dex bonus to AC.",
+      "Their Bonus Experience is Stonecunning: things regarding slopes, new construction, stone traps and gauging depth underground.",
+      "Bonus Experiences: Woodland Stealth and Tracking",
+      "Bonus Experience: Mountain Survival.",
       "+1 to any two ability scores.",
       "Two Bonus Experiences.",
-      "+1 to any two ability scores, plus one bonus Experience."
+      "One Bonus Experience."
     ],
-    "languages": ["Thieves Cant’"]
+    "languages": ["Thieves' Cant"]
   },
   "preparing": "Spells are prepared like 5e: mark spells prepared, spend slots separately.",
   "cantripClasses": ["Wizard", "Cleric", "Druid", "Bard"],

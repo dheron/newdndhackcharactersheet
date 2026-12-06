@@ -44,7 +44,7 @@ describe("the sheet from a saved character", () => {
 
   it("keeps the Human XP bonus on the abilities list", () => {
     const c = { ...toCharacter(fighter()), race: "Human", raceChoices: ["STR", "CON"] as ("STR" | "CON")[] };
-    expect(sheetFor(c).abilities.map((a) => a.text)).toContain("+20% experience points gained");
+    expect(sheetFor(c).abilities.map((a) => a.text)).toContain("+20% experience points gained.");
     expect(sheetFor(c).abilities.some((a) => a.text.startsWith("+1 to any two"))).toBe(false);
   });
 
@@ -109,17 +109,22 @@ describe("abilities list", () => {
     const thief = at("Thief", 9);
     expect(thief.filter((t) => t.startsWith("Backstab"))).toEqual(["Backstab (x4 damage)"]);
     const fighter = at("Fighter", 12);
-    expect(fighter.filter((t) => t.startsWith("Cleave"))).toEqual(["Cleave: DL2 or less"]);
+    expect(fighter.filter((t) => t.startsWith("Cleave"))).toEqual(["Cleave: DL 2 or less"]);
     expect(fighter.filter((t) => t.startsWith("Extra Attack"))).toEqual(["Extra Attack (x2)"]);
     expect(at("Fighter", 5).filter((t) => t.startsWith("Extra Attack"))).toEqual(["Extra Attack"]);
     expect(at("Paladin", 10).filter((t) => t.startsWith("Aura of Protection"))).toHaveLength(2);
     const druid = at("Druid", 8);
-    expect(druid.filter((t) => t.startsWith("Wild Shape"))).toEqual(["Wild Shape - beast of DL up to Druid level / 2, rounded down (minimum DL 1/4)", "Wild Shape: larger forms", "Wild Shape: Swim", "Wild Shape: Fly"]);
+    expect(druid.filter((t) => t.startsWith("Wild Shape"))).toEqual([
+      "Wild Shape - The beast's Danger Level can be no higher than the Druid's level divided by 2, rounded down, with a minimum of DL 1/4.",
+      "Wild Shape: larger forms",
+      "Wild Shape: Swim",
+      "Wild Shape: Fly",
+    ]);
     const savage = (level: number) => at("Barbarian", level).filter((t) => t.startsWith("Savage Blows"));
     expect(savage(9)).toEqual(["Savage Blows: weapon damage dice explode on their maximum roll"]);
     expect(savage(13)).toEqual(["Savage Blows: weapon damage dice explode on their maximum roll", "Savage Blows: 2 extra damage dice on a critical hit"]);
     expect(savage(17)).toEqual(["Savage Blows: weapon damage dice explode on their maximum roll", "Savage Blows: 3 extra damage dice on a critical hit"]);
-    expect(at("Bard", 12).filter((t) => t.startsWith("Magical Secrets"))).toEqual(["Magical Secrets - pick spell from any list"]);
+    expect(at("Bard", 12).filter((t) => t.startsWith("Magical Secrets"))).toEqual(["Magical Secrets - Pick a spell from any class's list, of any level."]);
   });
 
   it("leaves rules off and lists every rule text that exists in the data", () => {
@@ -130,11 +135,11 @@ describe("abilities list", () => {
   it("shows Thieves' Cant as a language, not an ability", () => {
     const c = { ...toCharacter(fighter()), classes: ["Thief" as const], levels: [1] };
     const v = sheetFor(c);
-    expect(v.languages).toEqual(["Thieves Cant\u2019"]);
-    expect(v.abilities.some((a) => a.text.startsWith("Thieves Cant") || a.text.startsWith("Expertise"))).toBe(false);
+    expect(v.languages).toEqual(["Thieves' Cant"]);
+    expect(v.abilities.some((a) => a.text.startsWith("Thieves' Cant") || a.text.startsWith("Expertise"))).toBe(false);
     expect(v.abilities.map((a) => a.text)).toContain("Backstab (x2 damage)");
     // The Dwarf bonus Experience is a rule; save bonus traits stay (David).
-    expect(v.abilities.map((a) => a.text)).toEqual(["Backstab (x2 damage)", "Dwarves have darkvision to 60 feet.", "+2 on saves against poison and +2 on Magic Item saves against magic items."]);
+    expect(v.abilities.map((a) => a.text)).toEqual(["Backstab (x2 damage)", "All Dwarves have darkvision to 60 feet.", "They gain +2 on saves against poison and +2 on Magic Item saves against magic items."]);
   });
 });
 
@@ -170,10 +175,13 @@ describe("equipping from the inventory", () => {
     const wiz = { ...toCharacter(fighter()), classes: ["Wizard" as const], levels: [1] };
     expect(equipBlocked(wiz, { kind: "armour", name: "Leather" })).toBeNull();
     const wearing = { ...wiz, play: { ...wiz.play, armour: "Leather", shield: true } };
-    expect(sheetFor(wearing).armourWarnings).toEqual([
-      "Shield: Not allowed for Wizard",
-      "Not allowed: disadvantage on STR/DEX checks, attacks, Blast/Barrage saves; no spells",
-    ]);
+    expect(sheetFor(wearing).armourWarnings).toEqual(["Not allowed: disadvantage on STR/DEX checks, attacks, Blast/Barrage saves; no spells"]);
+    // A shield counts as armour for every class but the Barbarian (David).
+    const shieldOnly = sheetFor({ ...wiz, play: { ...wiz.play, armour: null, shield: true } });
+    expect(shieldOnly.armourWarnings).toEqual(["Shield not allowed: disadvantage on STR/DEX checks, attacks, Blast/Barrage saves; no spells"]);
+    expect(shieldOnly.castingOff.Wizard).toMatch(/Shield/);
+    const barb = { ...wiz, classes: ["Barbarian" as const], play: { ...wiz.play, armour: null, shield: true } };
+    expect(sheetFor(barb).armourWarnings).toEqual([]);
     const fd = { ...toCharacter(fighter()), classes: ["Fighter" as const, "Druid" as const], levels: [1, 1] };
     expect(canWear(fd.classes, "Chain Mail")).toBe(false);
     expect(canWear(fd.classes, "Hide")).toBe(true);
@@ -211,7 +219,8 @@ describe("equipping from the inventory", () => {
     const fw = { ...base, classes: ["Fighter" as const, "Wizard" as const], levels: [1, 1], play: { ...base.play, armour: "Chain Mail" } };
     expect(sheetFor(fw).castingOff.Wizard).toMatch(/heavy armour/);
     expect(sheetFor(fw).armourWarnings).toEqual(["Wizard: no spellcasting"]);
-    expect(sheetFor({ ...fw, play: { ...fw.play, armour: null } }).castingOff.Wizard).toBeUndefined();
+    expect(sheetFor({ ...fw, play: { ...fw.play, armour: null, shield: true } }).castingOff.Wizard).toMatch(/Shield/);
+    expect(sheetFor({ ...fw, play: { ...fw.play, armour: null, shield: false } }).castingOff.Wizard).toBeUndefined();
     const ft = { ...base, classes: ["Fighter" as const, "Thief" as const], levels: [1, 1], play: { ...base.play, armour: "Chain Shirt" } };
     const backstab = sheetFor(ft).abilities.find((a) => a.text.startsWith("Thief: Backstab"))!;
     expect(backstab.off).toMatch(/medium armour/);

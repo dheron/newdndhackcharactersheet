@@ -41,6 +41,8 @@ export interface ClassRules {
   spellSlots?: number[][];
   cantrips?: Record<string, number>;
   abilities: Record<string, string[]>;
+  /** What to write beside an ability that asks for a choice, keyed by the ability's name. */
+  choiceHints?: Record<string, string>;
 }
 
 export interface RaceRules {

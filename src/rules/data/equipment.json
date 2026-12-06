@@ -59,44 +59,17 @@
     { "name": "Plate", "group": "Heavy", "cost": 1500, "acText": "18", "baseAC": 18, "acBonus": null, "dexCap": 0, "strReq": 15, "notes": "Disadvantage on Stealth" }
   ],
   "startingOptions": {
-    "note": "Text exactly as in the 'Starting Equipment options' sheet. The player picks one Choice One option and one Choice Two option.",
+    "note": "Text as in the class entries of Player's Handbook v3 (16bb7HXyDB0qPADyf6QqTxWD9cRlMbLzdnvhb0mJAN_0). The player picks one Choice One option and one Choice Two option. The handbook writes options after the first in lower case ('; or any light or thrown weapon'); here every option starts with a capital.",
     "classes": {
-      "Fighter": {
-        "choiceOne": ["Two-Handed Martial Melee", "One-Handed Martial Melee and Light Crossbow", "Two One-Handed Martial Melee and one thrown weapon"],
-        "choiceTwo": ["Chain Mail", "Chain Shirt and Shield", "Leather and Long Bow"]
-      },
-      "Ranger": {
-        "choiceOne": ["Scale Mail / Brigandine / Chain Shirt and One-Handed Martial", "Learther Armour and Long Bow"],
-        "choiceTwo": ["One Handed Martial Melee and Shield", "Shortbow and Dagger", "One Handed Martial Melee and Short Sword"]
-      },
-      "Barbarian": {
-        "choiceOne": ["Two-Handed Martial Melee", "Two One-Handed Martial Melee and one thrown weapon"],
-        "choiceTwo": ["Shield", "Any light or thrown weapon"]
-      },
-      "Paladin": {
-        "choiceOne": ["Two-Handed Martial Melee", "One-Handed Martial Melee and Light Crossbow", "Two One-Handed Martial Melee and one thrown weapon"],
-        "choiceTwo": ["Chain Mail", "Chain Shirt and Shield"]
-      },
-      "Cleric": {
-        "choiceOne": ["One-Handed Martial Melee and Light Crossbow", "Two One-Handed Martial Melee and one thrown weapon"],
-        "choiceTwo": ["Chain Mail", "Scale Mail and Shield"]
-      },
-      "Druid": {
-        "choiceOne": ["Leather Armour and any Druid weapon", "Hide Armour and any Druid weapon"],
-        "choiceTwo": ["Shield", "Any Druid Weapon"]
-      },
-      "Thief": {
-        "choiceOne": ["Studded Leather", "Leather Armour and Rapier"],
-        "choiceTwo": ["Light Cross and 2 Dagger", "Longsword and Shortsword"]
-      },
-      "Bard": {
-        "choiceOne": ["Chain Mail", "Chain Shirt and One Handed Martial Melee"],
-        "choiceTwo": ["Heavy Crossbow and Dagger", "Any two Martial Melee weapons"]
-      },
-      "Wizard": {
-        "choiceOne": ["Any two Wizard Weapons"],
-        "choiceTwo": []
-      }
+      "Fighter": { "choiceOne": ["Two-Handed Martial Melee", "One-Handed Martial Melee and Light Crossbow", "Two One-Handed Martial Melee and one thrown weapon"], "choiceTwo": ["Chain Mail", "Chain Shirt and Shield", "Leather and Long Bow"] },
+      "Ranger": { "choiceOne": ["Scale Mail, Brigandine or Chain Shirt, and One-Handed Martial Melee", "Leather Armour and Long Bow"], "choiceTwo": ["One-Handed Martial Melee and Shield", "Short Bow and Dagger", "One-Handed Martial Melee and Short Sword"] },
+      "Barbarian": { "choiceOne": ["Two-Handed Martial Melee", "Two One-Handed Martial Melee and one thrown weapon"], "choiceTwo": ["Shield", "Any light or thrown weapon"] },
+      "Paladin": { "choiceOne": ["Two-Handed Martial Melee", "One-Handed Martial Melee and Light Crossbow", "Two One-Handed Martial Melee and one thrown weapon"], "choiceTwo": ["Chain Mail", "Chain Shirt and Shield"] },
+      "Cleric": { "choiceOne": ["One-Handed Martial Melee and Light Crossbow", "Two One-Handed Martial Melee and one thrown weapon"], "choiceTwo": ["Chain Mail", "Scale Mail and Shield"] },
+      "Druid": { "choiceOne": ["Leather Armour and any Druid weapon", "Hide Armour and any Druid weapon"], "choiceTwo": ["Shield", "Any Druid weapon"] },
+      "Thief": { "choiceOne": ["Studded Leather", "Leather Armour and Rapier"], "choiceTwo": ["Light Crossbow and 2 Daggers", "Long Sword and Short Sword"] },
+      "Bard": { "choiceOne": ["Chain Mail", "Chain Shirt and One-Handed Martial Melee"], "choiceTwo": ["Heavy Crossbow and Dagger", "Any two Martial Melee weapons"] },
+      "Wizard": { "choiceOne": ["Any two Wizard weapons"], "choiceTwo": [] }
     }
   }
 }

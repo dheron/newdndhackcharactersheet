@@ -8,17 +8,17 @@ Where the docs are silent or the app has to read them a certain way. Each needs 
 
 - Armour: the sheet writes AC as '11 + Dex. Mod.'. The app uses the DEX AC Bonus from Ability Score Tables v4 as the Dex. Mod.
 - Armour: Heavy armour lists a flat AC. The app adds no DEX bonus to Heavy armour.
-- Starting equipment names are matched to the tables: 'Light Cross' = Light Crossbow, 'Longsword' = Long Sword, 'Shortsword' = Short Sword, 'Shortbow' = Short Bow, 'Learther Armour' = Leather.
+- Starting equipment: 'Leather Armour' in the options is the Leather armour row.
 - A name with a slash is two items sharing a row (David): Chain Mail and Banded Mail, Scale Mail and Brigandine, Ranseur and Pike are separate items with the row's values.
-- Starting equipment: 'Thrown weapon' means a weapon with the Thrown trait; 'One-Handed' means a weapon without the Two-Handed trait; 'Melee' means any weapon that is not a bow, crossbow, sling or dart. Ranger's 'One-Handed Martial' is melee only (David). 'Druid weapon' and 'Wizard Weapons' are the class weapon lists in Classes v4. The full mapping is in src/engine/equipment.ts.
+- Starting equipment: 'Thrown weapon' means a weapon with the Thrown trait; 'One-Handed' means a weapon without the Two-Handed trait; 'Melee' means any weapon that is not a bow, crossbow, sling or dart. Ranger's One-Handed Martial option is melee only (Player's Handbook v3). 'Druid weapon' and 'Wizard weapons' are the class weapon lists in the Player's Handbook v3. The full mapping is in src/engine/equipment.ts.
 - Attacks: bows, crossbows, slings and darts use DEX to hit and add no damage bonus; every other weapon, including thrown ones, uses STR to hit and adds STR damage (as in the original app).
-- AC with no armour: 10 + DEX AC bonus (Barbarian: 10 + double). The 10 comes from the original app, not a doc.
+- AC with no armour: 10 + DEX AC bonus (Barbarian: 10 + double), as in the Player's Handbook v3.
 - Fighter Weapon Specialization (+2 damage, melee or ranged) is chosen during creation and added to that weapon type's damage.
 - Saves on the sheet (David): each row is the save number from the class table, the save type, and the bonus that always applies to it (racial bonuses, and DEX on Blast / Barrage); the bonus is added to the d20 roll. Situational bonuses (WIS vs mind spells, racial vs poison and so on) stay on the note lines.
-- Weapon Mag (magic bonus) is added to Hit Bns only, as the formula in the development plan; it is not added to damage.
-- Ability scores (from the original app): six rolls by pick order, racial modifiers applied after, then each score held to 6 to 18. Ability Score Tables v4 goes to 24 for racial and magical bonuses.
-- Level 1 HP (from the original app): maximum of the class hit die plus the CON HP bonus; Barbarian doubles the CON bonus.
-- Text is copied as written, including doc typos (for example 'Learther', 'You are immunity to disease', 'Thieves Cant’').
+- Weapon Mag (magic bonus) is added to both Hit Bns and damage (Player's Handbook v3).
+- Ability scores (Player's Handbook v3, from the original app and marked Confirm there): six rolls by pick order, racial modifiers applied after, then each score held to 6 to 18. Ability Score Tables v4 goes to 24 for racial and magical bonuses.
+- Level 1 HP (Player's Handbook v3): maximum of the class hit die plus the CON HP bonus; Barbarian doubles the CON bonus.
+- Rules text is worded as in the Player's Handbook v3, which corrects the typos in the older docs ('Learther Armour', 'You are immunity to disease', 'Thieves Cant’').
 
 ## Decisions from David not yet in the docs
 
@@ -43,13 +43,13 @@ Source: David, in chat (not yet in the Drive docs). Kept in `src/rules/data/deci
 - Class armour: Armour each class may wear, read from the Classes v4 armour text. A multiclass character may wear what any of their classes allows; multiclass restrictions then switch abilities off (Classes v4). Druid non-metal armour: Padded, Leather, Hide and Shield (David).
   - Fighter: Light, Medium, Heavy, Shield; Barbarian: none, Shield; Paladin: Light, Medium, Heavy, Shield; Ranger: Light, Medium, Shield; Cleric: Light, Medium, Heavy, Shield; Druid: Padded, Leather, Hide, Shield; Bard: Light, Medium, Ring Mail, Chain Mail; Thief: Light; Wizard: none
 - Class weapons: Weapons each class may use, read from the Classes v4 weapon text (Druid and Wizard lists as in the starting equipment). A multiclass character may use what any class allows; Elves may also use Long Swords and Long Bows (Races). Armour or weapons the character's classes do not allow can still be equipped; the sheet writes a warning in the AC note or the weapon's note (David). Thief also: Hand Crossbow, Long Sword, Rapier, Short Sword. Elf also: Long Sword, Long Bow.
-- Multiclass restrictions on the sheet: How the sheet applies the Classes v4 multiclass restrictions (David: allow the armour, flag what stops working). Unarmoured means no armour; a shield is not armour.
+- Multiclass restrictions on the sheet: How the sheet applies the multiclass restrictions (Player's Handbook v3; David: allow the armour, flag what stops working). Unarmoured means no armour. A shield is not armour for the Barbarian (handbook); for every other class a shield counts as armour (David), so a casting class that does not allow a shield cannot cast while one is carried.
   - Ranger: Two-Handed Fighting, Natural Explorer, spellcasting off in Heavy armour; Barbarian: all class abilities off in Light, Medium, Heavy armour; Thief: Backstab, Evasion off in Medium, Heavy armour; Bard: spellcasting off in Heavy armour; Wizard: spellcasting off in Light, Medium, Heavy armour
 - Coins: Coins are Platinum, Gold, Silver and Copper. Exchange rates are the standard 5e ones (David); they are not in the docs and were written from memory: 1 pp = 10 gp, 1 gp = 10 sp, 1 sp = 10 cp. Buying pays with the smallest coins first and gives change.
 - Ability upgrades: When a class ability improves at a later level, the sheet shows only the newest line (David). Extra Attack, gained twice with the same text, shows once as 'Extra Attack (x2)'; both Aura of Protection lines stay because they do different things; Magical Secrets shows once (the spells are listed on page 2). Wild Shape Swim and Fly are additions, not upgrades. Savage Blows (Player's Handbook v3): the 13th level line replaces nothing at 9th (exploding dice stay); the 17th replaces the 13th. An entry starting with ^ is a pattern.
 - Not on the Abilities list: Class abilities and race traits that are rules rather than abilities are left off the Abilities list (David): Expertise, bonus Experiences, multiclass restrictions, and (applying the same idea) ability score picks, cantrip counts (shown on page 2), and Barbarian's doubled CON and DEX (already in HP and AC). Save bonus traits and the Human XP bonus stay on the list (David). Thieves' Cant is a language.
-  - Left off as rules: "Expertise (Pick two experiences, you may double the bonus)"; "Expertise (Pick two more)"; "Expertise (Pick 2 more)"; "2 Cantrips"; "3 Cantrips"; "3rd Cantrip"; "Third Cantrip"; "4th Cantrip"; "5th Cantrips"; "Double Con bonus to HP. Double Dex bonus to AC"; "Bonus Experience Stonecunning: things regarding slopes, new construction, stone traps, and gauging depth underground."; "Gains bonus Experiences in Woodland Stealth and Tracking."; "Gains bonus Experience in Mountain Survival."; "+1 to any two ability scores."; "Two Bonus Experiences."; "+1 to any two ability scores, plus one bonus Experience."
-  - Shown as languages: "Thieves Cant’"
+  - Left off as rules: "Expertise"; "Expertise (pick two more)"; "2 cantrips"; "3 cantrips"; "Third cantrip"; "Fourth cantrip"; "Fifth cantrip"; "Double Con bonus to HP. Double Dex bonus to AC."; "Their Bonus Experience is Stonecunning: things regarding slopes, new construction, stone traps and gauging depth underground."; "Bonus Experiences: Woodland Stealth and Tracking"; "Bonus Experience: Mountain Survival."; "+1 to any two ability scores."; "Two Bonus Experiences."; "One Bonus Experience."
+  - Shown as languages: "Thieves' Cant"
 - Preparing: Spells are prepared like 5e: mark spells prepared, spend slots separately.
 - Cantrips: Wizard, Cleric, Druid, Bard only.
 - Alignment: The basic 5e alignments. Lawful Good (LG), Neutral Good (NG), Chaotic Good (CG), Lawful Neutral (LN), Neutral (N), Chaotic Neutral (CN), Lawful Evil (LE), Neutral Evil (NE), Chaotic Evil (CE). The list is the standard 5e one, written from memory.
@@ -83,34 +83,34 @@ Source: Ability Score Tables v4 (12Z-sJECWgoBKFgWoIo3S7c3JgT_EjOBl5LQZU8VOHT0)
 | 23 | +5 | +11 | +5 | +5 | +5 | +2 | +6 | 12 | +5 | -5 | -5 | +4 |
 | 24 | +6 | +12 | +6 | +6 | +6 | +2 | +7 | 15 | +6 | -6 | -6 | +4 |
 
-## Classes v4
+## Classes
 
-Source: Classes v4 (1UDB0LV9BfAtNSdZ3lAkDJWmv1Wi6RIQGlaXwbqs3rpg)
+Source: Player's Handbook v3 (16bb7HXyDB0qPADyf6QqTxWD9cRlMbLzdnvhb0mJAN_0); numbers also in Classes v4 (1UDB0LV9BfAtNSdZ3lAkDJWmv1Wi6RIQGlaXwbqs3rpg)
 
 ### Fighter
 
-- Armour: Any armour, Shields
-- Weapons: Any Weapons
+- Armour: Light, Medium, Heavy, Shield
+- Weapons: All
 - Experiences: Pick 4 (fixed: none; total: 4)
 
 | Level | XP | Attack | HP | Abilities |
 |---|---|---|---|---|
-| 1 | 0 | 1 | 1d10 | Weapon Specialization: +2 damage to either melee or ranged attack (pick one). |
+| 1 | 0 | 1 | 1d10 | Weapon Specialization: +2 damage to either melee or ranged attacks (pick one) |
 | 2 | 300 | 1 | 2d10 |   |
-| 3 | 700 | 2 | 3d10 | Cleave: If you kill an enemy with DL1 or less you can make another attack |
+| 3 | 700 | 2 | 3d10 | Cleave: if you kill an enemy with DL 1 or less you can make another attack |
 | 4 | 1,300 | 2 | 4d10 |   |
 | 5 | 2,500 | 3 | 5d10 | Extra Attack |
 | 6 | 4,450 | 3 | 6d10 |   |
 | 7 | 7,300 | 4 | 7d10 |   |
 | 8 | 11,200 | 5 | 8d10 |   |
-| 9 | 16,300 | 5 | 9d10 | Cleave: DL2 or less |
+| 9 | 16,300 | 5 | 9d10 | Cleave: DL 2 or less |
 | 10 | 22,750 | 6 | 10d10 |   |
 | 11 | 30,700 | 6 | 10d10+3 |   |
 | 12 | 44,200 | 7 | 10d10+6 | Extra Attack |
 | 13 | 67,400 | 7 | 10d10+9 |   |
 | 14 | 95,150 | 8 | 10d10+12 |   |
 | 15 | 140,800 | 9 | 10d10+15 |   |
-| 16 | 223,650 | 9 | 10d10+18 | Cleave: DL4 or less |
+| 16 | 223,650 | 9 | 10d10+18 | Cleave: DL 4 or less |
 | 17 | 325,900 | 10 | 10d10+21 |   |
 | 18 | 467,600 | 10 | 10d10+24 |   |
 | 19 | 609,300 | 11 | 10d10+27 |   |
@@ -118,15 +118,15 @@ Source: Classes v4 (1UDB0LV9BfAtNSdZ3lAkDJWmv1Wi6RIQGlaXwbqs3rpg)
 
 ### Barbarian
 
-- Armour: No armour. Shield.
-- Weapons: All weapons.
-- Experiences: Athletics, Survival, 3 more (fixed: Athletics, Survival; total: 5)
+- Armour: Shield only
+- Weapons: All
+- Experiences: Athletics, Survival and 3 more (fixed: Athletics, Survival; total: 5)
 
 | Level | XP | Attack | HP | Abilities |
 |---|---|---|---|---|
-| 1 | 0 | 1 | 1d12 | Double Con bonus to HP. Double Dex bonus to AC; Reckless Attack: Can attack with advantage, enemies get advantage to attack PC |
+| 1 | 0 | 1 | 1d12 | Double Con bonus to HP. Double Dex bonus to AC.; Reckless Attack: can attack with advantage, enemies get advantage to attack the Barbarian |
 | 2 | 300 | 1 | 2d12 |   |
-| 3 | 700 | 2 | 3d12 | Danger Sense: Double Dex bonus to save vs Blast/Barrage. Dex bonus to an save vs traps |
+| 3 | 700 | 2 | 3d12 | Danger Sense: double Dex bonus to saves vs Blast/Barrage. Dex bonus to any save vs traps |
 | 4 | 1,300 | 2 | 4d12 |   |
 | 5 | 2,500 | 3 | 5d12 | Extra Attack |
 | 6 | 4,450 | 3 | 6d12 |   |
@@ -147,22 +147,22 @@ Source: Classes v4 (1UDB0LV9BfAtNSdZ3lAkDJWmv1Wi6RIQGlaXwbqs3rpg)
 
 ### Paladin
 
-- Armour: Any armour, Shields
-- Weapons: Any Weapons
-- Experiences: Religion, 3 others (fixed: Religion; total: 4)
+- Armour: Light, Medium, Heavy, Shield
+- Weapons: All
+- Experiences: Religion and 3 others (fixed: Religion; total: 4)
 
 | Level | XP | Attack | HP | Slots (1st, 2nd, ...) | Abilities |
 |---|---|---|---|---|---|
-| 1 | 0 | 1 | 1d10 | none | Divine Sense- detect the presence of evil, celestial, fiend, or undead up to 60 feet away.; Lay on Hands - A pool of healing equal to 5×paladin level, refills after a long rest. Touch a creature and spend points from the pool to restore that many hit points. Spend 5 points to cure one disease or neutralize one poison.; Divine Health - You are immunity to disease |
+| 1 | 0 | 1 | 1d10 | none | Divine Sense - Detect the presence of evil, celestials, fiends or undead up to 60 feet away.; Lay on Hands - A pool of healing equal to 5 times the Paladin's level, which refills after a long rest. Touch a creature and spend points from the pool to restore that many hit points. Spend 5 points to cure one disease or neutralize one poison.; Divine Health - You are immune to disease. |
 | 2 | 350 | 1 | 2d10 | 2 |   |
-| 3 | 800 | 2 | 3d10 | 3 | Turn Undead - as per 2e add |
+| 3 | 800 | 2 | 3d10 | 3 | Turn Undead - A Paladin turns undead as if two levels lower. |
 | 4 | 1,480 | 2 | 4d10 | 3 |   |
 | 5 | 2,940 | 3 | 5d10 | 4, 2 | Extra Attack |
-| 6 | 5,280 | 3 | 6d10 | 4, 2 | Aura of Protection - 10ft radius. All summoned and evil creatures suffer a -1 penalty to their attack rolls. |
+| 6 | 5,280 | 3 | 6d10 | 4, 2 | Aura of Protection - In a 10 foot radius, all summoned and evil creatures suffer a -1 penalty to their attack rolls. |
 | 7 | 8,600 | 4 | 7d10 | 4, 3 |   |
 | 8 | 13,000 | 5 | 8d10 | 4, 3 |   |
 | 9 | 20,420 | 5 | 9d10 | 4, 3, 2 |   |
-| 10 | 30,910 | 6 | 10d10 | 4, 3, 2 | Aura of Protection - All good creatures in the aura, including the Paladin, also get +1 to saves |
+| 10 | 30,910 | 6 | 10d10 | 4, 3, 2 | Aura of Protection - All good creatures in the aura, including the Paladin, also get +1 to saves. |
 | 11 | 44,540 | 6 | 10d10+3 | 4, 3, 3 |   |
 | 12 | 64,300 | 7 | 10d10+6 | 4, 3, 3 | Extra Attack |
 | 13 | 72,530 | 7 | 10d10+9 | 4, 3, 3, 1 |   |
@@ -176,13 +176,13 @@ Source: Classes v4 (1UDB0LV9BfAtNSdZ3lAkDJWmv1Wi6RIQGlaXwbqs3rpg)
 
 ### Ranger
 
-- Armour: Light and Medium Armour, Shields
-- Weapons: All weapons
-- Experiences: Nature, Survival. Three others (fixed: Nature, Survival; total: 5)
+- Armour: Light, Medium, Shield
+- Weapons: All
+- Experiences: Nature, Survival and three others (fixed: Nature, Survival; total: 5)
 
 | Level | XP | Attack | HP | Slots (1st, 2nd, ...) | Abilities |
 |---|---|---|---|---|---|
-| 1 | 0 | 1 | 1d10 | none | Two-Handed Fighting - No size restriction on off hand weapons. Str bonus to damage applied to off-hand.; Favoured Enemy - Pick one non-humanoid monster type (aberration, beast, celestial, construct, dragon, elemental, fey, fiend, giant, monstrosity, ooze, plant or undead) or one humanoid race. +4 to attack and damage rolls against it; Natural Explorer - Pick terrain. +4 when trying to navigate, track, move unseen, forage etc |
+| 1 | 0 | 1 | 1d10 | none | Two-Handed Fighting - No size restriction on weapons. The Strength damage bonus applies to the off-hand weapon.; Favoured Enemy - Pick one non-humanoid monster type or one humanoid race. +4 to attack rolls and damage rolls against that choice.; Natural Explorer - Pick a terrain. +4 when trying to navigate, track, move unseen, forage and similar tasks there. |
 | 2 | 350 | 1 | 2d10 | 2 |   |
 | 3 | 800 | 2 | 3d10 | 3 |   |
 | 4 | 1,480 | 2 | 4d10 | 3 |   |
@@ -205,18 +205,18 @@ Source: Classes v4 (1UDB0LV9BfAtNSdZ3lAkDJWmv1Wi6RIQGlaXwbqs3rpg)
 
 ### Cleric
 
-- Armour: All armour, Shields
-- Weapons: All weapons
-- Experiences: Religion, 3 others (fixed: Religion; total: 4)
+- Armour: Light, Medium, Heavy, Shield
+- Weapons: All
+- Experiences: Religion and 3 others (fixed: Religion; total: 4)
 - Cantrips known: 2 from level 1, 3 from level 5, 4 from level 13
 
 | Level | XP | Attack | HP | Slots (1st, 2nd, ...) | Abilities |
 |---|---|---|---|---|---|
-| 1 | 0 | 0 | 1d8 | 2 | Turn Undead as per 2e add; 2 Cantrips |
+| 1 | 0 | 0 | 1d8 | 2 | Turn Undead; 2 cantrips |
 | 2 | 300 | 1 | 2d8 | 3 |   |
 | 3 | 700 | 1 | 3d8 | 3, 1 |   |
 | 4 | 1,300 | 2 | 4d8 | 3, 2 |   |
-| 5 | 2,450 | 2 | 5d8 | 3, 3, 1 | Third Cantrip |
+| 5 | 2,450 | 2 | 5d8 | 3, 3, 1 | Third cantrip |
 | 6 | 4,230 | 2 | 6d8 | 3, 3, 2 |   |
 | 7 | 6,720 | 3 | 7d8 | 3, 3, 2, 1 |   |
 | 8 | 10,000 | 3 | 8d8 | 3, 3, 3, 2 |   |
@@ -224,7 +224,7 @@ Source: Classes v4 (1UDB0LV9BfAtNSdZ3lAkDJWmv1Wi6RIQGlaXwbqs3rpg)
 | 10 | 21,950 | 4 | 10d8 | 4, 4, 3, 3, 2 | Divine Intervention |
 | 11 | 30,650 | 4 | 10d8+2 | 5, 4, 4, 3, 2, 1 |   |
 | 12 | 41,180 | 5 | 10d8+4 | 6, 5, 5, 3, 2, 2 |   |
-| 13 | 63,090 | 5 | 10d8+6 | 6, 6, 6, 4, 2, 2 | 4th Cantrip |
+| 13 | 63,090 | 5 | 10d8+6 | 6, 6, 6, 4, 2, 2 | Fourth cantrip |
 | 14 | 87,010 | 5 | 10d8+8 | 6, 6, 6, 5, 3, 2, 1 |   |
 | 15 | 122,480 | 6 | 10d8+10 | 6, 6, 6, 6, 4, 2, 1 |   |
 | 16 | 181,470 | 6 | 10d8+12 | 7, 7, 7, 6, 4, 3, 1 |   |
@@ -235,18 +235,18 @@ Source: Classes v4 (1UDB0LV9BfAtNSdZ3lAkDJWmv1Wi6RIQGlaXwbqs3rpg)
 
 ### Druid
 
-- Armour: Any non metal armour, Shield
-- Weapons: clubs, daggers, darts, javelins, maces, quarterstaffs, scimitars, sickles, slings, spears
-- Experiences: Nature, 3 others (fixed: Nature; total: 4)
+- Armour: Padded, Leather, Hide, Shield
+- Weapons: Club, Dagger, Dart, Javelin, Mace, Quarterstaff, Scimitar, Sickle, Sling, Spear
+- Experiences: Nature and 3 others (fixed: Nature; total: 4)
 - Cantrips known: 2 from level 1, 3 from level 5, 4 from level 13
 
 | Level | XP | Attack | HP | Slots (1st, 2nd, ...) | Abilities |
 |---|---|---|---|---|---|
-| 1 | 0 | 0 | 1d8 | 2 | Wild Shape - beast of DL up to Druid level / 2, rounded down (minimum DL 1/4); 2 Cantrips |
+| 1 | 0 | 0 | 1d8 | 2 | Wild Shape - The beast's Danger Level can be no higher than the Druid's level divided by 2, rounded down, with a minimum of DL 1/4.; 2 cantrips |
 | 2 | 300 | 1 | 2d8 | 3 |   |
 | 3 | 700 | 1 | 3d8 | 3, 1 | Wild Shape: larger forms |
 | 4 | 1,300 | 2 | 4d8 | 3, 2 | Wild Shape: Swim |
-| 5 | 2,450 | 2 | 5d8 | 3, 3, 1 | 3rd Cantrip |
+| 5 | 2,450 | 2 | 5d8 | 3, 3, 1 | Third cantrip |
 | 6 | 4,230 | 2 | 6d8 | 3, 3, 2 |   |
 | 7 | 6,720 | 3 | 7d8 | 3, 3, 2, 1 |   |
 | 8 | 10,000 | 3 | 8d8 | 3, 3, 3, 2 | Wild Shape: Fly |
@@ -254,7 +254,7 @@ Source: Classes v4 (1UDB0LV9BfAtNSdZ3lAkDJWmv1Wi6RIQGlaXwbqs3rpg)
 | 10 | 21,950 | 4 | 10d8 | 4, 4, 3, 3, 2 | Elemental Wild Shape |
 | 11 | 30,650 | 4 | 10d8+2 | 5, 4, 4, 3, 2, 1 |   |
 | 12 | 41,180 | 5 | 10d8+4 | 6, 5, 5, 3, 2, 2 |   |
-| 13 | 63,090 | 5 | 10d8+6 | 6, 6, 6, 4, 2, 2 | 4th Cantrip |
+| 13 | 63,090 | 5 | 10d8+6 | 6, 6, 6, 4, 2, 2 | Fourth cantrip |
 | 14 | 87,010 | 5 | 10d8+8 | 6, 6, 6, 5, 3, 2, 1 |   |
 | 15 | 122,480 | 6 | 10d8+10 | 6, 6, 6, 6, 4, 2, 1 |   |
 | 16 | 181,470 | 6 | 10d8+12 | 7, 7, 7, 6, 4, 3, 1 |   |
@@ -265,19 +265,19 @@ Source: Classes v4 (1UDB0LV9BfAtNSdZ3lAkDJWmv1Wi6RIQGlaXwbqs3rpg)
 
 ### Bard
 
-- Armour: Light/Medium armour, Ringmail, Chainmail
-- Weapons: All weapons
-- Experiences: pickpocket, arcana, 4 others (fixed: pickpocket, arcana; total: 6)
+- Armour: Light, Medium, Ring Mail, Chain Mail, no shield
+- Weapons: All
+- Experiences: Pickpocket, Arcana and 4 others (fixed: Pickpocket, Arcana; total: 6)
 - The Bard's spellbook starts with a number of spells equal to the number of languages the Bard knows. The Bard adds one spell to the spellbook with each level. Spells the Bard gains through Magical Secrets are added to the spellbook.
 - Cantrips known: 2 from level 1, 3 from level 5, 4 from level 13
 
 | Level | XP | Attack | HP | Slots (1st, 2nd, ...) | Abilities |
 |---|---|---|---|---|---|
-| 1 | 0 | 0 | 1d6 | 2 | Bardic Inspiration; Jack of All Trade - +1 ability when not using experience; 2 Cantrips |
+| 1 | 0 | 0 | 1d6 | 2 | Bardic Inspiration; Jack of All Trades - +1 to an ability score on a check when you are not using an Experience.; 2 cantrips |
 | 2 | 300 | 0 | 2d6 | 3 |   |
 | 3 | 1,000 | 0 | 3d6 | 4 |   |
-| 4 | 2,460 | 0 | 4d6 | 4, 1 | Magical Secrets - pick spell from any list |
-| 5 | 4,730 | 1 | 5d6 | 4, 2 | 3rd Cantrip |
+| 4 | 2,460 | 0 | 4d6 | 4, 1 | Magical Secrets - Pick a spell from any class's list, of any level. |
+| 5 | 4,730 | 1 | 5d6 | 4, 2 | Third cantrip |
 | 6 | 7,850 | 1 | 6d6 | 4, 3 |   |
 | 7 | 11,850 | 1 | 7d6 | 4, 4 |   |
 | 8 | 18,070 | 1 | 8d6 | 4, 4, 1 | Magical Secrets |
@@ -285,7 +285,7 @@ Source: Classes v4 (1UDB0LV9BfAtNSdZ3lAkDJWmv1Wi6RIQGlaXwbqs3rpg)
 | 10 | 37,270 | 2 | 10d6 | 4, 4, 3 | Extra Attack |
 | 11 | 50,310 | 2 | 10d6+2 | 4, 4, 4 |   |
 | 12 | 67,390 | 2 | 10d6+4 | 4, 4, 4, 1 | Magical Secrets |
-| 13 | 71,340 | 3 | 10d6+6 | 4, 4, 4, 2 | 4th Cantrip |
+| 13 | 71,340 | 3 | 10d6+6 | 4, 4, 4, 2 | Fourth cantrip |
 | 14 | 89,410 | 3 | 10d6+8 | 4, 4, 4, 3 |   |
 | 15 | 120,380 | 3 | 10d6+10 | 4, 4, 4, 4 |   |
 | 16 | 224,760 | 3 | 10d6+12 | 4, 4, 4, 4, 1 | Magical Secrets |
@@ -296,19 +296,19 @@ Source: Classes v4 (1UDB0LV9BfAtNSdZ3lAkDJWmv1Wi6RIQGlaXwbqs3rpg)
 
 ### Thief
 
-- Armour: Light Armour
-- Weapons: simple weapons, hand crossbows, longswords, rapiers, shortswords
-- Experiences: Stealth, Open Locks, Find/Remove Traps, Climb, Pick Pockets, 4 others. (fixed: Stealth, Open Locks, Find/Remove Traps, Climb, Pick Pockets; total: 9)
+- Armour: Light, no shield
+- Weapons: Simple weapons, Hand Crossbow, Long Sword, Rapier, Short Sword
+- Experiences: Stealth, Open Locks, Find/Remove Traps, Climb, Pick Pockets and 4 others (fixed: Stealth, Open Locks, Find/Remove Traps, Climb, Pick Pockets; total: 9)
 
 | Level | XP | Attack | HP | Abilities |
 |---|---|---|---|---|
-| 1 | 0 | 0 | 1d6 | Backstab (x2 damage); Expertise (Pick two experiences, you may double the bonus); Thieves Cant’ |
+| 1 | 0 | 0 | 1d6 | Backstab (x2 damage); Expertise; Thieves' Cant |
 | 2 | 170 | 0 | 2d6 |   |
 | 3 | 440 | 0 | 3d6 |   |
 | 4 | 850 | 0 | 4d6 |   |
 | 5 | 1,440 | 1 | 5d6 | Backstab (x3 damage) |
-| 6 | 2,250 | 1 | 6d6 | Expertise (Pick two more) |
-| 7 | 3,790 | 1 | 7d6 | Evasion - If successful save vs Blast/Barrage they take no damage when they normal would take half. |
+| 6 | 2,250 | 1 | 6d6 | Expertise (pick two more) |
+| 7 | 3,790 | 1 | 7d6 | Evasion - If you succeed on a Blast/Barrage save, you take no damage when you would normally take half. |
 | 8 | 5,630 | 1 | 8d6 |   |
 | 9 | 7,810 | 2 | 9d6 | Backstab (x4 damage) |
 | 10 | 12,530 | 2 | 10d6 | Use Magic Device |
@@ -317,7 +317,7 @@ Source: Classes v4 (1UDB0LV9BfAtNSdZ3lAkDJWmv1Wi6RIQGlaXwbqs3rpg)
 | 13 | 50,010 | 3 | 10d6+6 | Backstab (x5 damage) |
 | 14 | 66,060 | 3 | 10d6+8 |   |
 | 15 | 85,000 | 3 | 10d6+10 |   |
-| 16 | 110,040 | 3 | 10d6+12 | Expertise (Pick 2 more) |
+| 16 | 110,040 | 3 | 10d6+12 | Expertise (pick two more) |
 | 17 | 142,290 | 4 | 10d6+14 |   |
 | 18 | 199,620 | 4 | 10d6+16 |   |
 | 19 | 264,730 | 4 | 10d6+18 |   |
@@ -325,19 +325,19 @@ Source: Classes v4 (1UDB0LV9BfAtNSdZ3lAkDJWmv1Wi6RIQGlaXwbqs3rpg)
 
 ### Wizard
 
-- Armour: No armour
-- Weapons: Daggers, darts, slings, quarterstaffs, Sickle, light crossbow
-- Experiences: Arcana, 3 others (fixed: Arcana; total: 4)
-- Known Spells: 1st level = known languages, +1 spell on each level up
+- Armour: None
+- Weapons: Dagger, Dart, Sling, Quarterstaff, Sickle, Light Crossbow
+- Experiences: Arcana and 3 others (fixed: Arcana; total: 4)
+- The Wizard's spellbook starts with a number of spells equal to the number of languages the Wizard knows. The Wizard adds one spell to the spellbook with each level.
 - Cantrips known: 3 from level 1, 4 from level 5, 5 from level 13
 
 | Level | XP | Attack | Spell atk | HP | Slots (1st, 2nd, ...) | Abilities |
 |---|---|---|---|---|---|---|
-| 1 | 0 | 0 | 0 | 1d4 | 2 | 3 Cantrips |
+| 1 | 0 | 0 | 0 | 1d4 | 2 | 3 cantrips |
 | 2 | 350 | 0 | 1 | 2d4 | 3 |   |
 | 3 | 850 | 0 | 1 | 3d4 | 4, 2 |   |
 | 4 | 1,600 | 0 | 1 | 4d4 | 4, 3 |   |
-| 5 | 3,250 | 0 | 1 | 5d4 | 4, 3, 2 | 4th Cantrip |
+| 5 | 3,250 | 0 | 1 | 5d4 | 4, 3, 2 | Fourth cantrip |
 | 6 | 5,950 | 1 | 2 | 6d4 | 4, 3, 3 |   |
 | 7 | 9,850 | 1 | 2 | 7d4 | 4, 3, 3, 1 |   |
 | 8 | 15,100 | 1 | 2 | 8d4 | 4, 3, 3, 2 |   |
@@ -345,7 +345,7 @@ Source: Classes v4 (1UDB0LV9BfAtNSdZ3lAkDJWmv1Wi6RIQGlaXwbqs3rpg)
 | 10 | 39,890 | 1 | 3 | 10d4 | 4, 4, 3, 3, 2 |   |
 | 11 | 59,630 | 2 | 3 | 10d4+1 | 4, 4, 4, 3, 2, 1 |   |
 | 12 | 84,400 | 2 | 3 | 10d4+2 | 4, 4, 4, 4, 3, 2 |   |
-| 13 | 106,690 | 2 | 4 | 10d4+3 | 5, 5, 5, 4, 4, 2, 1 | 5th Cantrips |
+| 13 | 106,690 | 2 | 4 | 10d4+3 | 5, 5, 5, 4, 4, 2, 1 | Fifth cantrip |
 | 14 | 179,800 | 2 | 4 | 10d4+4 | 5, 5, 5, 5, 4, 3, 1 |   |
 | 15 | 294,080 | 2 | 4 | 10d4+5 | 5, 5, 5, 5, 5, 3, 2, 1 |   |
 | 16 | 454,400 | 3 | 4 | 10d4+6 | 5, 5, 5, 5, 5, 3, 2, 1 |   |
@@ -585,27 +585,27 @@ Source: Saving Throws (1h3buCjn4JH9Bp9pPQyw2JjjgVDxA4GILATAHaqAUlA8)
 
 ## Races
 
-Source: Races (1mOugghME6PHrir0T-gvva6MyXfOSbPCV1ZAxtaixT30)
+Source: Player's Handbook v3 (16bb7HXyDB0qPADyf6QqTxWD9cRlMbLzdnvhb0mJAN_0); Races (detailed) (1mOugghME6PHrir0T-gvva6MyXfOSbPCV1ZAxtaixT30) has the same numbers
 
 | Race | Modifiers | Move | Always-on save bonus | Situational save notes | Bonus Experiences | Traits |
 |---|---|---|---|---|---|---|
-| Dwarf (Duergar) | +1 CON, +1 WIS, -2 CHA | 25 ft | magicItem +2 | any: +2 vs poison | Stonecunning | Dwarves have darkvision to 60 feet. +2 on saves against poison and +2 on Magic Item saves against magic items. Bonus Experience Stonecunning: things regarding slopes, new construction, stone traps, and gauging depth underground. Gains Enlarge (self, 1/day) at 1st level and Invisibility (self, 1/day) at 5th. |
-| Dwarf (Hill) | +1 CON, +1 WIS, -1 CHA | 25 ft | magicItem +2 | any: +2 vs poison | Stonecunning | Dwarves have darkvision to 60 feet. +2 on saves against poison and +2 on Magic Item saves against magic items. Bonus Experience Stonecunning: things regarding slopes, new construction, stone traps, and gauging depth underground. |
-| Dwarf (Mountain) | +1 STR, +1 CON, -1 CHA | 25 ft | magicItem +2 | any: +2 vs poison | Stonecunning | Dwarves have darkvision to 60 feet. +2 on saves against poison and +2 on Magic Item saves against magic items. Bonus Experience Stonecunning: things regarding slopes, new construction, stone traps, and gauging depth underground. |
-| Dragonborn | +1 STR, -1 DEX, +1 CHA | 30 ft |   |   |   | Breath weapon: a 15-foot cone of fire, once per short or long rest, targets make a Blast/Barrage save. Damage scales with level, 2d6 at 1st-5th, 3d6 at 6th-10th, 4d6 at 11th-15th, 5d6 at 16th-20th. |
-| Elf (Drow) | +2 DEX, -1 CON, +1 INT, -2 CHA | 30 ft |   |   |   | Elves are immune to magical sleep and charm. They are able to use Long Swords and Long Bows regardless of class. An Elf within 10 feet of a secret door has a 1 in 6 chance of noticing it. Roll a d6. Darkvision to 120 feet. Light sensitivity imposes -2 on attack rolls and sight-based checks in bright light. Innate spells: Dancing Lights at will from 1st level, Faerie Fire once per day from 3rd, Darkness once per day from 5th. |
-| Elf (High) | +1 DEX, -1 CON, +1 INT | 30 ft |   |   |   | Elves are immune to magical sleep and charm. They are able to use Long Swords and Long Bows regardless of class. An Elf within 10 feet of a secret door has a 1 in 6 chance of noticing it. Roll a d6. |
-| Elf (Wood) | +1 DEX, -1 CON, +1 WIS | 30 ft |   |   | Woodland Stealth, Tracking | Elves are immune to magical sleep and charm. They are able to use Long Swords and Long Bows regardless of class. An Elf within 10 feet of a secret door has a 1 in 6 chance of noticing it. Roll a d6. Gains bonus Experiences in Woodland Stealth and Tracking. |
-| Firbolg | +1 STR, -1 DEX, +1 WIS | 30 ft |   |   |   | Firbolg Magic grants Detect Magic and Disguise Self, each once per day from 1st level. Powerful Build counts them as one size larger for carrying, pushing, and dragging. |
-| Gnome (Deep) | +1 DEX, -1 INT, +1 WIS, -2 CHA | 25 ft |   | spell: +2 vs illusions |   | Gnomes have darkvision to 60 feet (120 for Deep Gnomes) and +2 on Spell saves against illusions. Darkvision to 120 feet. Non-Detection is constant and always active. |
-| Gnome (Forest) | -1 STR, +1 DEX, -1 INT, +1 WIS | 25 ft |   | spell: +2 vs illusions |   | Gnomes have darkvision to 60 feet (120 for Deep Gnomes) and +2 on Spell saves against illusions. Speaks with small animals. |
-| Gnome (Rock) | +1 DEX, +1 INT, -1 WIS | 25 ft | magicItem +2 | spell: +2 vs illusions; blastBarrage: +2 vs mechanical traps |   | Gnomes have darkvision to 60 feet (120 for Deep Gnomes) and +2 on Spell saves against illusions. +2 on saves vs Magic Items and on Blast/Barrage saves against mechanical traps. |
-| Goliath | +2 STR, -1 DEX, +1 CON, -1 CHA | 30 ft |   | any: +2 vs cold | Mountain Survival | Mountain Born +2 saves vs Cold. Gains bonus Experience in Mountain Survival. |
+| Dwarf (Duergar) | +1 CON, +1 WIS, -2 CHA | 25 ft | magicItem +2 | any: +2 vs poison | Stonecunning | All Dwarves have darkvision to 60 feet. They gain +2 on saves against poison and +2 on Magic Item saves against magic items. Their Bonus Experience is Stonecunning: things regarding slopes, new construction, stone traps and gauging depth underground. Enlarge (self, 1/day) at 1st level and Invisibility (self, 1/day) at 5th |
+| Dwarf (Hill) | +1 CON, +1 WIS, -1 CHA | 25 ft | magicItem +2 | any: +2 vs poison | Stonecunning | All Dwarves have darkvision to 60 feet. They gain +2 on saves against poison and +2 on Magic Item saves against magic items. Their Bonus Experience is Stonecunning: things regarding slopes, new construction, stone traps and gauging depth underground. |
+| Dwarf (Mountain) | +1 STR, +1 CON, -1 CHA | 25 ft | magicItem +2 | any: +2 vs poison | Stonecunning | All Dwarves have darkvision to 60 feet. They gain +2 on saves against poison and +2 on Magic Item saves against magic items. Their Bonus Experience is Stonecunning: things regarding slopes, new construction, stone traps and gauging depth underground. |
+| Dragonborn | +1 STR, -1 DEX, +1 CHA | 30 ft |   |   |   | Breath weapon: a 15 foot cone of fire, usable once per short or long rest. Targets make a Blast/Barrage save. The damage is 2d6 at levels 1 to 5, 3d6 at levels 6 to 10, 4d6 at levels 11 to 15 and 5d6 at levels 16 to 20. |
+| Elf (Drow) | +2 DEX, -1 CON, +1 INT, -2 CHA | 30 ft |   |   |   | All Elves are immune to magical sleep and charm. They can use Long Swords and Long Bows regardless of class. An Elf within 10 feet of a secret door has a 1 in 6 chance of noticing it. Roll a d6. Darkvision to 120 feet. Light sensitivity: -2 on attack rolls and sight-based checks in bright light. Innate spells: Dancing Lights at will from 1st level, Faerie Fire once per day from 3rd, Darkness once per day from 5th |
+| Elf (High) | +1 DEX, -1 CON, +1 INT | 30 ft |   |   |   | All Elves are immune to magical sleep and charm. They can use Long Swords and Long Bows regardless of class. An Elf within 10 feet of a secret door has a 1 in 6 chance of noticing it. Roll a d6. |
+| Elf (Wood) | +1 DEX, -1 CON, +1 WIS | 30 ft |   |   | Woodland Stealth, Tracking | All Elves are immune to magical sleep and charm. They can use Long Swords and Long Bows regardless of class. An Elf within 10 feet of a secret door has a 1 in 6 chance of noticing it. Roll a d6. Bonus Experiences: Woodland Stealth and Tracking |
+| Firbolg | +1 STR, -1 DEX, +1 WIS | 30 ft |   |   |   | Firbolg Magic grants Detect Magic and Disguise Self, each once per day from 1st level. Powerful Build counts a Firbolg as one size larger for carrying, pushing and dragging. |
+| Gnome (Deep) | +1 DEX, -1 INT, +1 WIS, -2 CHA | 25 ft |   | spell: +2 vs illusions |   | All Gnomes have darkvision to 60 feet (120 feet for Deep Gnomes) and +2 on Spell saves against illusions. Darkvision to 120 feet. Non-Detection is constant and always active |
+| Gnome (Forest) | -1 STR, +1 DEX, -1 INT, +1 WIS | 25 ft |   | spell: +2 vs illusions |   | All Gnomes have darkvision to 60 feet (120 feet for Deep Gnomes) and +2 on Spell saves against illusions. Speaks with small animals |
+| Gnome (Rock) | +1 DEX, +1 INT, -1 WIS | 25 ft | magicItem +2 | spell: +2 vs illusions; blastBarrage: +2 vs mechanical traps |   | All Gnomes have darkvision to 60 feet (120 feet for Deep Gnomes) and +2 on Spell saves against illusions. +2 on saves vs Magic Items and on Blast/Barrage saves against mechanical traps |
+| Goliath | +2 STR, -1 DEX, +1 CON, -1 CHA | 30 ft |   | any: +2 vs cold | Mountain Survival | Mountain Born: +2 on saves vs cold. Bonus Experience: Mountain Survival. |
 | Half-Elf | +1 to any two | 30 ft |   | spell: +2 vs sleep and charm | 2 of choice | +1 to any two ability scores. +2 on Spell saves against sleep and charm. Two Bonus Experiences. |
-| Halfling (Lightfoot) | -1 STR, +1 DEX, +1 CHA | 25 ft | magicItem +2 | any: +2 vs fear |   | +2 on saves against fear and +2 on saves vs Magic Items. Lucky: reroll a natural 1 on any attack roll, or saving throw. Reroll a natural 20 on any ability check |
-| Halfling (Stout) | -1 STR, +1 DEX, +1 CON | 25 ft | magicItem +2 | any: +2 vs poison and fear |   | +2 on saves against fear and +2 on saves vs Magic Items. They gain +2 on saves against poison. |
-| Human | +1 to any two | 30 ft |   |   | 1 of choice | +1 to any two ability scores, plus one bonus Experience. +20% experience points gained |
-| Tiefling | +1 INT, +1 CHA, -1 WIS | 30 ft |   | any: +2 vs fire |   | Darkvision to 60 feet and +2 to saves vs fire. |
+| Halfling (Lightfoot) | -1 STR, +1 DEX, +1 CHA | 25 ft | magicItem +2 | any: +2 vs fear |   | They gain +2 on saves against fear and +2 on saves vs Magic Items. Lucky: reroll a natural 1 on any attack roll or saving throw. Reroll a natural 20 on any ability check |
+| Halfling (Stout) | -1 STR, +1 DEX, +1 CON | 25 ft | magicItem +2 | any: +2 vs poison and fear |   | They gain +2 on saves against fear and +2 on saves vs Magic Items. +2 on saves against poison |
+| Human | +1 to any two | 30 ft |   |   | 1 of choice | +1 to any two ability scores. One Bonus Experience. +20% experience points gained. |
+| Tiefling | +1 INT, +1 CHA, -1 WIS | 30 ft |   | any: +2 vs fire |   | Darkvision to 60 feet. +2 on saves vs fire. |
 
 ## Experiences
 
@@ -740,14 +740,14 @@ Source: Weapons and Armour (12wbQbJ4gk696MVNLaP_taK80j9Xb374qkDi8E90CU_E)
 | Class | Choice One | Choice Two |
 |---|---|---|
 | Fighter | Two-Handed Martial Melee **or** One-Handed Martial Melee and Light Crossbow **or** Two One-Handed Martial Melee and one thrown weapon | Chain Mail **or** Chain Shirt and Shield **or** Leather and Long Bow |
-| Ranger | Scale Mail / Brigandine / Chain Shirt and One-Handed Martial **or** Learther Armour and Long Bow | One Handed Martial Melee and Shield **or** Shortbow and Dagger **or** One Handed Martial Melee and Short Sword |
+| Ranger | Scale Mail, Brigandine or Chain Shirt, and One-Handed Martial Melee **or** Leather Armour and Long Bow | One-Handed Martial Melee and Shield **or** Short Bow and Dagger **or** One-Handed Martial Melee and Short Sword |
 | Barbarian | Two-Handed Martial Melee **or** Two One-Handed Martial Melee and one thrown weapon | Shield **or** Any light or thrown weapon |
 | Paladin | Two-Handed Martial Melee **or** One-Handed Martial Melee and Light Crossbow **or** Two One-Handed Martial Melee and one thrown weapon | Chain Mail **or** Chain Shirt and Shield |
 | Cleric | One-Handed Martial Melee and Light Crossbow **or** Two One-Handed Martial Melee and one thrown weapon | Chain Mail **or** Scale Mail and Shield |
-| Druid | Leather Armour and any Druid weapon **or** Hide Armour and any Druid weapon | Shield **or** Any Druid Weapon |
-| Thief | Studded Leather **or** Leather Armour and Rapier | Light Cross and 2 Dagger **or** Longsword and Shortsword |
-| Bard | Chain Mail **or** Chain Shirt and One Handed Martial Melee | Heavy Crossbow and Dagger **or** Any two Martial Melee weapons |
-| Wizard | Any two Wizard Weapons |   |
+| Druid | Leather Armour and any Druid weapon **or** Hide Armour and any Druid weapon | Shield **or** Any Druid weapon |
+| Thief | Studded Leather **or** Leather Armour and Rapier | Light Crossbow and 2 Daggers **or** Long Sword and Short Sword |
+| Bard | Chain Mail **or** Chain Shirt and One-Handed Martial Melee | Heavy Crossbow and Dagger **or** Any two Martial Melee weapons |
+| Wizard | Any two Wizard weapons |   |
 
 ## Spell Books
 
@@ -830,11 +830,11 @@ Source: Spell Compendium (1uvEi5cgM7sd6U6fmZQaH0iNzc_T5SdbKK1LJdmwFX0I). 410 spe
 
 ## Turn Undead
 
-Source: Classes v4, Turn Undead (1UDB0LV9BfAtNSdZ3lAkDJWmv1Wi6RIQGlaXwbqs3rpg)
+Source: Player's Handbook v3 (16bb7HXyDB0qPADyf6QqTxWD9cRlMbLzdnvhb0mJAN_0), Turn Undead; same table in Classes v4
 
 | DL | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10-11 | 12-13 | 14+ |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1/4 & 1/2 | 10 | 7 | 4 | T | T | D | D | D* | D* | D* | D* | D* |
+| 1/4 and 1/2 | 10 | 7 | 4 | T | T | D | D | D* | D* | D* | D* | D* |
 | 1 | 13 | 10 | 7 | 4 | T | T | D | D | D* | D* | D* | D* |
 | 2 | 16 | 13 | 10 | 7 | 4 | T | T | D | D | D* | D* | D* |
 | 3 | 19 | 16 | 13 | 10 | 7 | 4 | T | T | D | D | D* | D* |
@@ -845,41 +845,41 @@ Source: Classes v4, Turn Undead (1UDB0LV9BfAtNSdZ3lAkDJWmv1Wi6RIQGlaXwbqs3rpg)
 | 8 | - | - | - | - | 20 | 19 | 16 | 13 | 10 | 7 | 4 | T |
 | 9 | - | - | - | - | - | 20 | 19 | 16 | 13 | 10 | 7 | 4 |
 | 10 | - | - | - | - | - | - | 20 | 19 | 16 | 13 | 10 | 7 |
-| 11+ | - | - | - | - | - | - | - | 20 | 19 | 16 | 13 | 10 |
+| 11 and up | - | - | - | - | - | - | - | 20 | 19 | 16 | 13 | 10 |
 
-Roll 1d20, equal or greater succeeds. T: turned automatically. D: destroyed. -: cannot turn. *: an additional 2d4 creatures of this type are turned. A success affects 2d6 undead, lowest DL first. Paladins use the column two levels lower.
+Roll a d20; equal or beat the number. T: turned without a roll. D: destroyed. -: cannot turn. *: an additional 2d4 creatures of this type are turned. A success affects 2d6 undead, lowest DL first. A Paladin turns as if two levels lower.
 
 ## Multiclassing
 
-Source: Classes v4, Multiclassing (1UDB0LV9BfAtNSdZ3lAkDJWmv1Wi6RIQGlaXwbqs3rpg)
+Source: Player's Handbook v3 (16bb7HXyDB0qPADyf6QqTxWD9cRlMbLzdnvhb0mJAN_0), Multiclassing; combinations also in Classes v4
 
 | Race | Combinations (doc text) | Key | Combinations offered in the app |
 |---|---|---|---|
 | Dwarf (Duergar) | Fighter*/Thief, Fighter/Cleric, Cleric/Thief | *or Ranger | Fighter/Thief, Ranger/Thief, Fighter/Cleric, Cleric/Thief |
-| Dwarf (Hill) | Fighter*/Thief, Fighter/Cleric. | *or Ranger | Fighter/Thief, Ranger/Thief, Fighter/Cleric |
-| Dwarf (Mountain) | Fighter*/Thief, Fighter/Cleric. | *or Ranger | Fighter/Thief, Ranger/Thief, Fighter/Cleric |
+| Dwarf (Hill) | Fighter*/Thief, Fighter/Cleric | *or Ranger | Fighter/Thief, Ranger/Thief, Fighter/Cleric |
+| Dwarf (Mountain) | Fighter*/Thief, Fighter/Cleric | *or Ranger | Fighter/Thief, Ranger/Thief, Fighter/Cleric |
 | Dragonborn | Fighter/Thief, Fighter/Cleric, Fighter/Wizard |   | Fighter/Thief, Fighter/Cleric, Fighter/Wizard |
-| Elf (Drow) | Fighter*/Thief, Fighter*/Cleric, Cleric/Thief, Fighter*/Wizard, Fighter*/Wizard/Thief. | *or Ranger | Fighter/Thief, Ranger/Thief, Fighter/Cleric, Ranger/Cleric, Cleric/Thief, Fighter/Wizard, Ranger/Wizard, Fighter/Wizard/Thief, Ranger/Wizard/Thief |
-| Elf (High) | Fighter*/Thief**, Fighter*/Wizard, Fighter/Wizard/Thief. | *or Ranger **or Bard | Fighter/Thief, Fighter/Bard, Ranger/Thief, Ranger/Bard, Fighter/Wizard, Ranger/Wizard, Fighter/Wizard/Thief |
-| Elf (Wood) | Fighter*/Thief, Fighter*/Wizard, Fighter/Wizard/Thief, Fighter/Druid. | *or Ranger | Fighter/Thief, Ranger/Thief, Fighter/Wizard, Ranger/Wizard, Fighter/Wizard/Thief, Fighter/Druid |
-| Firbolg | Fighter*/Cleric, Fighter*/Wizard, Druid/Wizard. | *or Ranger | Fighter/Cleric, Ranger/Cleric, Fighter/Wizard, Ranger/Wizard, Druid/Wizard |
+| Elf (Drow) | Fighter*/Thief, Fighter*/Cleric, Cleric/Thief, Fighter*/Wizard, Fighter*/Wizard/Thief | *or Ranger | Fighter/Thief, Ranger/Thief, Fighter/Cleric, Ranger/Cleric, Cleric/Thief, Fighter/Wizard, Ranger/Wizard, Fighter/Wizard/Thief, Ranger/Wizard/Thief |
+| Elf (High) | Fighter*/Thief**, Fighter*/Wizard, Fighter/Wizard/Thief | *or Ranger, **or Bard | Fighter/Thief, Fighter/Bard, Ranger/Thief, Ranger/Bard, Fighter/Wizard, Ranger/Wizard, Fighter/Wizard/Thief |
+| Elf (Wood) | Fighter*/Thief, Fighter*/Wizard, Fighter/Wizard/Thief, Fighter/Druid | *or Ranger | Fighter/Thief, Ranger/Thief, Fighter/Wizard, Ranger/Wizard, Fighter/Wizard/Thief, Fighter/Druid |
+| Firbolg | Fighter*/Cleric, Fighter*/Wizard, Druid/Wizard | *or Ranger | Fighter/Cleric, Ranger/Cleric, Fighter/Wizard, Ranger/Wizard, Druid/Wizard |
 | Gnome (Deep) | Fighter/Thief, Fighter/Wizard, Wizard/Thief |   | Fighter/Thief, Fighter/Wizard, Wizard/Thief |
-| Gnome (Forest) | Fighter*/Thief, Fighter*/Wizard, Wizard*/Thief, Fighter*/Cleric** | *or Ranger **or Druid | Fighter/Thief, Ranger/Thief, Fighter/Wizard, Ranger/Wizard, Wizard/Thief, Fighter/Cleric, Fighter/Druid, Ranger/Cleric, Ranger/Druid |
+| Gnome (Forest) | Fighter*/Thief, Fighter*/Wizard, Wizard*/Thief, Fighter*/Cleric** | *or Ranger, **or Druid | Fighter/Thief, Ranger/Thief, Fighter/Wizard, Ranger/Wizard, Wizard/Thief, Fighter/Cleric, Fighter/Druid, Ranger/Cleric, Ranger/Druid |
 | Gnome (Rock) | Fighter/Thief, Fighter/Wizard, Wizard/Thief |   | Fighter/Thief, Fighter/Wizard, Wizard/Thief |
-| Goliath | Fighter*/Wizard, Fighter*/Cleric**, Barbarian/Cleric**. | *or Ranger **or Druid | Fighter/Wizard, Ranger/Wizard, Fighter/Cleric, Fighter/Druid, Ranger/Cleric, Ranger/Druid, Barbarian/Cleric, Barbarian/Druid |
-| Half-Elf | Fighter*/Thief**, Fighter*/Cleric***, Fighter*/Wizard, Cleric/Thief**, Cleric***/Wizard, Cleric***/Wizard, Fighter/Wizard/Thief. | *or Ranger **or Bard. ***or Druid | Fighter/Thief, Fighter/Bard, Ranger/Thief, Ranger/Bard, Fighter/Cleric, Fighter/Druid, Ranger/Cleric, Ranger/Druid, Fighter/Wizard, Ranger/Wizard, Cleric/Thief, Cleric/Bard, Cleric/Wizard, Druid/Wizard, Fighter/Wizard/Thief |
-| Halfling (Lightfoot) | Fighter*/Thief** | *or Ranger **or Bard | Fighter/Thief, Fighter/Bard, Ranger/Thief, Ranger/Bard |
+| Goliath | Fighter*/Wizard, Fighter*/Cleric**, Barbarian/Cleric** | *or Ranger, **or Druid | Fighter/Wizard, Ranger/Wizard, Fighter/Cleric, Fighter/Druid, Ranger/Cleric, Ranger/Druid, Barbarian/Cleric, Barbarian/Druid |
+| Half-Elf | Fighter*/Thief**, Fighter*/Cleric***, Fighter*/Wizard, Cleric/Thief**, Cleric***/Wizard, Fighter/Wizard/Thief | *or Ranger, **or Bard, ***or Druid | Fighter/Thief, Fighter/Bard, Ranger/Thief, Ranger/Bard, Fighter/Cleric, Fighter/Druid, Ranger/Cleric, Ranger/Druid, Fighter/Wizard, Ranger/Wizard, Cleric/Thief, Cleric/Bard, Cleric/Wizard, Druid/Wizard, Fighter/Wizard/Thief |
+| Halfling (Lightfoot) | Fighter*/Thief** | *or Ranger, **or Bard | Fighter/Thief, Fighter/Bard, Ranger/Thief, Ranger/Bard |
 | Halfling (Stout) | Fighter/Thief, Fighter/Cleric |   | Fighter/Thief, Fighter/Cleric |
-| Human | Fighter*/Thief**, Fighter*/Cleric***, Fighter*/Wizard, Cleric/Thief**, Cleric***/Wizard, Cleric***/Wizard, Barbarian/Thief, Barbarian/Cleric***. | *or Ranger **or Bard. ***or Druid | Fighter/Thief, Fighter/Bard, Ranger/Thief, Ranger/Bard, Fighter/Cleric, Fighter/Druid, Ranger/Cleric, Ranger/Druid, Fighter/Wizard, Ranger/Wizard, Cleric/Thief, Cleric/Bard, Cleric/Wizard, Druid/Wizard, Barbarian/Thief, Barbarian/Cleric, Barbarian/Druid |
+| Human | Fighter*/Thief**, Fighter*/Cleric***, Fighter*/Wizard, Cleric/Thief**, Cleric***/Wizard, Barbarian/Thief, Barbarian/Cleric*** | *or Ranger, **or Bard, ***or Druid | Fighter/Thief, Fighter/Bard, Ranger/Thief, Ranger/Bard, Fighter/Cleric, Fighter/Druid, Ranger/Cleric, Ranger/Druid, Fighter/Wizard, Ranger/Wizard, Cleric/Thief, Cleric/Bard, Cleric/Wizard, Druid/Wizard, Barbarian/Thief, Barbarian/Cleric, Barbarian/Druid |
 | Tiefling | Fighter/Thief, Fighter/Wizard, Wizard/Thief |   | Fighter/Thief, Fighter/Wizard, Wizard/Thief |
 
 The app offers each starred class or its swap, and drops repeated combinations. "Mage" in the doc is a typo for Wizard (David) and is written as Wizard in the data.
 
-- **Fighter:** A multi-classed fighter can use all of his abilities without restriction.
-- **Ranger:** A multi-classed Ranger may only benefit from Two-Handed Fighting, Natural Explorer, and Spellcasting if they are not wearing Heavy Armour.
-- **Barbarian:** A multi-classed Barbarian may only benefit from class abilities if they are unarmoured.
-- **Thief:** A multi-classed Thief may only benefit from Backstab or Evasion if they are not wearing Medium or Heavy Armour
-- **Bard:** A multi-classed Bard may only cast spells if they are not wearing Heavy Armour
-- **Cleric:** A multi-classed Cleric can use all of his abilities without restriction.
-- **Druid:** A multi-classed may only wear non metal amour
-- **Wizard:** A multi-classed Wizard may only cast spells if they are unarmoured.
+- **Fighter:** A multiclass Fighter can use all of its abilities without restriction.
+- **Ranger:** A multiclass Ranger may benefit from Two-Handed Fighting, Natural Explorer and spellcasting only while not wearing heavy armour.
+- **Barbarian:** A multiclass Barbarian benefits from class abilities only while unarmoured. A shield does not count as armour.
+- **Thief:** A multiclass Thief may only benefit from Backstab or Evasion while not wearing medium or heavy armour.
+- **Bard:** A multiclass Bard may only cast spells while not wearing heavy armour.
+- **Cleric:** A multiclass Cleric can use all of its abilities without restriction.
+- **Druid:** A multiclass Druid may only wear non-metal armour.
+- **Wizard:** A multiclass Wizard may only cast spells while unarmoured.

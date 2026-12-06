@@ -39,17 +39,17 @@ out();
 const gaps = [
   "Armour: the sheet writes AC as '11 + Dex. Mod.'. The app uses the DEX AC Bonus from Ability Score Tables v4 as the Dex. Mod.",
   "Armour: Heavy armour lists a flat AC. The app adds no DEX bonus to Heavy armour.",
-  "Starting equipment names are matched to the tables: 'Light Cross' = Light Crossbow, 'Longsword' = Long Sword, 'Shortsword' = Short Sword, 'Shortbow' = Short Bow, 'Learther Armour' = Leather.",
+  "Starting equipment: 'Leather Armour' in the options is the Leather armour row.",
   "A name with a slash is two items sharing a row (David): Chain Mail and Banded Mail, Scale Mail and Brigandine, Ranseur and Pike are separate items with the row's values.",
-  "Starting equipment: 'Thrown weapon' means a weapon with the Thrown trait; 'One-Handed' means a weapon without the Two-Handed trait; 'Melee' means any weapon that is not a bow, crossbow, sling or dart. Ranger's 'One-Handed Martial' is melee only (David). 'Druid weapon' and 'Wizard Weapons' are the class weapon lists in Classes v4. The full mapping is in src/engine/equipment.ts.",
+  "Starting equipment: 'Thrown weapon' means a weapon with the Thrown trait; 'One-Handed' means a weapon without the Two-Handed trait; 'Melee' means any weapon that is not a bow, crossbow, sling or dart. Ranger's One-Handed Martial option is melee only (Player's Handbook v3). 'Druid weapon' and 'Wizard weapons' are the class weapon lists in the Player's Handbook v3. The full mapping is in src/engine/equipment.ts.",
   "Attacks: bows, crossbows, slings and darts use DEX to hit and add no damage bonus; every other weapon, including thrown ones, uses STR to hit and adds STR damage (as in the original app).",
-  "AC with no armour: 10 + DEX AC bonus (Barbarian: 10 + double). The 10 comes from the original app, not a doc.",
+  "AC with no armour: 10 + DEX AC bonus (Barbarian: 10 + double), as in the Player's Handbook v3.",
   "Fighter Weapon Specialization (+2 damage, melee or ranged) is chosen during creation and added to that weapon type's damage.",
   "Saves on the sheet (David): each row is the save number from the class table, the save type, and the bonus that always applies to it (racial bonuses, and DEX on Blast / Barrage); the bonus is added to the d20 roll. Situational bonuses (WIS vs mind spells, racial vs poison and so on) stay on the note lines.",
-  "Weapon Mag (magic bonus) is added to Hit Bns only, as the formula in the development plan; it is not added to damage.",
-  "Ability scores (from the original app): six rolls by pick order, racial modifiers applied after, then each score held to 6 to 18. Ability Score Tables v4 goes to 24 for racial and magical bonuses.",
-  "Level 1 HP (from the original app): maximum of the class hit die plus the CON HP bonus; Barbarian doubles the CON bonus.",
-  "Text is copied as written, including doc typos (for example 'Learther', 'You are immunity to disease', 'Thieves Cant’').",
+  "Weapon Mag (magic bonus) is added to both Hit Bns and damage (Player's Handbook v3).",
+  "Ability scores (Player's Handbook v3, from the original app and marked Confirm there): six rolls by pick order, racial modifiers applied after, then each score held to 6 to 18. Ability Score Tables v4 goes to 24 for racial and magical bonuses.",
+  "Level 1 HP (Player's Handbook v3): maximum of the class hit die plus the CON HP bonus; Barbarian doubles the CON bonus.",
+  "Rules text is worded as in the Player's Handbook v3, which corrects the typos in the older docs ('Learther Armour', 'You are immunity to disease', 'Thieves Cant’').",
 ];
 for (const g of gaps) out(`- ${g}`);
 out();
@@ -115,7 +115,7 @@ for (let s = ability.minScore; s <= ability.maxScore; s++) {
 table(["Score", ...cols.map((c) => c[2])], scoreRows);
 
 // Classes
-out("## Classes v4");
+out("## Classes");
 out();
 out(`Source: ${classData.source}`);
 out();

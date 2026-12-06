@@ -107,7 +107,7 @@ describe("starting equipment", () => {
     expect(weaponsFor("twoHandedMartialMelee").map((w) => w.name)).not.toContain("Long Bow");
     expect(weaponsFor("oneHandedMartialMelee").map((w) => w.name)).toContain("Long Sword");
     expect(weaponsFor("oneHandedMartialMelee").map((w) => w.name)).not.toContain("Hand Crossbow");
-    expect(slotsFor("Scale Mail / Brigandine / Chain Shirt and One-Handed Martial")).toContainEqual({ kind: "pick", filter: "oneHandedMartialMelee", count: 1 });
+    expect(slotsFor("Scale Mail, Brigandine or Chain Shirt, and One-Handed Martial Melee")).toContainEqual({ kind: "pick", filter: "oneHandedMartialMelee", count: 1 });
     expect(weaponsFor("wizardWeapon").map((w) => w.name)).toEqual(["Dagger", "Quarterstaff", "Sickle", "Light Crossbow", "Sling", "Dart"]);
   });
 });
