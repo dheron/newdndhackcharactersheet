@@ -1,6 +1,6 @@
 {
   "source": "Player's Handbook v3 (16bb7HXyDB0qPADyf6QqTxWD9cRlMbLzdnvhb0mJAN_0); numbers also in Classes v4 (1UDB0LV9BfAtNSdZ3lAkDJWmv1Wi6RIQGlaXwbqs3rpg)",
-  "note": "Per-level arrays: index 0 is level 1. hp is the HP column. spellSlots lists slots per spell level, 1st first. abilities and cantrips are keyed by class level. Ability text is the handbook's class table entry; where the handbook describes the ability in a paragraph, the text is 'Name - description' from that paragraph. Favoured Enemy leaves out the list of monster types so page 1 still prints on one page; the list is in choiceHints and shows beside the Enemy box on screen. Every number matches Classes v4 (checked 6 December 2026).",
+  "note": "Per-level arrays: index 0 is level 1. hp is the HP column. spellSlots lists slots per spell level, 1st first. abilities and cantrips are keyed by class level. Ability text is the handbook's class table entry; where the handbook describes the ability in a paragraph, the text is 'Name - description' from that paragraph. Favoured Enemy leaves out the list of monster types so page 1 still prints on one page; the list is in choiceHints and shows beside the Enemy box on screen, and favouredEnemyTypes is the same list for the selector at creation. Every number matches Classes v4 (checked 6 December 2026).",
   "classes": {
     "Fighter": {
       "armour": "Light, Medium, Heavy, Shield",
@@ -18,7 +18,7 @@
       "xp": [0, 300, 700, 1300, 2500, 4450, 7300, 11200, 16300, 22750, 30700, 44200, 67400, 95150, 140800, 223650, 325900, 467600, 609300, 751000],
       "attackBonus": [1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 7, 8, 9, 9, 10, 10, 11, 12],
       "hp": ["1d12", "2d12", "3d12", "4d12", "5d12", "6d12", "7d12", "8d12", "9d12", "10d12", "10d12+3", "10d12+6", "10d12+9", "10d12+12", "10d12+15", "10d12+18", "10d12+21", "10d12+24", "10d12+27", "10d12+30"],
-      "abilities": { "1": ["Double Con bonus to HP. Double Dex bonus to AC.", "Reckless Attack: can attack with advantage, enemies get advantage to attack the Barbarian"], "3": ["Danger Sense: double Dex bonus to saves vs Blast/Barrage. Dex bonus to any save vs traps"], "5": ["Extra Attack"], "9": ["Savage Blows: weapon damage dice explode on their maximum roll"], "12": ["Extra Attack"], "13": ["Savage Blows: 2 extra damage dice on a critical hit"], "17": ["Savage Blows: 3 extra damage dice on a critical hit"] }
+      "abilities": { "1": ["Double Con bonus to HP. Double Dex bonus to AC.", "Reckless Attack: can attack with advantage, enemies get advantage to attack the Barbarian"], "3": ["Danger Sense: double Dex bonus to saves vs Blast/Barrage. Dex bonus to any save vs traps"], "5": ["Extra Attack"], "9": ["Savage Blows: weapon damage dice explode on their maximum roll. A die that explodes can explode again."], "12": ["Extra Attack"], "13": ["Savage Blows: 2 extra damage dice on a critical hit"], "17": ["Savage Blows: 3 extra damage dice on a critical hit"] }
     },
     "Paladin": {
       "armour": "Light, Medium, Heavy, Shield",
@@ -40,6 +40,7 @@
       "hp": ["1d10", "2d10", "3d10", "4d10", "5d10", "6d10", "7d10", "8d10", "9d10", "10d10", "10d10+3", "10d10+6", "10d10+9", "10d10+12", "10d10+15", "10d10+18", "10d10+21", "10d10+24", "10d10+27", "10d10+30"],
       "prepared": { "docText": "2 plus half class level, rounded up", "base": 2, "halfLevel": true },
       "spellSlots": [[], [2], [3], [3], [4, 2], [4, 2], [4, 3], [4, 3], [4, 3, 2], [4, 3, 2], [4, 3, 3], [4, 3, 3], [4, 3, 3, 1], [4, 3, 3, 1], [4, 3, 3, 2], [4, 3, 3, 2], [4, 3, 3, 3, 1], [4, 3, 3, 3, 1], [4, 3, 3, 3, 2], [4, 3, 3, 3, 2]],
+      "favouredEnemyTypes": ["aberration", "beast", "celestial", "construct", "dragon", "elemental", "fey", "fiend", "giant", "monstrosity", "ooze", "plant", "undead"],
       "choiceHints": { "Favoured Enemy": "One non-humanoid monster type (aberration, beast, celestial, construct, dragon, elemental, fey, fiend, giant, monstrosity, ooze, plant or undead) or one humanoid race, such as goblin, orc or gnoll", "Natural Explorer": "A terrain" },
       "abilities": { "1": ["Two-Handed Fighting - No size restriction on weapons. The Strength damage bonus applies to the off-hand weapon.", "Favoured Enemy - Pick one non-humanoid monster type or one humanoid race. +4 to attack rolls and damage rolls against that choice.", "Natural Explorer - Pick a terrain. +4 when trying to navigate, track, move unseen, forage and similar tasks there."], "5": ["Extra Attack"], "12": ["Extra Attack"] }
     },
@@ -65,7 +66,7 @@
       "prepared": { "docText": "2 plus class level", "base": 2, "halfLevel": false },
       "spellSlots": [[2], [3], [3, 1], [3, 2], [3, 3, 1], [3, 3, 2], [3, 3, 2, 1], [3, 3, 3, 2], [4, 4, 3, 2, 1], [4, 4, 3, 3, 2], [5, 4, 4, 3, 2, 1], [6, 5, 5, 3, 2, 2], [6, 6, 6, 4, 2, 2], [6, 6, 6, 5, 3, 2, 1], [6, 6, 6, 6, 4, 2, 1], [7, 7, 7, 6, 4, 3, 1], [7, 7, 7, 7, 5, 3, 2], [8, 8, 8, 8, 6, 4, 2], [9, 9, 8, 8, 6, 4, 2], [9, 9, 9, 8, 7, 5, 2]],
       "cantrips": { "1": 2, "5": 3, "13": 4 },
-      "abilities": { "1": ["Wild Shape - The beast's Danger Level can be no higher than the Druid's level divided by 2, rounded down, with a minimum of DL 1/4.", "2 cantrips"], "3": ["Wild Shape: larger forms"], "4": ["Wild Shape: Swim"], "5": ["Third cantrip"], "8": ["Wild Shape: Fly"], "10": ["Elemental Wild Shape"], "13": ["Fourth cantrip"], "18": ["Timeless Body"] }
+      "abilities": { "1": ["Wild Shape - As its action, the Druid takes the form of a beast it has seen. It can do this twice, and regains both uses after a short or long rest. The form lasts a number of hours equal to half the Druid's level, rounded down (minimum 1 hour). The beast's Danger Level can be no higher than the Druid's level divided by 2, rounded down, with a minimum of DL 1/4.", "2 cantrips"], "3": ["Wild Shape: larger forms"], "4": ["Wild Shape: Swim"], "5": ["Third cantrip"], "8": ["Wild Shape: Fly"], "10": ["Elemental Wild Shape - The Druid can spend two uses of Wild Shape at once to take the form of an air, earth, fire or water elemental."], "13": ["Fourth cantrip"], "18": ["Timeless Body"] }
     },
     "Bard": {
       "armour": "Light, Medium, Ring Mail, Chain Mail, no shield",
@@ -75,7 +76,7 @@
       "attackBonus": [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5],
       "hp": ["1d6", "2d6", "3d6", "4d6", "5d6", "6d6", "7d6", "8d6", "9d6", "10d6", "10d6+2", "10d6+4", "10d6+6", "10d6+8", "10d6+10", "10d6+12", "10d6+14", "10d6+16", "10d6+18", "10d6+20"],
       "prepared": { "docText": "2 plus half class level, rounded up", "base": 2, "halfLevel": true },
-      "knownSpells": { "docText": "The Bard's spellbook starts with a number of spells equal to the number of languages the Bard knows. The Bard adds one spell to the spellbook with each level. Spells the Bard gains through Magical Secrets are added to the spellbook." },
+      "knownSpells": { "docText": "The Bard's spellbook starts with a number of spells equal to the number of languages the Bard knows. The Bard adds one spell to the spellbook with each level. Spells the Bard gains through Magical Secrets are added to the spellbook.", "copying": { "docText": "From another Bard's spellbook or a scroll: 2 hours and 50 gp for each level of the spell. A scroll spell need not be on the Bard spell list; the Bard also makes an Intelligence check, and the scroll is destroyed whether the check succeeds or fails. Copying its own spell into another book: 1 hour and 10 gp for each level of the spell.", "hoursPerLevel": 2, "gpPerLevel": 50, "ownHoursPerLevel": 1, "ownGpPerLevel": 10 } },
       "spellSlots": [[2], [3], [4], [4, 1], [4, 2], [4, 3], [4, 4], [4, 4, 1], [4, 4, 2], [4, 4, 3], [4, 4, 4], [4, 4, 4, 1], [4, 4, 4, 2], [4, 4, 4, 3], [4, 4, 4, 4], [4, 4, 4, 4, 1], [4, 4, 4, 4, 2], [4, 4, 4, 4, 3], [4, 4, 4, 4, 4, 1], [4, 4, 4, 4, 4, 2]],
       "cantrips": { "1": 2, "5": 3, "13": 4 },
       "abilities": { "1": ["Bardic Inspiration", "Jack of All Trades - +1 to an ability score on a check when you are not using an Experience.", "2 cantrips"], "4": ["Magical Secrets - Pick a spell from any class's list, of any level."], "5": ["Third cantrip"], "8": ["Magical Secrets"], "10": ["Extra Attack"], "12": ["Magical Secrets"], "13": ["Fourth cantrip"], "16": ["Magical Secrets"], "19": ["Magical Secrets"] }
@@ -93,7 +94,7 @@
       "armour": "None",
       "weapons": "Dagger, Dart, Sling, Quarterstaff, Sickle, Light Crossbow",
       "experiences": { "docText": "Arcana and 3 others", "fixed": ["Arcana"], "total": 4 },
-      "knownSpells": { "docText": "The Wizard's spellbook starts with a number of spells equal to the number of languages the Wizard knows. The Wizard adds one spell to the spellbook with each level." },
+      "knownSpells": { "docText": "The Wizard's spellbook starts with a number of spells equal to the number of languages the Wizard knows. The Wizard adds one spell to the spellbook with each level.", "copying": { "docText": "From another Wizard's spellbook or a scroll: 2 hours and 50 gp for each level of the spell. A scroll spell need not be on the Wizard spell list; the Wizard also makes an Intelligence check, and the scroll is destroyed whether the check succeeds or fails. Copying its own spell into another book: 1 hour and 10 gp for each level of the spell.", "hoursPerLevel": 2, "gpPerLevel": 50, "ownHoursPerLevel": 1, "ownGpPerLevel": 10 } },
       "xp": [0, 350, 850, 1600, 3250, 5950, 9850, 15100, 25080, 39890, 59630, 84400, 106690, 179800, 294080, 454400, 626990, 799580, 972180, 1144770],
       "attackBonus": [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 3, 3, 4],
       "spellAttack": [0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 6],

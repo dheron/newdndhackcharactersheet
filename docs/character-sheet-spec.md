@@ -34,7 +34,7 @@ Top to bottom:
 6. **Bottom (three columns):** "Abilities / Languages" over the first column; "Inventory / Notes" spanning the other two, which are separate columns (inventory, then notes). The inventory starts with the starting equipment and gold. Each weapon gets one row however many the character has.
    - An improved ability replaces its older line (Backstab x2 becomes x3); Extra Attack twice shows "Extra Attack (x2)"; both Aura of Protection lines stay.
    - A multiclass character's XP box shows each class's share: 1500/1500, or 1000/1000/1000.
-   - Abilities lists only abilities. Rules (Expertise, bonus Experiences, ability score picks, cantrip counts, multiclass restrictions and the like) are left off; save bonus traits and the Human XP bonus stay; the list is in `decisions.json` (`notOnAbilityList`). Thieves' Cant is shown under Languages.
+   - Abilities lists only abilities. Rules (Expertise, bonus Experiences, ability score picks, cantrip counts, multiclass restrictions and the like) are left off; save bonus traits and the Human XP bonus stay; the list is in `decisions.json` (`notOnAbilityList`). Thieves' Cant is shown under Languages. An ability written "Name - description", or "Name: description" with a short name (three words at most) before the colon, shows only its name, on screen and in print; resting the pointer on it (or pressing and holding it on a touch screen) shows the full text in the same card as spells (David, 15 December 2026). Lines with the same name (Savage Blows at 9th and 13th; Wild Shape and its larger forms, Swim and Fly lines) show once, with every line in the card. Other texts, such as race traits written as sentences, show whole.
 
 ## Page 2 (spellcasters only)
 
@@ -59,7 +59,7 @@ One page per casting class. Same structure for all:
 - Multiclass characters: one page 1 showing all classes, and a page 2 for each casting class.
 - Multiclass creation (David): combinations by race from Classes v4 (starred classes can be swapped as the table's key says; "Mage" is Wizard). Experiences: every fixed one from each class plus the highest free count. Starting equipment: the player picks one class's options. HP for each class level is what that class would get (hit die plus that class's own CON bonus) divided by the number of classes, rounded down, never below 1; at 1st level every class gains a level at once with the maximum hit die. Hit dice lines show one class each.
 - Cantrips exist for Wizard, Cleric, Druid and Bard only (counts in the Classes doc).
-- Preparing spells works like 5e. Spellbook size is not capped. Wizards and Bards keep a spellbook (Player's Handbook v3): it starts with as many spells as the languages they know, and gains one spell each level; a Bard's Magical Secrets are in it too. "Add to spellbook" offers the class list and, under "From a scroll", spells of other lists, for spell levels the caster has slots for. A screen-only note gives the copying costs.
+- Preparing spells works like 5e. Spellbook size is not capped. Wizards and Bards keep a spellbook (Player's Handbook v3): it starts with as many spells as the languages they know, and gains one spell each level; a Bard's Magical Secrets are in it too. "Copy into the spellbook" (in each level the caster has slots for) offers the class list and, under "From a scroll only", spells of other lists, filed at their Spell Compendium level. Picking one opens a dialog: copy from another spellbook of the class or from a scroll, 2 hours and 50 gp per spell level; a scroll also needs an Intelligence check and is destroyed either way, and the copy is recorded only if the check succeeds. "Copy your spell into another book" records a backup: 1 hour and 10 gp per spell level, nothing added. Recording a copy pays from the coins on hand. A screen-only note gives the copying rules.
 - Wizard spells known: INT Languages at 1st level, +1 spell on each level up (Classes v4).
 - Cleric, Druid, Bard, Ranger and Paladin spell attack uses the class Attack Bonus from the levelling chart. Potency: Wizard and Bard arcane (INT); Cleric, Druid, Paladin and Ranger divine (WIS).
 - Starting gold is 2d6 gp. Armour Strength requirements are enforced during creation.
@@ -101,7 +101,7 @@ From the Expanded Experiences doc (David): one list, with the DnD core skills fi
 - Each level gained is recorded with its roll and picks, so Undo last level takes it back exactly.
 - New Experiences are gained by DM fiat (David): the player writes them on the spare Experience lines.
 - Magical Secrets: any spell from any class's list, any level (David).
-- Thief Expertise: two Experiences picked at creation, and two more at 6th and 16th, marked +4 on the sheet. Magical Secrets spells appear in their own box on the Bard's page 2. Natural Explorer has a box for the terrain, and Favoured Enemy a box for the enemy.
+- Thief Expertise: two Experiences picked at creation, and two more at 6th and 16th, marked +4 on the sheet. Magical Secrets spells appear in their own box on the Bard's page 2. Natural Explorer has a box for the terrain, and Favoured Enemy a box for the enemy. The Favoured Enemy is chosen at creation, on the class step: one of the thirteen non-humanoid monster types, or a humanoid race the player writes in; it fills the Enemy box.
 
 ## Character library (phase 5)
 
@@ -120,7 +120,7 @@ The Print button prints the same pages: page 1, then a page 2 for each casting c
 
 ## On screen (phase 3)
 
-The app shows the same pages as the print layout, with worked-out values filled in and inputs for what changes in play: XP, current and temp HP, hit dice lines 2 and 3, extra Experiences, save notes, armour, shield, AC misc and note, weapons with Mag and Note, languages, inventory and notes. Page 2 shows the slots the character has now (filled), Spent tick boxes for those, and a Prepared tick beside each spell; Wizards and Bards add spells to their spellbook from the list. In the desktop app every change is saved back to the character's file.
+The app shows the same pages as the print layout, with worked-out values filled in and inputs for what changes in play: XP, current and temp HP, hit dice lines 2 and 3, extra Experiences, save notes, armour, shield, AC misc and note, weapons with Mag and Note, languages, inventory and notes. Page 2 shows the slots the character has now (filled), Spent tick boxes for those, and a Prepared tick beside each spell; Wizards and Bards record spells copied into their spellbook, paying the cost from their coins. In the desktop app every change is saved back to the character's file.
 
 ## Open questions
 

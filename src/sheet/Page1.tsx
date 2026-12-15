@@ -1,6 +1,7 @@
 // Page 1 of the sheet (all classes), laid out as the approved print wireframe
 // (design/wireframes/page1-print.dc.html). Worked-out values are plain text; things
 // that change in play are inputs.
+import { useSpellInfo } from "../spells/SpellInfo";
 import type { JSX } from "preact";
 import type { SaveKey } from "../rules";
 import type { Coins } from "../engine/coins";
@@ -311,7 +312,7 @@ export function Page1({ c, view, update }: { c: Character; view: SheetView; upda
           <ul>
             {view.abilities.map((a) => (
               <li key={a.text} class={a.off ? "off" : ""}>
-                {a.text}
+                <AbilityName name={a.name} card={a.card} />
                 {a.off && <span class="why"> ({a.off})</span>}
                 {takesNote(a.raw) !== null && (
                   <>
@@ -520,5 +521,16 @@ function WeaponTable({
         ])}
       </div>
     </div>
+  );
+}
+
+/** An ability's name on the sheet; hovering it (or holding it on a touch screen) shows the full text, like a spell. */
+function AbilityName({ name, card }: { name: string; card: string | null }) {
+  const info = useSpellInfo({ title: name, text: card ?? "" });
+  if (card === null) return <>{name}</>;
+  return (
+    <span class="ability-name" {...info}>
+      {name}
+    </span>
   );
 }

@@ -34,6 +34,8 @@ export interface Draft {
   /** The chosen class, or the classes of the chosen multiclass combination. Empty until chosen. */
   classes: ClassName[];
   specialization: "melee" | "ranged" | null;
+  /** Ranger Favoured Enemy: a monster type from the list, or a humanoid race the player writes. */
+  favouredEnemy: string;
   experiences: string[];
   /** Thief Expertise: Experiences picked to double. */
   expertise: string[];
@@ -59,6 +61,7 @@ export const emptyDraft = (): Draft => ({
   multiclass: false,
   classes: [],
   specialization: null,
+  favouredEnemy: "",
   experiences: [],
   expertise: [],
   equipmentClass: null,
@@ -203,7 +206,7 @@ export function stepComplete(d: Draft, step: StepId): boolean {
     case "stats":
       return d.rolls.length === STATS.length;
     case "class":
-      return d.classes.length > 0 && (!d.classes.includes("Fighter") || d.specialization !== null);
+      return d.classes.length > 0 && (!d.classes.includes("Fighter") || d.specialization !== null) && (!d.classes.includes("Ranger") || d.favouredEnemy.trim() !== "");
     case "experiences":
       return d.classes.length > 0 && d.experiences.length === experienceSlots(d).free && d.expertise.length === expertiseCount(d) && d.expertise.every((e) => expertiseChoices(d).includes(e));
     case "equipment": {
@@ -252,7 +255,7 @@ export function toCharacter(d: Draft): Character {
     levelUps: [],
     expertise: d.expertise,
     magicalSecrets: [],
-    abilityNotes: {},
+    abilityNotes: favouredEnemyNote(d),
     play: initialPlay({ equipment, gold }),
   };
 }
@@ -264,6 +267,7 @@ export function withClasses(d: Draft, classes: ClassName[]): Draft {
     ...d,
     classes,
     specialization: null,
+    favouredEnemy: "",
     experiences: [],
     expertise: [],
     equipmentClass: classes.length === 1 ? classes[0]! : null,
@@ -298,4 +302,14 @@ export function withRace(d: Draft, race: string): Draft {
   let next: Draft = { ...d, race, raceChoices: [] };
   if (next.multiclass && !multiclassOptions(race).some((o) => o.join("/") === next.classes.join("/"))) next = withClasses(next, []);
   return { ...next, experiences: next.experiences.slice(0, experienceSlots(next).free) };
+}
+
+/** The Ranger's Favoured Enemy ability text at 1st level: the sheet keys the choice by it. */
+export function favouredEnemyAbility(): string {
+  return abilitiesUpTo("Ranger", 1).find((a) => a.text.startsWith("Favoured Enemy"))!.text;
+}
+
+/** The Favoured Enemy choice as the sheet stores it (the note beside the ability). */
+function favouredEnemyNote(d: Draft): Record<string, string> {
+  return d.classes.includes("Ranger") && d.favouredEnemy.trim() ? { [favouredEnemyAbility()]: d.favouredEnemy.trim() } : {};
 }

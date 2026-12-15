@@ -139,6 +139,39 @@ export function currentAbilities(list: { cls: ClassName; text: string }[]): { cl
   return out.map((o) => ({ cls: o.cls, text: o.count > 1 ? `${o.text} (x${o.count})` : o.text }));
 }
 
+/**
+ * What the sheet writes for an ability (David: names only on the sheet and in print, the full text
+ * on hover, like spells). "Name - description" shows the name; so does "Name: description" when
+ * the part before the colon is a short name (three words at most, starting with a capital).
+ * Anything else shows whole. `card` is what the hover card shows, or null when the name is the text.
+ */
+export function abilityParts(text: string): { name: string; card: string | null } {
+  const dash = text.indexOf(" - ");
+  if (dash > 0) return { name: text.slice(0, dash), card: text.slice(dash + 3) };
+  const colon = text.indexOf(": ");
+  const head = colon > 0 ? text.slice(0, colon) : "";
+  if (head && /^[A-Z]/.test(head) && head.split(" ").length <= 3) return { name: head, card: text };
+  return { name: text, card: null };
+}
+
+export const abilityName = (text: string) => abilityParts(text).name;
+
+type AbilityLine = { raw: string; text: string; name: string; card: string | null; off: string | null };
+
+/** Lines with the same name (Savage Blows at 9th and 13th, Wild Shape and its Swim line) become one, their cards joined. */
+function mergeByName(lines: AbilityLine[]): AbilityLine[] {
+  const out: AbilityLine[] = [];
+  for (const l of lines) {
+    const same = out.find((o) => o.name === l.name);
+    if (!same) out.push({ ...l });
+    else {
+      same.card = [same.card ?? same.text, l.card ?? l.text].join("\n");
+      same.off = same.off ?? l.off;
+    }
+  }
+  return out;
+}
+
 /** Abilities that ask the player to write a choice next to them, with the box's label (Player's Handbook v3). */
 export function takesNote(abilityText: string): string | null {
   if (abilityText.startsWith("Natural Explorer")) return "Terrain";
@@ -193,10 +226,15 @@ export function sheetFor(c: Character) {
     melee: rows(c.play.melee, true),
     ranged: rows(c.play.ranged, false),
     experiences: [...fixed, ...c.experiences],
-    abilities: [
-      ...currentAbilities(sheet.classAbilities).filter((a) => isAbility(a.text)).map((a) => ({ raw: a.text, text: multi ? `${a.cls}: ${a.text}` : a.text, off: abilityOff(restrictions, a.cls, a.text) })),
-      ...sheet.raceTraits.filter(isAbility).map((text) => ({ raw: text, text, off: null as string | null })),
-    ],
+    abilities: mergeByName([
+      ...currentAbilities(sheet.classAbilities)
+        .filter((a) => isAbility(a.text))
+        .map((a) => {
+          const { name, card } = abilityParts(a.text);
+          return { raw: a.text, text: multi ? `${a.cls}: ${a.text}` : a.text, name: multi ? `${a.cls}: ${name}` : name, card, off: abilityOff(restrictions, a.cls, a.text) };
+        }),
+      ...sheet.raceTraits.filter(isAbility).map((text) => ({ raw: text, text, ...abilityParts(text), off: null as string | null })),
+    ]),
     /** Short warnings for the AC row's Note box: what the worn armour switches off (multiclass restrictions). */
     armourWarnings: [
       ...gear.warnings,

@@ -1551,3 +1551,10 @@
     font-size: 16px;
   }
 }
+
+/* An ability whose full text shows on hover or press and hold (David), like a spell. */
+.pg .ability-name {
+  cursor: help;
+  -webkit-touch-callout: none;
+  user-select: none;
+}

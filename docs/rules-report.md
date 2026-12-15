@@ -132,7 +132,7 @@ Source: Player's Handbook v3 (16bb7HXyDB0qPADyf6QqTxWD9cRlMbLzdnvhb0mJAN_0); num
 | 6 | 4,450 | 3 | 6d12 |   |
 | 7 | 7,300 | 4 | 7d12 |   |
 | 8 | 11,200 | 5 | 8d12 |   |
-| 9 | 16,300 | 5 | 9d12 | Savage Blows: weapon damage dice explode on their maximum roll |
+| 9 | 16,300 | 5 | 9d12 | Savage Blows: weapon damage dice explode on their maximum roll. A die that explodes can explode again. |
 | 10 | 22,750 | 6 | 10d12 |   |
 | 11 | 30,700 | 6 | 10d12+3 |   |
 | 12 | 44,200 | 7 | 10d12+6 | Extra Attack |
@@ -242,7 +242,7 @@ Source: Player's Handbook v3 (16bb7HXyDB0qPADyf6QqTxWD9cRlMbLzdnvhb0mJAN_0); num
 
 | Level | XP | Attack | HP | Slots (1st, 2nd, ...) | Abilities |
 |---|---|---|---|---|---|
-| 1 | 0 | 0 | 1d8 | 2 | Wild Shape - The beast's Danger Level can be no higher than the Druid's level divided by 2, rounded down, with a minimum of DL 1/4.; 2 cantrips |
+| 1 | 0 | 0 | 1d8 | 2 | Wild Shape - As its action, the Druid takes the form of a beast it has seen. It can do this twice, and regains both uses after a short or long rest. The form lasts a number of hours equal to half the Druid's level, rounded down (minimum 1 hour). The beast's Danger Level can be no higher than the Druid's level divided by 2, rounded down, with a minimum of DL 1/4.; 2 cantrips |
 | 2 | 300 | 1 | 2d8 | 3 |   |
 | 3 | 700 | 1 | 3d8 | 3, 1 | Wild Shape: larger forms |
 | 4 | 1,300 | 2 | 4d8 | 3, 2 | Wild Shape: Swim |
@@ -251,7 +251,7 @@ Source: Player's Handbook v3 (16bb7HXyDB0qPADyf6QqTxWD9cRlMbLzdnvhb0mJAN_0); num
 | 7 | 6,720 | 3 | 7d8 | 3, 3, 2, 1 |   |
 | 8 | 10,000 | 3 | 8d8 | 3, 3, 3, 2 | Wild Shape: Fly |
 | 9 | 15,070 | 3 | 9d8 | 4, 4, 3, 2, 1 |   |
-| 10 | 21,950 | 4 | 10d8 | 4, 4, 3, 3, 2 | Elemental Wild Shape |
+| 10 | 21,950 | 4 | 10d8 | 4, 4, 3, 3, 2 | Elemental Wild Shape - The Druid can spend two uses of Wild Shape at once to take the form of an air, earth, fire or water elemental. |
 | 11 | 30,650 | 4 | 10d8+2 | 5, 4, 4, 3, 2, 1 |   |
 | 12 | 41,180 | 5 | 10d8+4 | 6, 5, 5, 3, 2, 2 |   |
 | 13 | 63,090 | 5 | 10d8+6 | 6, 6, 6, 4, 2, 2 | Fourth cantrip |
@@ -269,6 +269,7 @@ Source: Player's Handbook v3 (16bb7HXyDB0qPADyf6QqTxWD9cRlMbLzdnvhb0mJAN_0); num
 - Weapons: All
 - Experiences: Pickpocket, Arcana and 4 others (fixed: Pickpocket, Arcana; total: 6)
 - The Bard's spellbook starts with a number of spells equal to the number of languages the Bard knows. The Bard adds one spell to the spellbook with each level. Spells the Bard gains through Magical Secrets are added to the spellbook.
+- Copying: From another Bard's spellbook or a scroll: 2 hours and 50 gp for each level of the spell. A scroll spell need not be on the Bard spell list; the Bard also makes an Intelligence check, and the scroll is destroyed whether the check succeeds or fails. Copying its own spell into another book: 1 hour and 10 gp for each level of the spell.
 - Cantrips known: 2 from level 1, 3 from level 5, 4 from level 13
 
 | Level | XP | Attack | HP | Slots (1st, 2nd, ...) | Abilities |
@@ -329,6 +330,7 @@ Source: Player's Handbook v3 (16bb7HXyDB0qPADyf6QqTxWD9cRlMbLzdnvhb0mJAN_0); num
 - Weapons: Dagger, Dart, Sling, Quarterstaff, Sickle, Light Crossbow
 - Experiences: Arcana and 3 others (fixed: Arcana; total: 4)
 - The Wizard's spellbook starts with a number of spells equal to the number of languages the Wizard knows. The Wizard adds one spell to the spellbook with each level.
+- Copying: From another Wizard's spellbook or a scroll: 2 hours and 50 gp for each level of the spell. A scroll spell need not be on the Wizard spell list; the Wizard also makes an Intelligence check, and the scroll is destroyed whether the check succeeds or fails. Copying its own spell into another book: 1 hour and 10 gp for each level of the spell.
 - Cantrips known: 3 from level 1, 4 from level 5, 5 from level 13
 
 | Level | XP | Attack | Spell atk | HP | Slots (1st, 2nd, ...) | Abilities |

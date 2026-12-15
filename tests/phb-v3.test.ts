@@ -6,8 +6,9 @@ import type { StatRoll } from "../src/engine/abilities";
 import { fixedRng } from "../src/engine/dice";
 import { choicesFor, hpGain, hpStep, rollHitDie, spellbookOptions } from "../src/engine/levels";
 import { statBonuses } from "../src/engine/derive";
-import { emptyDraft, experienceSlots, knownSpellCount, toCharacter, withClasses, type Draft } from "../src/creation/draft";
-import { choiceHint, currentAbilities, inventoryCount, sheetFor, takesNote } from "../src/sheet/derived";
+import { emptyDraft, experienceSlots, knownSpellCount, stepComplete, toCharacter, withClasses, type Draft } from "../src/creation/draft";
+import { copyCost, recordCopy } from "../src/engine/spellbook";
+import { abilityName, choiceHint, currentAbilities, inventoryCount, sheetFor, takesNote } from "../src/sheet/derived";
 import type { Character } from "../src/model/character";
 
 const rolls = (values: number[]): StatRoll[] => STATS.map((stat, pick) => ({ stat, pick, method: "t", dice: [values[pick]!], kept: [values[pick]!], total: values[pick]! }) as StatRoll);
@@ -34,7 +35,7 @@ describe("Player's Handbook v3", () => {
   it("2. a Barbarian has Savage Blows, not Brutal Critical", () => {
     expect(at("Barbarian", 8).some((t) => t.startsWith("Savage Blows"))).toBe(false);
     expect(at("Barbarian", 20).filter((t) => t.startsWith("Savage Blows"))).toEqual([
-      "Savage Blows: weapon damage dice explode on their maximum roll",
+      "Savage Blows: weapon damage dice explode on their maximum roll. A die that explodes can explode again.",
       "Savage Blows: 3 extra damage dice on a critical hit",
     ]);
     expect(at("Barbarian", 20).some((t) => t.includes("Brutal"))).toBe(false);
@@ -60,9 +61,10 @@ describe("Player's Handbook v3", () => {
 
   it("6. Wild Shape is limited by DL, half the Druid level", () => {
     expect(at("Druid", 1).filter((t) => t.startsWith("Wild Shape"))).toEqual([
-      "Wild Shape - The beast's Danger Level can be no higher than the Druid's level divided by 2, rounded down, with a minimum of DL 1/4.",
+      "Wild Shape - As its action, the Druid takes the form of a beast it has seen. It can do this twice, and regains both uses after a short or long rest. The form lasts a number of hours equal to half the Druid's level, rounded down (minimum 1 hour). The beast's Danger Level can be no higher than the Druid's level divided by 2, rounded down, with a minimum of DL 1/4.",
     ]);
     expect(at("Druid", 20).some((t) => t.includes("CR"))).toBe(false);
+    expect(at("Druid", 10)).toContain("Elemental Wild Shape - The Druid can spend two uses of Wild Shape at once to take the form of an air, earth, fire or water elemental.");
   });
 
   it("7. a 10th level Paladin keeps both Aura of Protection lines", () => {
@@ -80,6 +82,17 @@ describe("Player's Handbook v3", () => {
     expect(takesNote(at("Ranger", 1).find((t) => t.startsWith("Natural Explorer"))!)).toBe("Terrain");
   });
 
+  it("8. the Favoured Enemy is chosen at creation and shows on the sheet", () => {
+    const d = draft(["Ranger"]);
+    expect(stepComplete(d, "class")).toBe(false);
+    expect(stepComplete({ ...d, favouredEnemy: "undead" }, "class")).toBe(true);
+    const fe = at("Ranger", 1).find((t) => t.startsWith("Favoured Enemy"))!;
+    expect(toCharacter({ ...d, favouredEnemy: "orc", choiceOne: null }).abilityNotes).toEqual({ [fe]: "orc" });
+    // A Fighter/Ranger chooses one too; a Fighter does not.
+    expect(stepComplete(draft(["Fighter", "Ranger"]), "class")).toBe(false);
+    expect(make(["Fighter"]).abilityNotes).toEqual({});
+  });
+
   it("9. a Bard has a spellbook: languages known at 1st level, one more spell each level", () => {
     // INT 16: 5 languages.
     expect(knownSpellCount(draft(["Bard"]))).toBe(5);
@@ -94,6 +107,33 @@ describe("Player's Handbook v3", () => {
     // Magical Secrets spells are in the spellbook, so they are not offered again.
     const secret = { ...bard, magicalSecrets: [{ spell: options[0]!, from: "Wizard" as const }] };
     expect(spellbookOptions(secret, "Bard", 2)).not.toContain(options[0]);
+  });
+
+  it("the sheet writes ability names; the full text is on hover (David)", () => {
+    expect(abilityName(at("Druid", 1)[0]!)).toBe("Wild Shape");
+    expect(abilityName("Savage Blows: 2 extra damage dice on a critical hit")).toBe("Savage Blows");
+    expect(abilityName("They gain +2 on saves against fear and +2 on saves vs Magic Items.")).toBe("They gain +2 on saves against fear and +2 on saves vs Magic Items.");
+    expect(abilityName("Their Bonus Experience is Stonecunning: things regarding slopes")).toBe("Their Bonus Experience is Stonecunning: things regarding slopes");
+    const barb = sheetFor({ ...make(["Barbarian"]), levels: [13] }).abilities.filter((a) => a.name === "Savage Blows");
+    expect(barb).toHaveLength(1);
+    expect(barb[0]!.card).toBe("Savage Blows: weapon damage dice explode on their maximum roll. A die that explodes can explode again.\nSavage Blows: 2 extra damage dice on a critical hit");
+    const ranger = sheetFor(make(["Fighter", "Ranger"]));
+    expect(ranger.abilities.find((a) => a.raw.startsWith("Favoured Enemy"))!.name).toBe("Ranger: Favoured Enemy");
+  });
+
+  it("9. copying a spell records it and pays from the coins on hand", () => {
+    expect(copyCost("Wizard", "book", 3)).toEqual({ hours: 6, gp: 150 });
+    expect(copyCost("Bard", "scroll", 2)).toEqual({ hours: 4, gp: 100 });
+    expect(copyCost("Wizard", "own", 3)).toEqual({ hours: 3, gp: 30 });
+    const wiz = { ...make(["Wizard"]), knownSpells: ["Sleep"] };
+    const rich = { ...wiz, play: { ...wiz.play, coins: { pp: 0, gp: 120, sp: 0, cp: 0 } } };
+    const copied = recordCopy(rich, "Wizard", "Shield", 1, "book")!;
+    expect(copied.knownSpells).toEqual(["Sleep", "Shield"]);
+    expect(copied.play.coins.gp).toBe(70);
+    const backup = recordCopy(copied, "Wizard", "Sleep", 1, "own")!;
+    expect(backup.knownSpells).toEqual(["Sleep", "Shield"]);
+    expect(backup.play.coins.gp).toBe(60);
+    expect(recordCopy(backup, "Wizard", "Fireball", 3, "scroll")).toBeNull();
   });
 
   it("11. armour no class allows: disadvantage and no spellcasting", () => {

@@ -1,12 +1,15 @@
 // The spell card: the Spell Compendium text for a spell, shown beside it. On a desktop it opens
 // when the pointer rests on a spell; on a touch screen, when a spell is pressed and held (a tap
-// still ticks or picks it). One card is shared by the whole app.
+// still ticks or picks it). One card is shared by the whole app. The same card shows the full text
+// of a class ability or race trait, whose name alone is written on the sheet (David).
 import { createContext, type ComponentChildren, type JSX } from "preact";
 import { useContext, useEffect, useRef, useState } from "preact/hooks";
 import { spellTexts } from "../rules";
 
-type Shown = { name: string; el: Element } | null;
-const Ctx = createContext<{ show: (name: string, el: Element) => void; hide: () => void }>({ show: () => undefined, hide: () => undefined });
+/** A spell (by name), or a rules text with a title (an ability or trait). */
+export type CardContent = string | { title: string; text: string };
+type Shown = { content: CardContent; el: Element } | null;
+const Ctx = createContext<{ show: (content: CardContent, el: Element) => void; hide: () => void }>({ show: () => undefined, hide: () => undefined });
 
 const HOVER_MS = 250;
 const HOLD_MS = 450;
@@ -52,7 +55,7 @@ export function SpellInfoProvider({ children }: { children: ComponentChildren })
   const [shown, setShown] = useState<Shown>(null);
   const [, setTick] = useState(0);
   const api = useRef({
-    show: (name: string, el: Element) => setShown({ name, el }),
+    show: (content: CardContent, el: Element) => setShown({ content, el }),
     hide: () => setShown(null),
   }).current;
 
@@ -91,7 +94,16 @@ export function SpellInfoProvider({ children }: { children: ComponentChildren })
       {children}
       {shown && (
         <div class="spell-card" role="tooltip" style={style}>
-          <SpellCard name={shown.name} />
+          {typeof shown.content === "string" ? (
+            <SpellCard name={shown.content} />
+          ) : (
+            <div class="spell-card-body">
+              <div class="spell-card-title">{shown.content.title}</div>
+              {shown.content.text.split("\n").map((p, i) => (
+                <p key={i}>{p}</p>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </Ctx.Provider>
@@ -102,7 +114,7 @@ export function SpellInfoProvider({ children }: { children: ComponentChildren })
  * Event handlers that open the spell card for a spell: hover on a desktop, press and hold on a
  * touch screen. After a hold, the tap that would follow is swallowed so it does not tick the spell.
  */
-export function useSpellInfo(name: string) {
+export function useSpellInfo(name: CardContent) {
   const { show, hide } = useContext(Ctx);
   const timer = useRef<number | undefined>(undefined);
   const held = useRef(false);

@@ -126,7 +126,7 @@ function summaryText(d: Draft, step: StepId): string {
       return s ? STATS.map((k) => `${k} ${s[k]}`).join("  ") : "";
     }
     case "class":
-      return `${classesLabel(d.classes)}${d.specialization ? `, Weapon Specialization: ${d.specialization}` : ""}`;
+      return `${classesLabel(d.classes)}${d.specialization ? `, Weapon Specialization: ${d.specialization}` : ""}${d.classes.includes("Ranger") && d.favouredEnemy.trim() ? `, Favoured Enemy: ${d.favouredEnemy.trim()}` : ""}`;
     case "experiences":
       return [...experienceSlots(d).fixed, ...d.experiences].map((e) => (d.expertise.includes(e) ? `${e} (Expertise)` : e)).join(", ");
     case "equipment": {
@@ -394,7 +394,54 @@ function ClassStep({ draft, update }: StepProps) {
           </div>
         </fieldset>
       )}
+      {draft.classes.includes("Ranger") && <FavouredEnemyField draft={draft} update={update} />}
     </>
+  );
+}
+
+/** Ranger Favoured Enemy (Player's Handbook v3): one non-humanoid monster type, or one humanoid race the player names. */
+function FavouredEnemyField({ draft, update }: StepProps) {
+  const types = classes.Ranger.favouredEnemyTypes ?? [];
+  const isType = types.includes(draft.favouredEnemy);
+  const [humanoid, setHumanoid] = useState(draft.favouredEnemy !== "" && !isType);
+  return (
+    <fieldset class="field">
+      <legend>Favoured Enemy: +4 to attack rolls and damage rolls against</legend>
+      <div class="chips">
+        {types.map((t) => (
+          <button
+            key={t}
+            type="button"
+            class={draft.favouredEnemy === t ? "chip on" : "chip"}
+            aria-pressed={draft.favouredEnemy === t}
+            onClick={() => {
+              setHumanoid(false);
+              update({ favouredEnemy: t });
+            }}
+          >
+            {t}
+          </button>
+        ))}
+        <button
+          type="button"
+          class={humanoid ? "chip on" : "chip"}
+          aria-pressed={humanoid}
+          onClick={() => {
+            setHumanoid(true);
+            if (isType) update({ favouredEnemy: "" });
+          }}
+        >
+          A humanoid race
+        </button>
+      </div>
+      {humanoid && (
+        <label class="field">
+          <span>Humanoid race</span>
+          {/* Committed on Enter or leaving the box: the step moves on as soon as it is complete. */}
+          <input type="text" value={isType ? "" : draft.favouredEnemy} placeholder="For example goblin, orc or gnoll" onChange={(e) => update({ favouredEnemy: (e.target as HTMLInputElement).value.trim() })} />
+        </label>
+      )}
+    </fieldset>
   );
 }
 

@@ -2,7 +2,10 @@
 // (design/wireframes/page2-<class>.dc.html) and docs/character-sheet-spec.md.
 // Wizards and Bards list their spellbook; other casters see their whole class list and tick what
 // they prepare, up to the number they can prepare (Player's Handbook v3).
-import { CLASS_NAMES, hasSpellbook, spells, spellsPrepared, spellTexts, turnUndead } from "../rules";
+import { useState } from "preact/hooks";
+import { CLASS_NAMES, hasSpellbook, spells, spellsPrepared, turnUndead, type ClassName } from "../rules";
+import { copyCost, recordCopy, spellLevelOf, type CopySource } from "../engine/spellbook";
+import { costText, gpToCopper, pay } from "../engine/coins";
 import { emptyCasting, type Character } from "../model/character";
 import type { Caster } from "../engine/derive";
 import { slotTable, turnUndeadColumn } from "./derived";
@@ -39,6 +42,12 @@ export function Page2({ c, caster, castingOff, update }: { c: Character; caster:
   const rowStyle = `height:${layout.rowHeight}px`;
   const cantrips = c.cantrips[cls] ?? [];
   const owned = new Set([...c.knownSpells, ...c.magicalSecrets.map((m) => m.spell)]);
+  const [copying, setCopying] = useState<{ spell: string; level: number; onList: boolean; own: boolean } | null>(null);
+  // Every spell in the spellbook with its level, for copying into another book.
+  const ownSpells = [
+    ...c.knownSpells.map((s) => ({ spell: s, level: spellLevelOf(s, cls) })),
+    ...(cls === "Bard" ? c.magicalSecrets.map((m) => ({ spell: m.spell, level: spellLevelOf(m.spell, m.from) })) : []),
+  ].filter((x): x is { spell: string; level: number } => x.level !== null);
 
   const square = (key: number, filled: boolean) => <span key={key} class={filled ? "sq have" : "sq"} />;
   const slotBand = (i: number) => {
@@ -123,8 +132,8 @@ export function Page2({ c, caster, castingOff, update }: { c: Character; caster:
           {!locked && (
             <AddSpell
               classList={all.filter((s) => !owned.has(s))}
-              scroll={scrollSpells(level).filter((s) => !owned.has(s) && !all.includes(s))}
-              onAdd={(s) => update((ch) => ({ ...ch, knownSpells: [...ch.knownSpells, s] }))}
+              scroll={scrollSpells(cls, level).filter((s) => !owned.has(s))}
+              onAdd={(s) => setCopying({ spell: s, level, onList: all.includes(s), own: false })}
             />
           )}
           <div style="height:4px" />
@@ -195,8 +204,38 @@ export function Page2({ c, caster, castingOff, update }: { c: Character; caster:
       {book && (
         <p class="spell-hint no-print">
           Copying a spell from another spellbook or a scroll takes 2 hours and 50 gp per spell level. A scroll spell need not be on the {cls} list; copying it also needs an Intelligence
-          check, and the scroll is destroyed whether it succeeds or fails. Copying your own spell into another book takes 1 hour and 10 gp per level.
+          check, and the scroll is destroyed whether it succeeds or fails. Copying your own spell into another book takes 1 hour and 10 gp per level. To record a copy and pay for it,
+          pick the spell under "Copy into the spellbook" in its level, or here:{" "}
+          <select
+            class="add-own"
+            aria-label="Copy one of your spells into another book"
+            value=""
+            onChange={(e) => {
+              const x = ownSpells.find((o) => o.spell === (e.target as HTMLSelectElement).value);
+              if (x) setCopying({ ...x, onList: true, own: true });
+            }}
+          >
+            <option value="">Copy your spell into another book...</option>
+            {ownSpells.map((o) => (
+              <option key={o.spell} value={o.spell}>
+                {o.spell} ({ordinal(o.level)})
+              </option>
+            ))}
+          </select>
         </p>
+      )}
+      {copying && (
+        <CopyDialog
+          c={c}
+          cls={cls}
+          {...copying}
+          onClose={() => setCopying(null)}
+          onCopy={(source) => {
+            const next = recordCopy(c, cls, copying.spell, copying.level, source);
+            if (next) update(() => next);
+            setCopying(null);
+          }}
+        />
       )}
       {castingOff && (
         <div class="banner" role="status">
@@ -272,32 +311,29 @@ function CantripLine({ name }: { name: string }) {
   );
 }
 
-/** A spell's level: its level on this class's list, else the level in the Spell Compendium. */
-function spellLevelOf(name: string, cls: (typeof CLASS_NAMES)[number]): number | null {
-  for (const [lvl, list] of Object.entries(spells[cls]?.levels ?? {})) if (list.includes(name)) return Number(lvl);
-  const m = /^(\d+)/.exec(spellTexts[name]?.level ?? "");
-  return m ? Number(m[1]) : null;
-}
-
-/** Every spell of a spell level on any class's list: what a scroll can hold (a scroll has no class). */
-function scrollSpells(level: number): string[] {
+/**
+ * Spells a scroll can hold that are not on the class's list (a scroll has no class), at the given
+ * level. A spell from another list is filed at its Spell Compendium level, as the spellbook shows it.
+ */
+function scrollSpells(cls: ClassName, level: number): string[] {
   const out = new Set<string>();
-  for (const from of CLASS_NAMES) for (const s of spells[from]?.levels[String(level)] ?? []) out.add(s);
-  return [...out].sort((a, b) => a.localeCompare(b));
+  for (const from of CLASS_NAMES) for (const list of Object.values(spells[from]?.levels ?? {})) for (const s of list) out.add(s);
+  const own = new Set(Object.values(spells[cls]?.levels ?? {}).flat());
+  return [...out].filter((s) => !own.has(s) && spellLevelOf(s, cls) === level).sort((a, b) => a.localeCompare(b));
 }
 
 function AddSpell({ classList, scroll, onAdd }: { classList: string[]; scroll: string[]; onAdd: (s: string) => void }) {
   if (classList.length === 0 && scroll.length === 0) return null;
   return (
-    <select class="add no-print" aria-label="Add a spell to the spellbook" value="" onChange={(e) => onAdd((e.target as HTMLSelectElement).value)}>
-      <option value="">Add to spellbook...</option>
+    <select class="add no-print" aria-label="Copy a spell into the spellbook" value="" onChange={(e) => onAdd((e.target as HTMLSelectElement).value)}>
+      <option value="">Copy into the spellbook...</option>
       {classList.map((o) => (
         <option key={o} value={o}>
           {o}
         </option>
       ))}
       {scroll.length > 0 && (
-        <optgroup label="From a scroll (other lists)">
+        <optgroup label="From a scroll only (other lists)">
           {scroll.map((o) => (
             <option key={o} value={o}>
               {o}
@@ -306,5 +342,53 @@ function AddSpell({ classList, scroll, onAdd }: { classList: string[]; scroll: s
         </optgroup>
       )}
     </select>
+  );
+}
+
+/** Records copying one spell (Player's Handbook v3): shows the time and cost and pays from the coins on hand. */
+function CopyDialog({ c, cls, spell, level, onList, own, onCopy, onClose }: { c: Character; cls: ClassName; spell: string; level: number; onList: boolean; own: boolean; onCopy: (source: CopySource) => void; onClose: () => void }) {
+  const [source, setSource] = useState<CopySource>(own ? "own" : onList ? "book" : "scroll");
+  const cost = copyCost(cls, source, level);
+  const purse = c.play.coins;
+  const affordable = pay(purse, gpToCopper(cost.gp)) !== null;
+  return (
+    <div class="overlay no-print" role="dialog" aria-modal="true" aria-labelledby="copy-title" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div class="panel">
+        <h2 id="copy-title">{own ? `Copy ${spell} into another book` : `Copy ${spell} into the spellbook`}</h2>
+        {!own && (
+          <div class="chips" role="group" aria-label="Copy from">
+            {onList && (
+              <button type="button" class={source === "book" ? "chip on" : "chip"} aria-pressed={source === "book"} onClick={() => setSource("book")}>
+                Another {cls}'s spellbook
+              </button>
+            )}
+            <button type="button" class={source === "scroll" ? "chip on" : "chip"} aria-pressed={source === "scroll"} onClick={() => setSource("scroll")}>
+              A scroll
+            </button>
+          </div>
+        )}
+        <p>
+          {ordinal(level)} level spell: {cost.hours} hours and {costText(cost.gp)}.
+        </p>
+        {source === "scroll" && (
+          <p>
+            The {cls} also makes an Intelligence check. If the check succeeds, the spell is copied. Whether the check succeeds or fails, the scroll is destroyed. Record the copy only if the
+            check succeeds; remove the scroll from the inventory either way.
+          </p>
+        )}
+        {own && <p>The spell stays in the spellbook; this records the cost of the other book's copy.</p>}
+        <p class="hint">
+          Coins: {purse.pp} pp, {purse.gp} gp, {purse.sp} sp, {purse.cp} cp.{affordable ? "" : " Not enough coins."}
+        </p>
+        <div class="actions">
+          <button type="button" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="button" class="primary" disabled={!affordable} onClick={() => onCopy(source)}>
+            {`Copy and pay ${costText(cost.gp)}`}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }

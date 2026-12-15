@@ -115,15 +115,15 @@ describe("abilities list", () => {
     expect(at("Paladin", 10).filter((t) => t.startsWith("Aura of Protection"))).toHaveLength(2);
     const druid = at("Druid", 8);
     expect(druid.filter((t) => t.startsWith("Wild Shape"))).toEqual([
-      "Wild Shape - The beast's Danger Level can be no higher than the Druid's level divided by 2, rounded down, with a minimum of DL 1/4.",
+      "Wild Shape - As its action, the Druid takes the form of a beast it has seen. It can do this twice, and regains both uses after a short or long rest. The form lasts a number of hours equal to half the Druid's level, rounded down (minimum 1 hour). The beast's Danger Level can be no higher than the Druid's level divided by 2, rounded down, with a minimum of DL 1/4.",
       "Wild Shape: larger forms",
       "Wild Shape: Swim",
       "Wild Shape: Fly",
     ]);
     const savage = (level: number) => at("Barbarian", level).filter((t) => t.startsWith("Savage Blows"));
-    expect(savage(9)).toEqual(["Savage Blows: weapon damage dice explode on their maximum roll"]);
-    expect(savage(13)).toEqual(["Savage Blows: weapon damage dice explode on their maximum roll", "Savage Blows: 2 extra damage dice on a critical hit"]);
-    expect(savage(17)).toEqual(["Savage Blows: weapon damage dice explode on their maximum roll", "Savage Blows: 3 extra damage dice on a critical hit"]);
+    expect(savage(9)).toEqual(["Savage Blows: weapon damage dice explode on their maximum roll. A die that explodes can explode again."]);
+    expect(savage(13)).toEqual(["Savage Blows: weapon damage dice explode on their maximum roll. A die that explodes can explode again.", "Savage Blows: 2 extra damage dice on a critical hit"]);
+    expect(savage(17)).toEqual(["Savage Blows: weapon damage dice explode on their maximum roll. A die that explodes can explode again.", "Savage Blows: 3 extra damage dice on a critical hit"]);
     expect(at("Bard", 12).filter((t) => t.startsWith("Magical Secrets"))).toEqual(["Magical Secrets - Pick a spell from any class's list, of any level."]);
   });
 

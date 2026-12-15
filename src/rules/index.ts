@@ -26,12 +26,21 @@ export type SaveKey = (typeof SAVE_KEYS)[number];
 export const MIN_LEVEL = 1;
 export const MAX_LEVEL = 20;
 
+/** Copying spells into and out of a spellbook (Player's Handbook v3, Wizard and Bard). */
+export interface SpellCopying {
+  docText: string;
+  hoursPerLevel: number;
+  gpPerLevel: number;
+  ownHoursPerLevel: number;
+  ownGpPerLevel: number;
+}
+
 export interface ClassRules {
   armour: string | null;
   weapons: string | null;
   experiences: { docText: string | null; fixed: string[]; total: number | null };
   /** Classes with a spellbook (Wizard, Bard). */
-  knownSpells?: { docText: string };
+  knownSpells?: { docText: string; copying: SpellCopying };
   /** Spells prepared: base plus class level, or plus half class level rounded up (Player's Handbook v3). */
   prepared?: { docText: string; base: number; halfLevel: boolean };
   xp: number[];
@@ -43,6 +52,8 @@ export interface ClassRules {
   abilities: Record<string, string[]>;
   /** What to write beside an ability that asks for a choice, keyed by the ability's name. */
   choiceHints?: Record<string, string>;
+  /** Ranger: the non-humanoid monster types Favoured Enemy can name (Player's Handbook v3). */
+  favouredEnemyTypes?: string[];
 }
 
 export interface RaceRules {

@@ -1,6 +1,6 @@
 [package]
 name = "character-sheet"
-version = "0.3.0"
+version = "0.4.0"
 description = "Character sheet app"
 edition = "2021"
 

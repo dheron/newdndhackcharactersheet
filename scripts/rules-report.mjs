@@ -126,6 +126,7 @@ for (const [name, c] of Object.entries(classData.classes)) {
   out(`- Weapons: ${cell(c.weapons)}`);
   out(`- Experiences: ${cell(c.experiences.docText)} (fixed: ${c.experiences.fixed.join(", ") || "none"}; total: ${cell(c.experiences.total)})`);
   if (c.knownSpells) out(`- ${c.knownSpells.docText}`);
+  if (c.knownSpells?.copying) out(`- Copying: ${c.knownSpells.copying.docText}`);
   if (c.cantrips) out(`- Cantrips known: ${Object.entries(c.cantrips).map(([l, n]) => `${n} from level ${l}`).join(", ")}`);
   out();
   const head = ["Level", "XP", "Attack"];
