@@ -62,7 +62,7 @@ When a rule is moved into its doc, the doc becomes the source and the app follow
 
 ## Text on the sheet
 
-Rules text is taken from the Player's Handbook v3, with the handbook's spelling. The source docs' typos ("Learther Armour", "You are immunity to disease", "Thieves Cant'") no longer appear in the app. The Favoured Enemy line leaves out the list of monster types; the list is in its full text and in the creation selector.
+Rules text is taken from the Player's Handbook v3, with the handbook's spelling. The source docs' typos ("Learther Armour", "You are immunity to disease", "Thieves Cant'") no longer appear in the app. The Favoured Enemy line leaves out the list of monster types; the list shows as the hint on the Enemy box and in the creation selector.
 
 ## Now in the Player's Handbook v3
 
