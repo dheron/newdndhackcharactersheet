@@ -18,7 +18,6 @@ When a rule is moved into its doc, the doc becomes the source and the app follow
 - **Combinations (Interpretation).** A starred class in the race table can be taken as written or as the class the key names (for example Fighter\*/Thief with "\*or Ranger" also allows Ranger/Thief). Repeated combinations are shown once.
 - **Experiences (David).** Every fixed Experience from each class (and the race), plus free picks equal to the highest free count among the classes.
 - **Starting equipment (David).** The player picks one of their classes and uses that class's starting options.
-- **Level 1 HP (David; differs from the handbook).** The app works out each class's share separately: the maximum of its hit die plus that class's own CON bonus, divided by the number of classes, rounded down, never less than 1, then adds the shares. The handbook adds the classes first, then divides and rounds down. A Fighter/Wizard with CON 15 gets 7 in the app and 8 by the handbook.
 - **Sheets (David).** One page 1 showing all classes, and a spell page for each casting class.
 - **XP on the sheet (David).** The XP box shows each class's share, for example 1500/1500.
 
@@ -34,7 +33,8 @@ When a rule is moved into its doc, the doc becomes the source and the app follow
 
 ## Spellcasting
 
-- **Prepared limit for a multiclass character (Interpretation).** Each casting class has its own spell page and its own limit, worked out from that class's level. The handbook does not say how the limit works for multiclass characters.
+- **Prepared limit for a multiclass character (David).** Each casting class has its own limit, worked out from that class's level, on its own spell page.
+- **Thieves' Cant and the spellbook (David).** Thieves' Cant comes on top of the languages the Intelligence table gives, so a Wizard/Thief's spellbook starts with one more spell.
 - **Magical Secrets and the prepared limit (Interpretation).** Magical Secrets spells are in the Bard's spellbook, so preparing one counts toward the Bard's limit.
 - **Prepared limit on paper (David's sheet design).** The limit shows on screen ("Prepared n of N") and stops ticking at N. The printed spell page does not show it.
 - **Level of a scroll spell from another list (Interpretation).** A spell on the class's own list is filed at its level on that list. A spell from another class's list is filed, and its copying cost worked out, at its Spell Compendium level. Some spells have different levels on different lists.
@@ -66,4 +66,4 @@ Rules text is taken from the Player's Handbook v3, with the handbook's spelling.
 
 ## Now in the Player's Handbook v3
 
-These were on the 0.3.0 list and the handbook now states them: rolling ability scores, racial modifiers and the 6 to 18 limit, the alignment list, level 1 HP for one class, starting gold, the armour Strength requirement, Weapon Specialization, Thief Expertise, the starting equipment names and weapon categories, the slash items as separate items, XP split between classes, no-armour and Barbarian AC, the shield, DEX in armour, which stat a weapon uses, the magic weapon bonus (now hit and damage), the Dart's damage type, spell attack and potency, cantrips, preparing and its limits, the Wizard spellbook, Bard Magical Secrets, coin exchange rates, HP when levelling (with the reroll of a first 1 and the flat number from 11th), multiclass HP per level, new Experiences by the DM, picks when levelling, Thieves' Cant as a language, Mage as Wizard, and using armour and weapons the class does not allow.
+These were on the 0.3.0 list and the handbook now states them: rolling ability scores, racial modifiers and the 6 to 18 limit, the alignment list, level 1 HP (one class and multiclass), starting gold, the armour Strength requirement, Weapon Specialization, Thief Expertise, the starting equipment names and weapon categories, the slash items as separate items, XP split between classes, no-armour and Barbarian AC, the shield, DEX in armour, which stat a weapon uses, the magic weapon bonus (now hit and damage), the Dart's damage type, spell attack and potency, cantrips, preparing and its limits, the Wizard spellbook, Bard Magical Secrets, coin exchange rates, HP when levelling (with the reroll of a first 1 and the flat number from 11th), multiclass HP per level, new Experiences by the DM, picks when levelling, Thieves' Cant as a language, Mage as Wizard, and using armour and weapons the class does not allow.

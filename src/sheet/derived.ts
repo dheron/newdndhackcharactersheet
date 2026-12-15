@@ -214,7 +214,12 @@ export function sheetFor(c: Character) {
   const multi = c.classes.length > 1;
   const restrictions = restrictionsFor(c.classes, c.play.armour);
   const gear = gearRules(c, sheet.casters.map((x) => x.cls), restrictions);
-  const saves = gear.disadvantage ? { ...sheet.saves, blastBarrage: { ...sheet.saves.blastBarrage, notes: ["Disadvantage (armour)", ...sheet.saves.blastBarrage.notes] } } : sheet.saves;
+  // Barbarian Danger Sense from 3rd level (Player's Handbook v3): double DEX bonus on Blast/Barrage
+  // saves, so the DEX bonus is added a second time; switched off with the Barbarian's other abilities by armour.
+  const barbarian = classLevels(c).find((x) => x.cls === "Barbarian");
+  const dangerSense = barbarian && barbarian.level >= 3 && !abilityOff(restrictions, "Barbarian", "Danger Sense") ? sheet.bonuses.blastSave : 0;
+  const blast = { ...sheet.saves.blastBarrage, bonus: sheet.saves.blastBarrage.bonus + dangerSense };
+  const saves = { ...sheet.saves, blastBarrage: gear.disadvantage ? { ...blast, notes: ["Disadvantage (armour)", ...blast.notes] } : blast };
   return {
     scores,
     ...sheet,

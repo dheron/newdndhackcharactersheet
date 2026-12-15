@@ -84,3 +84,11 @@ David listed ten changes. Items 1, 2, 4, 6, 8, 9 and 10 were already in the app 
 - **Copying spells (item 3):** "Copy into the spellbook" opens a dialog: another spellbook of the class or a scroll, 2 hours and 50 gp per spell level, paid from the coins on hand. "Copy your spell into another book" pays 1 hour and 10 gp per level and adds nothing. A spell from another class's list is filed at its Spell Compendium level. The old free "Add to spellbook" is gone. `classes.json` (`knownSpells.copying`), `src/engine/spellbook.ts`, `src/sheet/Page2.tsx`.
 - **Ability names (David, 15 December 2026):** the handbook wording made page 1's Abilities box overflow in print for 286 of 771 test characters (race, class and level combinations). An ability written "Name - description", or "Name: description" with a short name before the colon, now shows only its name, on screen and in print, with the full text in the spell card on hover or press and hold; lines with the same name show once. Clipped characters went from 286 to 40. The 40 left are multiclass Elves, Gnomes and Duergar (mostly with Thief) whose race traits are full sentences with no name; they still lose the Languages lines in print. `src/sheet/derived.ts` (`abilityName`), `src/sheet/Page1.tsx`, `src/spells/SpellInfo.tsx`, `src/sheet/sheet.css`.
 - Version 0.4.0 in `package.json`, `src-tauri/tauri.conf.json` and `src-tauri/Cargo.toml`.
+
+### Follow-up (David, 15 December 2026)
+
+- **Multiclass level 1 HP** now follows the handbook: add each class's die maximum and CON bonus, divide by the number of classes, round down, at least 1 per class. Fighter/Wizard with CON 15: 8 (was 7). `src/engine/derive.ts` (`level1Hp`), `decisions.json`.
+- **Barbarian Danger Sense** (3rd level) adds the DEX Blast/Barrage bonus a second time, so it is doubled; a multiclass Barbarian in armour loses it. `src/sheet/derived.ts`.
+- **Ability choices in print** read "Favoured Enemy: orc" and "Natural Explorer: forest" (the label is no longer repeated). `src/sheet/Page1.tsx`.
+- **Thieves' Cant** comes on top of the INT language count (David), so a Wizard/Thief's spellbook starts with one more spell. `src/rules/index.ts` (`classLanguages`, `spellbookSize`), `src/engine/derive.ts`, `src/creation/draft.ts`.
+- **Spells prepared:** each class has its own limit (David).

@@ -32,8 +32,8 @@ Source: David, in chat (not yet in the Drive docs). Kept in `src/rules/data/deci
 - Multiclass: Each casting class of a multiclass character has its own page 2. Page 1 shows all classes (Class and level, best Atk Bns, best saves).
 - Multiclass Experiences: Every fixed Experience from each class (and the race), plus free picks equal to the highest free count among the classes.
 - Multiclass starting equipment: The player picks one of their classes and uses that class's starting equipment options.
-- Multiclass level 1 HP: The maximum of each class's hit die, averaged (rounded down), plus the CON bonus.
-- Multiclass HP per class level: HP for a class level is what that class would get (hit die plus that class's own CON bonus: warrior column for warriors, doubled for Barbarian), divided by the number of classes, rounded down, never less than 1. At 1st level every class gains a level at once, using the maximum of each hit die.
+- Multiclass level 1 HP: Player's Handbook v3: each class contributes the maximum of its hit die plus that class's own CON bonus; add the results, divide by the number of classes, round down, and take at least 1 per class.
+- Multiclass HP per class level: HP for a class level is what that class would get (hit die plus that class's own CON bonus: warrior column for warriors, doubled for Barbarian), divided by the number of classes, rounded down, never less than 1.
 - Levelling, XP: XP earned is added with an Add XP box; the race's XP bonus (Human +20%) is added to it. A multiclass character's XP is divided equally between the classes (Classes v4).
 - Levelling, HP to 10th: Levels 2 to 10: roll the class hit die (in the app or with real dice; a first roll of 1 is rerolled once and the second roll stands) and add that class's CON bonus; multiclass divides by the number of classes, never less than 1.
 - Levelling, HP from 11th: From 11th level the HP column adds a flat amount (e.g. +3 Fighter): only that amount, no CON; multiclass divides it by the number of classes, never less than 1.

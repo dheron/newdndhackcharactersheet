@@ -208,12 +208,21 @@ export const hasSpellbook = (cls: ClassName) => Boolean(classes[cls].knownSpells
 /**
  * Spells in a Wizard's or Bard's spellbook from levelling: the languages known at 1st level, plus
  * one spell with each level (Player's Handbook v3; Classes v4 for the Wizard). Known languages is
- * the INT Languages column of Ability Score Tables v4. Spells copied later, and a Bard's Magical
+ * the INT Languages column of Ability Score Tables v4, plus any class language (Thieves' Cant). Spells copied later, and a Bard's Magical
  * Secrets, come on top.
  */
-export function spellbookSize(level: number, intScore: number): number {
+export function spellbookSize(level: number, intScore: number, classLanguageCount = 0): number {
   checkLevel(level);
-  return abilityValue("INT", "languages", intScore) + (level - 1);
+  return abilityValue("INT", "languages", intScore) + classLanguageCount + (level - 1);
+}
+
+/**
+ * Languages a class gives on top of the INT count (David: Thieves' Cant comes on top). A Wizard/Thief
+ * knows one more language, so starts with one more spell in the spellbook.
+ */
+export function classLanguages(classNames: ClassName[]): string[] {
+  const languages = new Set<string>(decisions.notOnAbilityList.languages);
+  return classNames.flatMap((cls) => abilitiesUpTo(cls, 1).map((a) => a.text)).filter((t) => languages.has(t));
 }
 
 /** How many spells a caster can prepare at a class level, or null for a class that casts no spells. */

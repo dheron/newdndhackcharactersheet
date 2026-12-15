@@ -316,7 +316,8 @@ export function Page1({ c, view, update }: { c: Character; view: SheetView; upda
                 {a.off && <span class="why"> ({a.off})</span>}
                 {takesNote(a.raw) !== null && (
                   <>
-                    {" "}
+                    {/* On paper the choice follows the name: "Favoured Enemy: orc", "Natural Explorer: forest". */}
+                    <span class="print-only-inline">{c.abilityNotes[a.raw] ? `: ${c.abilityNotes[a.raw]}` : ""}</span>{" "}
                     <input
                       class="in ability-note no-print"
                       type="text"
@@ -326,7 +327,6 @@ export function Page1({ c, view, update }: { c: Character; view: SheetView; upda
                       value={c.abilityNotes[a.raw] ?? ""}
                       onInput={(e) => update((ch) => ({ ...ch, abilityNotes: { ...ch.abilityNotes, [a.raw]: (e.target as HTMLInputElement).value } }))}
                     />
-                    <span class="print-only-inline">{c.abilityNotes[a.raw] ? `${takesNote(a.raw)}: ${c.abilityNotes[a.raw]}` : ""}</span>
                   </>
                 )}
               </li>

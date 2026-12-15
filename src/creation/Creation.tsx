@@ -741,7 +741,7 @@ function SpellsStep({ draft, update }: StepProps) {
                 <h3>
                   Spellbook: choose {nKnown} ({nKnown - draft.knownSpells.length} left)
                 </h3>
-                <p class="hint">A {cls}'s spellbook starts with as many spells as the languages they know (INT Languages), of any level they can cast.</p>
+                <p class="hint">A {cls}'s spellbook starts with as many spells as the languages they know (INT Languages, plus Thieves' Cant for a Thief), of any level they can cast.</p>
                 {knowableSpellLevels(cls, 1).map((lvl) => (
                   <div key={lvl}>
                     <h4>Level {lvl}</h4>

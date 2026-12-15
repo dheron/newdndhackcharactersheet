@@ -119,14 +119,15 @@ describe("derived sheet values", () => {
     expect(level1Hp(["Barbarian"], statBonuses(scores([10, 10, 16, 10, 10, 10])))).toBe(16);
   });
 
-  it("gives a multiclass character each class's HP, with that class's own CON bonus, divided by the number of classes", () => {
+  it("gives a multiclass character the handbook's level 1 HP: add each class's share, then divide", () => {
     const b = statBonuses(scores([10, 10, 18, 10, 10, 10]));
-    const share = (die: number, con: number, n: number) => Math.max(1, Math.floor((die + con) / n));
-    // Fighter uses the warrior CON column only for its own share.
-    expect(level1Hp(["Fighter", "Thief"], b)).toBe(share(10, b.hpPerHitDieWarrior, 2) + share(6, b.hpPerHitDie, 2));
-    // Barbarian doubles only its own share.
-    expect(level1Hp(["Barbarian", "Cleric"], b)).toBe(share(12, b.hpPerHitDieWarrior * 2, 2) + share(8, b.hpPerHitDie, 2));
-    expect(level1Hp(["Fighter", "Wizard", "Thief"], b)).toBe(share(10, b.hpPerHitDieWarrior, 3) + share(4, b.hpPerHitDie, 3) + share(6, b.hpPerHitDie, 3));
+    // Each class adds its die maximum and its own CON bonus (warrior column, doubled for Barbarian).
+    expect(level1Hp(["Fighter", "Thief"], b)).toBe(Math.floor((10 + b.hpPerHitDieWarrior + 6 + b.hpPerHitDie) / 2));
+    expect(level1Hp(["Barbarian", "Cleric"], b)).toBe(Math.floor((12 + b.hpPerHitDieWarrior * 2 + 8 + b.hpPerHitDie) / 2));
+    expect(level1Hp(["Fighter", "Wizard", "Thief"], b)).toBe(Math.floor((10 + b.hpPerHitDieWarrior + 4 + b.hpPerHitDie + 6 + b.hpPerHitDie) / 3));
+    // Fighter/Wizard with CON 15: (10 + 1 + 4 + 1) / 2 = 8 (the old app gave 7).
+    const con15 = statBonuses(scores([10, 10, 15, 10, 10, 10]));
+    expect(level1Hp(["Fighter", "Wizard"], con15)).toBe(8);
   });
 
   it("never gives less than 1 HP for a class level", () => {

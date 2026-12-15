@@ -10,6 +10,7 @@ import {
   spells,
   spellSlots,
   spellbookSize,
+  classLanguages,
   hasSpellbook,
   type ClassName,
   type Stat,
@@ -144,7 +145,7 @@ export function cantripCount(cls: ClassName): number {
 export function knownSpellCount(d: Draft): number {
   const s = scores(d);
   // Only one class with a spellbook (Wizard or Bard) is in any allowed combination.
-  return d.classes.some(hasSpellbook) && s ? spellbookSize(1, s.INT) : 0;
+  return d.classes.some(hasSpellbook) && s ? spellbookSize(1, s.INT, classLanguages(d.classes).length) : 0;
 }
 
 /** Spell levels a Wizard or Bard can have in the spellbook: any level they have slots for (David; Player's Handbook v3). */

@@ -14,6 +14,7 @@ import {
   saveTargets,
   spellSlots,
   spellbookSize,
+  classLanguages,
   hasSpellbook,
   type ClassName,
   type SaveKey,
@@ -107,15 +108,20 @@ export function hpForClassLevel(cls: ClassName, dieResult: number, classCount: n
   return Math.max(1, Math.floor((dieResult + conHp(cls, bonuses)) / classCount));
 }
 
-/** Level 1 HP: every class gains its first level at once, with the maximum of each hit die. */
+/**
+ * Level 1 HP (Player's Handbook v3): each class contributes the maximum of its hit die plus that
+ * class's own CON bonus. Add the results, divide by the number of classes, round down, and take at
+ * least 1 per class.
+ */
 export function level1Hp(classes: ClassName[], bonuses: StatBonuses): number {
-  return classes.reduce((total, cls) => total + hpForClassLevel(cls, hitDie(cls), classes.length, bonuses), 0);
+  const sum = classes.reduce((total, cls) => total + hitDie(cls) + conHp(cls, bonuses), 0);
+  return Math.max(classes.length, Math.floor(sum / classes.length));
 }
 
 /**
  * AC: armour base + DEX AC bonus (up to the armour's cap; none for Heavy) + shield.
  * Barbarian with no armour: 10 + double DEX AC bonus.
- * No armour for other classes: 10 + DEX AC bonus. (Not in the docs; the original app used 10.)
+ * No armour for other classes: 10 + DEX AC bonus (Player's Handbook v3, Finish the sheet).
  */
 export function armourClass(classes: ClassName[], armourName: string | null, shield: boolean, dexAc: number): { total: number; base: number; dex: number; shield: number } {
   const shieldBonus = shield ? (armourByName("Shield").acBonus ?? 0) : 0;
@@ -178,7 +184,7 @@ export interface Caster {
   spellbookSize: number | null;
 }
 
-export function casterFor(c: ClassLevel, scores: Record<Stat, number>, bonuses: StatBonuses): Caster | null {
+export function casterFor(c: ClassLevel, scores: Record<Stat, number>, bonuses: StatBonuses, classLanguageCount = 0): Caster | null {
   const casting = decisions.spellcasting[c.cls as keyof typeof decisions.spellcasting];
   if (!casting) return null;
   const stat = casting.spellAttackStat === "INT" ? bonuses.spellAttack : 0;
@@ -192,7 +198,7 @@ export function casterFor(c: ClassLevel, scores: Record<Stat, number>, bonuses: 
     potencyKind: casting.potency as "arcane" | "divine",
     slots: spellSlots(c.cls, c.level),
     cantrips: cantripsKnown(c.cls, c.level),
-    spellbookSize: hasSpellbook(c.cls) ? spellbookSize(c.level, scores.INT) : null,
+    spellbookSize: hasSpellbook(c.cls) ? spellbookSize(c.level, scores.INT, classLanguageCount) : null,
   };
 }
 
@@ -216,6 +222,6 @@ export function deriveSheet(input: DeriveInput) {
     generalSaveNotes: race.situational.filter((s) => s.save === null).map((s) => s.text),
     classAbilities: input.classes.flatMap((c) => abilitiesUpTo(c.cls, c.level).map((a) => ({ cls: c.cls, text: a.text }))),
     raceTraits: race.traits,
-    casters: input.classes.map((c) => casterFor(c, input.scores, bonuses)).filter((c): c is Caster => c !== null),
+    casters: input.classes.map((c) => casterFor(c, input.scores, bonuses, classLanguages(names).length)).filter((c): c is Caster => c !== null),
   };
 }

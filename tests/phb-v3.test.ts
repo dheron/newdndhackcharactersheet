@@ -47,6 +47,17 @@ describe("Player's Handbook v3", () => {
     expect(spellsPrepared("Fighter", 5)).toBeNull();
   });
 
+  it("Barbarian Danger Sense doubles the DEX bonus on Blast/Barrage saves from 3rd level", () => {
+    // DEX 14 after the Mountain Dwarf: Blast/Barrage save bonus +1.
+    const barb = make(["Barbarian"]);
+    expect(sheetFor(barb).saves.blastBarrage.bonus).toBe(1);
+    expect(sheetFor({ ...barb, levels: [3] }).saves.blastBarrage.bonus).toBe(2);
+    // A multiclass Barbarian loses it in armour.
+    const fb = { ...make(["Fighter", "Barbarian"].slice(0, 1) as Draft["classes"]), classes: ["Fighter", "Barbarian"] as Draft["classes"], levels: [3, 3] };
+    expect(sheetFor(fb).saves.blastBarrage.bonus).toBe(2);
+    expect(sheetFor(wearing(fb, "Chain Mail")).saves.blastBarrage.bonus).toBe(1);
+  });
+
   it("4. an Elf notices a secret door within 10 feet on a 1 in 6", () => {
     for (const elf of ["Elf (High)", "Elf (Wood)", "Elf (Drow)"]) expect(raceByName(elf).traits).toContain("An Elf within 10 feet of a secret door has a 1 in 6 chance of noticing it. Roll a d6.");
   });
@@ -98,6 +109,9 @@ describe("Player's Handbook v3", () => {
     expect(knownSpellCount(draft(["Bard"]))).toBe(5);
     expect(knownSpellCount(draft(["Wizard"]))).toBe(5);
     expect(knownSpellCount(draft(["Cleric"]))).toBe(0);
+    // Thieves' Cant comes on top of the INT count (David): a Rock Gnome Wizard/Thief, INT 17
+    // (6 languages), starts with 7.
+    expect(knownSpellCount(draft(["Wizard", "Thief"], "Gnome (Rock)"))).toBe(7);
     const bard = { ...make(["Bard"]), knownSpells: ["Charm Person"] };
     expect(choicesFor(bard, 0).knownSpells).toBe(1);
     const options = spellbookOptions(bard, "Bard", 2);
