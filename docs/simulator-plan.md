@@ -98,7 +98,7 @@ None of these are in the docs. The proposal is used unless David says otherwise,
 
 ## Gaps in the docs that affect results
 
-- DL 21 and up has no XP or gp on the reward chart. They can appear from dungeon level 18.
+- DL 21 and up has no XP or gp on the reward chart. They can appear at dungeon level 19.
 - High DLs have few monsters: 26 in total at DL 13 and up. High level results will rest on a handful of stat blocks.
 - Several magic items have no price or description. They cannot drop until they do.
 - Loot and Magic Item Economy has different item tables from Loot Tables v10. The plan uses v10, the newer one.
