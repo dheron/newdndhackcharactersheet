@@ -17,13 +17,16 @@ The simulator plays the rules as written. It is not tuned to make Danger Levels 
 
 ## One campaign
 
-1. Build four 1st level characters with the handbook's creation rules.
+1. Build four random 1st level characters from the base characters below.
 2. Enter the dungeon level that matches the party's level.
 3. For each room, roll its type, its monsters and its treasure on the worksheet's tables.
 4. Fight, using up hit points, spell slots, Hit Dice and items.
-5. Rest, go on, or return to town. XP for treasure counts only once it is back in town (handbook).
-6. Level up, share out items, replace the dead.
-7. Stop when the party reaches level 20, or when a limit is hit.
+5. Rest or go on, and check for wandering monsters.
+6. Between fights, share out items and buy better armour.
+7. After a long rest, count treasure as XP, level up and replace the dead.
+8. Stop when the party reaches level 20, or when everyone is dead.
+
+There is no town. Its jobs (buying, turning treasure into XP, finding new characters) happen inside the steps above.
 
 ## Where the numbers come from
 
@@ -74,7 +77,7 @@ How it stays fast:
 
 | # | Deliverable | David reviews |
 |---|---|---|
-| 1 | Whole campaign loop, level 1 to 20, weapon attacks only: characters, rooms, deaths, replacements, loot value, levelling, report | The report, and one campaign's log |
+| 1 | Whole campaign loop, level 1 to 20, weapon attacks only: characters, rooms, rests, wandering monsters, deaths, replacements, loot value, levelling, report | The report, and one campaign's log |
 | 2 | Magic weapons and armour, healing, and the most used spells of each casting class | The changes in the report |
 | 3 | Monster abilities, most common first: breath weapons, regeneration, paralysis, legendary actions | Coverage list |
 | 4 | Remaining spells and magic items, in batches | Coverage list |
@@ -82,19 +85,65 @@ How it stays fast:
 
 The full loop comes first so that speed and the 1 to 20 run are proven early. Results from milestone 1 are not balance findings, because casters have no spells yet.
 
-## Decisions for David
+## David's decisions
 
-None of these are in the docs. The proposal is used unless David says otherwise, and each is a setting that can be changed.
+- **Replacement characters:** start with about 0.8 times the XP of the living party member with the least XP. That usually puts them one level behind.
+- **The whole party dies:** the campaign has failed. Failures are kept and studied for patterns (see Failed campaigns).
+- **The town is abstracted.** Armour upgrades can be bought at any time.
+- **Parties are random,** built from a set of base characters.
+- **Resting and wandering monsters** need rules. A proposal follows.
 
-| Question | Proposal |
+## Resting and wandering monsters (proposal)
+
+What a rest restores comes from the handbook: short rest 1 hour, long rest 8 hours, one long rest in 24 hours. No doc says how often to check for wandering monsters, so the numbers here are Claude's proposal and each is a setting.
+
+**The check.** Roll a d6. On a 1, wandering monsters arrive.
+
+| When | Checks |
 |---|---|
-| Replacement character's level | One level below the lowest living party member, minimum 1 |
-| Replacement character's gear | Starting equipment only. The party keeps the dead character's items |
-| When replacements join | On the next return to town |
-| The whole party dies | The campaign ends, and the level is recorded |
-| When to rest | Short rest when anyone is below half hit points. Return to town when the healers are out of spells and anyone is still below half |
-| Party make-up | Random classes, with a second mode for a fixed party |
-| Raise Dead and similar | Used when the party can cast it and pay for it |
+| Exploring | 1 after every 3 rooms |
+| Short rest | 1 |
+| Long rest | 2 |
+| Waiting until another long rest is allowed | 1 for every 4 hours |
+
+- **Who arrives:** rolled on the same worksheet tables as a monster room. They give XP but carry no treasure.
+- **During a rest:** the party fights with what it has left, because a rest only helps when it ends. The rest then continues. The handbook says it takes an hour of fighting to break one.
+- **What it costs:** a long rest has about a 31% chance of at least one visit. Exploring adds about 15 fights over a full campaign, on top of the 90 in rooms.
+
+**When the party rests.**
+
+| | Cautious | Reckless |
+|---|---|---|
+| Short rest, if Hit Dice are left | Anyone below half hit points | Anyone below a quarter |
+| Long rest | Hit Dice are gone and anyone is below half, or the casters have used half their slots | Hit Dice are gone and anyone is below a quarter |
+
+## Base characters (proposal)
+
+- Two builds for each of the nine classes, 18 in all. A build sets the order the ability scores are picked in, the starting equipment, the spells to take first and how the character fights.
+- Two builds of a class differ in how they fight, for example a Fighter in melee and a Fighter with a bow.
+- Race is random, and ability scores are rolled fresh each time with the handbook's dice. The same build therefore turns up strong, weak and in between.
+- Any mix of classes can come up, including a party with no healer. That is worth measuring.
+- Multiclass characters come later.
+- David reviews the 18 builds before they are used.
+
+## Failed campaigns
+
+For every failure the simulator keeps:
+
+- The party: classes, races, levels, armour and magic items.
+- Its state when the last fight began: hit points, spell slots, Hit Dice and rooms since the last rest.
+- The fight: dungeon level, monsters, who was surprised, and whether it was a room or wandering monsters.
+- The seed, to replay it.
+
+The report looks for what failures share: monsters, group sizes, party make-up, missing items and level. It compares them with parties that met the same thing and lived, because a monster that is merely common would otherwise look deadly.
+
+If most parties die early, few will reach the high levels. The report always shows how many parties reached each level, and a second mode starts parties at a chosen level so that high levels can still be tested.
+
+## Smaller defaults
+
+- Buying covers the handbook's armour table only. Magic armour has to be found.
+- The party keeps a dead character's items. Replacements arrive with starting equipment, after the next long rest.
+- Raise Dead and similar spells are used when the party can cast them and pay for them.
 
 ## Gaps in the docs that affect results
 
@@ -102,4 +151,4 @@ None of these are in the docs. The proposal is used unless David says otherwise,
 - High DLs have few monsters: 26 in total at DL 13 and up. High level results will rest on a handful of stat blocks.
 - Several magic items have no price or description. They cannot drop until they do.
 - Loot and Magic Item Economy has different item tables from Loot Tables v10. The plan uses v10, the newer one.
-- There are no rules for traps or wandering monsters, so empty rooms are safe.
+- There are no rules for traps, so empty rooms are safe apart from wandering monsters.
