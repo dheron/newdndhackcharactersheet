@@ -248,3 +248,17 @@ test("every ability that is modelled comes up, and long campaigns leave nobody i
   expect(quiet.filter((x) => !rare.includes(x))).toEqual(["Barbed Devil: Hurl Flame"]);
   expect(SPELLS.length).toBeGreaterThan(0);
 });
+
+test("curses are lifted by any class that has Remove Curse", () => {
+  const stats = new Stats();
+  for (const [id, lifts] of [["wizard-blaster", true], ["bard-caster", true], ["cleric-war", true], ["druid-caster", false], ["fighter-great", false]] as const) {
+    const run = new Campaign(stats, { startLevel: 5, party: [id, id, id, id].map((x) => BUILDS.findIndex((b) => b.id === x)) });
+    run.run(1, cautious);
+    const dice = new Dice();
+    dice.seed(13);
+    const c = hero(dice, id, { hp: 1000, maxHp: 1000, cursed: true, slots: [0, 0, 1] });
+    run.party = [c];
+    (run as unknown as { sicken(): void }).sicken();
+    expect([id, c.cursed, c.maxHp === 1000]).toEqual([id, !lifts, lifts]);
+  }
+});

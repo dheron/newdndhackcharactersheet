@@ -1,4 +1,5 @@
 // One campaign: a random party from level 1 until everyone reaches level 20 or everyone is dead.
+import { spells } from "../../src/rules";
 import { CLASS_TABLES, bestArmour, drainStrength, levelUp, newCharacter, refresh, wear, type Character } from "./character";
 import { COIN_SETS, MAX_DUNGEON_LEVEL, emptyRoomDl, rollCoins, rollEncounter, rollItems, rollRoom, rollWandering, type Encounter, type FightKind, type Item } from "./dungeon";
 import { mends, save } from "./conditions";
@@ -34,6 +35,9 @@ export interface Options {
 }
 
 const KIND_NAMES = ["single monster", "group", "boss and minions"];
+
+/** Classes with Remove Curse, a 3rd level spell, on their list. */
+const REMOVES_CURSES = new Set(Object.entries(spells).filter(([, c]) => c?.levels[3]?.includes("Remove Curse")).map(([name]) => name));
 
 export class Campaign {
   readonly dice = new Dice();
@@ -316,11 +320,11 @@ export class Campaign {
       c.maxLost = 0;
     }
   }
-  /** Curses and diseases, once a day at the long rest. A Cleric or Paladin with a 3rd level slot casts Remove Curse. */
+  /** Curses and diseases, once a day at the long rest. Anyone with Remove Curse on their class list and a slot for it casts it. */
   private sicken(): void {
     for (const c of this.party) {
       if (c.cursed) {
-        const h = this.party.find((x) => (x.build.cls === "Cleric" || x.build.cls === "Paladin") && x.slots.some((n, i) => i >= 2 && n > 0));
+        const h = this.party.find((x) => REMOVES_CURSES.has(x.build.cls) && x.slots.some((n, i) => i >= 2 && n > 0));
         if (h) {
           h.slots[h.slots.findIndex((n, i) => i >= 2 && n > 0)]!--;
           c.cursed = false;

@@ -220,7 +220,7 @@ ${MONSTERS.filter((m) => m.note).map((m) => `<li>${esc(m.name)}: ${esc(m.note)}.
 <li>An ally uses its action to shake someone awake.</li>
 <li>The party does not run while someone alive is held, swallowed, restrained, banished or dominated. A paralyzed or sleeping ally is carried.</li>
 <li>Someone turned to stone is not dead, but too heavy to carry when the party runs. After a win, Greater Restoration (100 gp) brings them back at once or at the next long rest. Otherwise they are replaced.</li>
-<li>Hit point maximum and Strength lost come back with any rest, unless a mummy's curse or an otyugh's disease keeps them down. A Cleric or Paladin with a 3rd level slot lifts a curse at a long rest.</li>
+<li>Hit point maximum and Strength lost come back with any rest, unless a mummy's curse or an otyugh's disease keeps them down. A character with Remove Curse on their class list and a slot for it lifts a curse at a long rest.</li>
 <li>Strength tables start at 3, so a drained score of 1 or 2 counts as 3.</li>
 <li>A corroded weapon is replaced after the fight for free. Destroyed armour is bought again at the normal price.</li>
 <li>Monsters that are called up, or split off from an ooze, give no XP.</li>
