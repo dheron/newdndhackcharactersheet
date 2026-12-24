@@ -3,6 +3,7 @@ import { CLASS_TABLES, bestArmour, levelUp, newCharacter, refresh, type Characte
 import { COIN_SETS, MAX_DUNGEON_LEVEL, emptyRoomDl, rollCoins, rollEncounter, rollItems, rollRoom, rollWandering, type Encounter, type FightKind, type Item } from "./dungeon";
 import { Fight, type Log } from "./fight";
 import { Dice } from "./rng";
+import { combatSpellId } from "./spellbook";
 import { SETTINGS, STYLES, type Style } from "./settings";
 import { MONSTERS } from "./monsters";
 import { CELLS, Stats, cellOf } from "./stats";
@@ -170,6 +171,10 @@ export class Campaign {
       hp += c.hp;
       max += c.maxHp;
       if (c.front) front++;
+      for (const s of c.prepared) {
+        const id = combatSpellId(s);
+        if (id >= 0) stats.spellReady[id]!++;
+      }
     }
     const full = party.length === SETTINGS.partySize;
     const tenth = Math.floor((10 * hp) / max);
@@ -209,6 +214,7 @@ export class Campaign {
       if (full && tenth === 10) stats.freshWipes[level * 3 + e.kind]!++;
       if (full) stats.frontWipes[front]!++;
       if (fight.surprised) stats.surprisedWipes++;
+      if (fight.ambush) stats.ambushWipes++;
       last = -1;
       for (const m of e.monsters) {
         if (m.id !== last) stats.monster.wipes[m.id]!++;

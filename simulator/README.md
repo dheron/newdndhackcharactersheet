@@ -26,4 +26,5 @@ Other options: `--seed` (first seed), `--cores`, `--out` (folder), `--retreat of
 - `data/monsters.json`: from the Monster Manual, by `node simulator/tools/import-monsters.mjs <monster-manual.md>`. Numbers and ability names only.
 - `data/tables.json`: copied from the DM SIM Worksheet and the Item Prices tab. The tests check the averages against the worksheet's own figures.
 - `data/builds.json`: the base characters. Run `node simulator/tools/builds-doc.mjs` after a change.
+- `data/combat-spells.json`: which spells count as combat spells, sorted by kind.
 - `src/settings.ts`: the choices that are not in the docs.

@@ -16,8 +16,15 @@ export class Foe {
   back = false;
   used = false;
   label = "";
+  /** The character this monster is set on, the last one to hurt it, and one it dropped and means to finish. */
+  mark: Character | null = null;
+  hurtBy: Character | null = null;
+  prey: Character | null = null;
 }
 
+/** 0 anyone, 1 the front line, 2 the back line. */
+type Row = 0 | 1 | 2;
+const inRow = (c: Character, row: Row) => row === 0 || c.front === (row === 1);
 const nameOf = (c: Character) => `${c.build.name} (${c.race.name}, level ${c.level})`;
 
 export class Fight {
@@ -26,7 +33,11 @@ export class Fight {
   rounds = 0;
   downs = 0;
   deaths = 0;
+  /** The party is surprised, or the monsters are. */
   surprised = false;
+  ambush = false;
+  /** This is the party's first turn against surprised monsters, so Backstab works. */
+  private unaware = false;
 
   constructor(readonly dice: Dice, readonly retreats = true) {}
 
@@ -41,6 +52,7 @@ export class Fight {
       f.def = monsters[i]!;
       f.hp = f.def.hp;
       f.used = false;
+      f.mark = f.hurtBy = f.prey = null;
       // Up to half the group shoots from the back, if shooting is at least as good for it.
       const shoot = f.def.ranged && (!f.def.melee || f.def.ranged.average >= f.def.melee.average);
       f.back = !!shoot && shooters > 0 && i > 0;
@@ -53,8 +65,11 @@ export class Fight {
       c.startHp = c.hp;
       stats.build.fights[c.buildId]!++;
     }
-    // The party carries a light, so it can be surprised but cannot surprise (Surprise).
-    this.surprised = dice.d(6) <= 2;
+    const luck = dice.d(SETTINGS.surpriseDie);
+    this.ambush = luck === 1;
+    this.surprised = luck === SETTINGS.surpriseDie;
+    this.unaware = this.ambush;
+    if (this.ambush) stats.ambushFights++;
     let a = 0;
     let b = 0;
     while (a === b) {
@@ -62,19 +77,20 @@ export class Fight {
       b = dice.d(6);
     }
     const partyFirst = a > b;
-    if (log) log(`  ${this.surprised ? "The party is surprised. " : ""}${partyFirst ? "The party" : "The monsters"} act first.`);
+    if (log) log(`  ${this.surprised ? "The party is surprised. " : this.ambush ? "The monsters are surprised. " : ""}${partyFirst ? "The party" : "The monsters"} act first.`);
     while (this.rounds < SETTINGS.maxRounds) {
       this.rounds++;
       if (log) log(`  Round ${this.rounds}`);
       const held = this.surprised && this.rounds === 1;
+      const frozen = this.ambush && this.rounds === 1;
       if (partyFirst) {
         if (!held) {
           const r = this.partySide(party, style, stats, log);
           if (r) return r;
         }
-        if (this.monsterTurn(party, stats, log)) return "lost";
+        if (!frozen && this.monsterTurn(party, stats, log)) return "lost";
       } else {
-        if (this.monsterTurn(party, stats, log)) return "lost";
+        if (!frozen && this.monsterTurn(party, stats, log)) return "lost";
         const r = held ? null : this.partySide(party, style, stats, log);
         if (r) return r;
       }
@@ -83,11 +99,15 @@ export class Fight {
   }
 
   private partySide(party: Character[], style: Style, stats: Stats, log: Log): Outcome | null {
-    if (this.retreats && this.wantsOut(party)) {
-      const r = this.retreat(party, stats, log);
-      if (r !== "stay") return r;
+    // The party Disengages, so leaving provokes no opportunity attacks (David). Each standing character
+    // can carry one of the fallen, so the party cannot leave while more are down than standing.
+    if (this.retreats && this.wantsOut(party) && canCarry(party)) {
+      if (log) log("    The party disengages and runs");
+      return "fled";
     }
-    return this.partyTurn(party, style, stats, log) ? "won" : null;
+    const won = this.partyTurn(party, style, stats, log);
+    this.unaware = false;
+    return won ? "won" : null;
   }
 
   /** Below half of the party's total hit points, or someone is dead. Someone down is not a reason to leave (David). */
@@ -102,42 +122,25 @@ export class Fight {
     return hp < max * SETTINGS.retreatBelow;
   }
 
-  /**
-   * The party runs, carrying the fallen: one each, so it cannot leave while more are down than standing.
-   * Every monster in melee gets one opportunity attack. "stay" means the party cannot leave yet;
-   * null means it tried, lost its turn, and could not carry everyone.
-   */
-  private retreat(party: Character[], stats: Stats, log: Log): Outcome | "stay" | null {
-    if (!canCarry(party)) return "stay";
-    if (log) log("    The party runs");
-    for (const c of party) c.reckless = false;
-    for (let i = 0; i < this.n; i++) {
-      const f = this.foes[i]!;
-      if (f.hp <= 0 || f.back || f.used || !f.def.reaction) continue;
-      const t = this.victim(party, 1) ?? this.victim(party, 0);
-      if (!t) return "lost";
-      this.maul(f, t, f.def.reaction, stats, log);
-    }
-    if (!this.victim(party, 0)) return "lost";
-    if (!canCarry(party)) {
-      if (log) log("    Too many are down to carry. The party cannot get away");
-      return null;
-    }
-    return "fled";
-  }
-
   private standingFoes(back: boolean): number {
     let n = 0;
     for (let i = 0; i < this.n; i++) if (this.foes[i]!.hp > 0 && this.foes[i]!.back === back) n++;
     return n;
   }
 
-  /** The weakest standing enemy the attacker can reach. */
-  private target(anyRow: boolean): Foe | null {
+  /** An enemy in reach that a normal hit will kill, the most dangerous first; otherwise the most dangerous (David). */
+  private target(c: Character, w: Weapon, anyRow: boolean): Foe | null {
     let best: Foe | null = null;
+    let bestKill = false;
     for (let i = 0; i < this.n; i++) {
       const f = this.foes[i]!;
-      if (f.hp > 0 && (anyRow || !f.back) && (!best || f.hp < best.hp)) best = f;
+      if (f.hp <= 0 || (f.back && !anyRow)) continue;
+      const average = (w.average + (c.favoured === f.def.type ? 4 : 0)) * (this.unaware ? c.backstab : 1);
+      const kill = average >= f.hp;
+      if (!best || (kill !== bestKill ? kill : f.def.danger > best.def.danger || (f.def.danger === best.def.danger && f.hp < best.hp))) {
+        best = f;
+        bestKill = kill;
+      }
     }
     return best;
   }
@@ -171,9 +174,9 @@ export class Fight {
       let left = swings;
       let off = c.off !== null;
       while (left > 0 || off) {
-        const f = this.target(free) ?? this.target(true);
-        if (!f) return true;
         const w = left > 0 ? weapon : c.off!;
+        const f = this.target(c, w, free) ?? this.target(c, w, true);
+        if (!f) return true;
         if (left > 0) left--;
         else off = false;
         this.strike(c, f, w, engaged && w.ranged, stats, log);
@@ -207,6 +210,13 @@ export class Fight {
       if (!(c.explode && d === w.sides)) count--;
     }
     if (dmg < 0) dmg = 0;
+    const stab = this.unaware && c.backstab > 1;
+    if (stab) {
+      dmg *= c.backstab;
+      stats.backstabs++;
+      stats.backstabDamage += dmg;
+    }
+    f.hurtBy = c;
     const dealt = Math.min(dmg, f.hp);
     f.hp -= dmg;
     stats.build.damage[c.buildId]! += dealt;
@@ -214,7 +224,7 @@ export class Fight {
       stats.build.kills[c.buildId]!++;
       stats.monster.killed[f.def.id]!++;
     }
-    if (log) log(`    ${c.build.name} hits ${f.label} for ${dmg}${crit ? " (critical)" : ""}${f.hp <= 0 ? ", killing it" : `, ${f.hp} hp left`}`);
+    if (log) log(`    ${c.build.name} hits ${f.label} for ${dmg}${stab ? ` (backstab x${c.backstab})` : ""}${crit ? " (critical)" : ""}${f.hp <= 0 ? ", killing it" : `, ${f.hp} hp left`}`);
   }
 
   /** The wisest standing character who is free tends each dying ally. */
@@ -279,6 +289,7 @@ export class Fight {
   private monsterTurn(party: Character[], stats: Stats, log: Log): boolean {
     let melee = 0;
     const frontFoes = this.standingFoes(false);
+    const foes = frontFoes + this.standingFoes(true);
     for (let i = 0; i < this.n; i++) {
       const f = this.foes[i]!;
       if (f.hp <= 0 || f.used) continue;
@@ -290,13 +301,23 @@ export class Fight {
       for (const c of party) if (c.hp > 0) c.front ? front++ : back++;
       if (front + back === 0) return true;
       // Each front line character holds back two melee attackers; the rest reach the back line.
-      let row: 0 | 1 | 2 = 0; // 0 anyone, 1 front, 2 back
+      let row: Row = 0;
       if (!option.ranged) row = front === 0 ? 2 : back === 0 ? 1 : melee++ < front * SETTINGS.heldByEachFront ? 1 : 2;
+      // A party that outnumbers the monsters decides who takes their melee attacks (David).
+      const steered = !option.ranged && front + back > foes;
+      if (steered) row = front > 0 ? 1 : 2;
       let t: Character | null = null;
       for (const a of option.attacks)
         for (let k = 0; k < a.count; k++) {
+          const prey = f.prey;
+          if (prey && !a.ranged && !steered && !prey.dead && prey.hp <= 0) {
+            this.finish(f, prey, a, stats, log);
+            continue;
+          }
+          f.prey = null;
           if (!t || t.hp <= 0) {
-            t = this.victim(party, row) ?? this.victim(party, 0);
+            t = steered ? this.shield(party, row, a.hit) : this.victim(f, party, row);
+            t ??= this.victim(f, party, 0);
             if (!t) return true;
           }
           this.maul(f, t, a, stats, log);
@@ -306,14 +327,57 @@ export class Fight {
     return true;
   }
 
-  /** A random standing character in the row. Monsters leave the fallen alone while anyone is standing. */
-  private victim(party: Character[], row: 0 | 1 | 2): Character | null {
-    let n = 0;
-    for (const c of party) if (c.hp > 0 && (row === 0 || c.front === (row === 1))) n++;
-    if (n === 0) return null;
-    let k = (this.dice.next() * n) | 0;
-    for (const c of party) if (c.hp > 0 && (row === 0 || c.front === (row === 1)) && k-- === 0) return c;
-    return null;
+  /** The standing character in the row who can take the most of these attacks. */
+  private shield(party: Character[], row: Row, hit: number): Character | null {
+    let best: Character | null = null;
+    let most = 0;
+    for (const c of party) {
+      if (c.hp <= 0 || !inRow(c, row)) continue;
+      const lasts = c.hp / Math.min(19, Math.max(1, 21 + hit - c.ac));
+      if (lasts > most) {
+        most = lasts;
+        best = c;
+      }
+    }
+    return best;
+  }
+
+  /** Who a monster attacks, by its Intelligence (David). Ties are random. Only standing characters in the row count. */
+  private victim(f: Foe, party: Character[], row: Row): Character | null {
+    const int = f.def.int;
+    if (int <= 5) {
+      // 1 and 2: whoever is nearest, until they fall. 3 to 5: whoever hurt it last.
+      const c = int <= 2 ? f.mark : f.hurtBy;
+      if (c && c.hp > 0 && inRow(c, row)) return c;
+    }
+    let best: Character | null = null;
+    let top = -Infinity;
+    let ties = 0;
+    for (const c of party) {
+      if (c.hp <= 0 || !inRow(c, row)) continue;
+      const score = int <= 2 ? (c.front ? 1 : 0) : int <= 5 ? 0 : int <= 8 ? -c.ac : (c.caster ? 1 : 0) - c.hp / c.maxHp / 2;
+      if (score > top) {
+        top = score;
+        best = c;
+        ties = 1;
+      } else if (score === top && this.dice.next() * ++ties < 1) best = c;
+    }
+    f.mark = best;
+    return best;
+  }
+
+  /** An attack on an unconscious character: advantage, and any hit is a critical, so two failures. */
+  private finish(f: Foe, c: Character, a: Option["attacks"][number], stats: Stats, log: Log): void {
+    const r = Math.max(this.dice.d(20), this.dice.d(20));
+    const hit = r === 20 || (r > 1 && r + a.hit >= c.ac);
+    if (log) log(`    ${f.label} ${hit ? "mauls" : "misses"} the fallen ${c.build.name} (${a.name}, rolled ${r})`);
+    if (!hit) return;
+    if (!c.dying) {
+      c.dying = true;
+      c.successes = c.failures = 0;
+    }
+    if (c.failures + 2 >= 3) stats.finishedOff++;
+    this.fail(c, 2, stats, f.def, log);
   }
 
   private maul(f: Foe, c: Character, a: Option["attacks"][number], stats: Stats, log: Log): void {
@@ -337,6 +401,7 @@ export class Fight {
     stats.monster.downs[f.def.id]!++;
     stats.build.downs[c.buildId]!++;
     c.downedBy = f.def.id;
+    if (f.def.finishes) f.prey = c;
     const over = -c.hp;
     c.hp = 0;
     if (over >= c.maxHp) this.die(c, stats, f.def, log);

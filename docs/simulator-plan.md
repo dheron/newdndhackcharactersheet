@@ -1,6 +1,6 @@
 # Dungeon simulator: plan
 
-Status: milestone 1 is built, with retreat (`simulator/README.md`). The base characters are waiting for David's review (`docs/simulator-base-characters.md`).
+Status: milestone 1 is built, with retreat, surprise and targeting (`simulator/README.md`). The base characters are waiting for David's review (`docs/simulator-base-characters.md`).
 
 ## Goal
 
@@ -94,7 +94,8 @@ The full loop comes first so that speed and the 1 to 20 run are proven early. Re
 - **Resting and wandering monsters:** the rules below. David approved the wandering monster odds.
 - **Gold earned is tracked.** Players cannot buy magic items or potions. Crafting rules will come later.
 - **Any monster of the right DL can appear,** including horses and other animals.
-- **Backstab** works only on surprise. Surprise needs rules.
+- **Backstab** works only on surprise.
+- **Spell picks are partly random,** so that every combat spell is tested.
 - **Base characters** have a stat priority and a spell priority.
 
 ## Resting and wandering monsters
@@ -127,7 +128,7 @@ David's rules:
 
 - The party runs once it is below half of its total hit points, or once a character is dead.
 - A character who is down is not a reason to run. The others try to save them.
-- Each monster in melee gets one opportunity attack. The party gets no XP or treasure from that fight.
+- The party Disengages, so nobody is attacked on the way out. It gets no XP or treasure from that fight.
 
 Filled in by Claude, to be confirmed:
 
@@ -136,31 +137,15 @@ Filled in by Claude, to be confirmed:
 - The monsters do not chase.
 - Each turn, the wisest free ally tries to stabilise a dying character instead of attacking. A cautious party does so at once, a reckless one after the first failed check. A Paladin uses Lay on Hands first.
 
-What each part costs, tested on 6,000 campaigns each (share of cautious parties that reach the level):
+## Surprise
 
-| Retreat rule | Level 2 | Level 5 | Level 8 |
-|---|---|---|---|
-| As above | 23% | 4% | 0.3% |
-| Run below 65% instead of 50% | 23% | 5% | 0.5% |
-| Run as soon as anyone is down | 25% | 5% | 0.4% |
-| The fallen can always be carried | 44% | 17% | 2.5% |
-| No opportunity attacks | 51% | 23% | 4.4% |
-| Both of the last two | 79% | 59% | 21% |
+David's rule: in 1 fight in 6 the party surprises the monsters, and in 1 fight in 6 the party is surprised. Light and scouting do not matter. This is simpler than the handbook, which gives each side 2 in 6 and says a light ruins any chance of surprising the other side.
 
-When the party runs hardly matters. What it costs to get out matters a great deal. The handbook's Disengage action already avoids opportunity attacks, so a party that Disengages could leave unharmed unless the monsters chase it.
+The simulator rolls one d6 for each fight: 1 surprises the monsters, 6 surprises the party. It applies to rooms and wandering monsters.
 
-## Surprise (proposal, not built)
+Backstab works only on surprise. Filled in by Claude, to be confirmed: it works on the Thief's first turn, whichever side wins initiative.
 
-The handbook already says that each side rolls a d6 and is surprised on a 1 or 2, and that a light ruins any chance of surprising the other side. What is missing is how a party ever gets the chance.
-
-1. A party with a light cannot surprise anyone. It can be surprised, as now.
-2. One character can scout ahead of the light before a room. The scout needs darkvision and the Stealth Experience, and cannot wear armour that gives disadvantage on Stealth.
-3. The scout makes a Dexterity check. Stealth counts Dexterity as 2 higher, or 4 with Expertise.
-4. On a success, the party cannot be surprised in that room, and the monsters roll their d6 as usual: surprised on a 1 or 2. On a failure, both sides roll as if there were no scout, and the monsters cannot be surprised.
-5. Backstab multiplies the Thief's damage on every hit against a surprised monster, until that monster's first turn ends. It works with any weapon.
-6. Wandering monsters cannot be scouted.
-
-## Targeting (proposal, not built)
+## Targeting
 
 **The party,** in this order:
 
@@ -177,17 +162,46 @@ The handbook already says that each side rolls a d6 and is surprised on a 1 or 2
 | 6 to 8 | 36 | Whoever is easiest to hit: the lowest AC in reach |
 | 9 or more | 117 | Casters and healers first if they can reach them, then the most wounded |
 
+- **When more characters than monsters are standing, the party picks who takes the melee attacks** (David), to stand in for good play. It picks the front line character who can last longest, by hit points and AC. This also protects the fallen.
 - The front line still holds back two attackers each. Monsters with ranged attacks can choose anyone.
 - Monsters leave the fallen alone while anyone is standing, except those listed as Hungry, Ravenous, Bloodthirsty or Cruel (22 monsters). Those finish off a character they dropped. A hit from within 5 feet on an unconscious character is a critical hit, so it counts as two failed stabilize checks.
 
+**Area attacks** (David, used once spells and monster abilities are in):
+
+- A monster's area attack hits two random characters.
+- A character's area attack hits the most dangerous enemy, and has a 50% chance to hit each other enemy.
+
+## Spells
+
+**Picking spells (built).** Half the picks follow the build's priority list. The other half are random combat spells from the class list, so every combat spell gets tested. There are 263 combat spells, sorted by Claude in `simulator/data/combat-spells.json`.
+
+**Casting spells (proposal, not built).** Each turn a caster takes the first of these that fits:
+
+1. **Heal** an ally who is down, or below a quarter of their hit points.
+2. **Area damage or area control,** if two or more enemies are standing.
+3. **Control one enemy** (Hold Person, Banishment and so on), if a dangerous enemy is standing that no control spell is already on.
+4. **Protect or strengthen** an ally, in the first two rounds only.
+5. **Single target damage.**
+6. Otherwise a weapon attack.
+
+How much to spend:
+
+- The caster picks at random among its prepared spells that fit, so no spell is left out.
+- It uses the highest slot it has when the party is outnumbered or below half hit points. Otherwise it uses the lowest slot that works.
+- It keeps no slots back in a reckless party. In a cautious one, it keeps its last slot for healing if it has a healing spell ready.
+- Only one concentration spell at a time, if the spell needs it.
+
+**Order of work.** Damage (88 spells) and healing (16) first, because they are quick to model and matter most. Then control (77), then protection (45) and weapon spells (25), then summoning (12). Spells not modelled yet are listed in every report, and a caster never picks one until it is.
+
 ## Base characters (draft for review)
 
-- Two builds for each of the nine classes, 18 in all. A build sets the stat priority (the order the scores are picked in), the starting equipment, the spell priority and how the character fights.
+- Two builds for each of the nine classes, and three for the Fighter: 19 in all. The class is picked at random first, then the build. A build sets the stat priority (the order the scores are picked in), the starting equipment, the spell priority and how the character fights.
 - Two builds of a class differ in how they fight, for example a Fighter in melee and a Fighter with a bow.
 - Race is random, and ability scores are rolled fresh each time with the handbook's dice. The same build therefore turns up strong, weak and in between.
 - Any mix of classes can come up, including a party with no healer. That is worth measuring.
 - Multiclass characters come later.
-- David reviews the 18 builds before they are used.
+- Weapons and armour are only the starting equipment. Once magic items are in, each character uses the best it has found.
+- David is reviewing the builds.
 
 ## Failed campaigns
 
@@ -217,13 +231,17 @@ If most parties die early, few will reach the high levels. The report always sho
 - There are no rules for traps, so empty rooms are safe apart from wandering monsters.
 - Artifact prices differ: Item Prices has 150,000 to 600,000 gp, while Loot Tables v10 is fitted to 140,000 to 560,000 gp. The simulator uses the second set.
 - There are no rules for monster morale, or for monsters chasing a party that runs.
-- Backstab needs a target unaware of the Thief, but a light source ruins any chance of surprise. With both rules as written, a Thief in a party with a light never backstabs. See the surprise proposal.
+- In the handbook, a light source ruins any chance of surprise, so a Thief in a party with a light can never backstab. The simulator uses David's simpler surprise rule instead. The handbook still has the old one.
 - The Lance is for mounted use only (David). The handbook and the weapons sheet do not say so yet. The character sheet records the decision but still offers the Lance.
 
 ## Results so far
 
-Run on 2026-12-24 with 10,000 campaigns. Weapon attacks only, with no spells, monster abilities or magic items in use, so these are not balance findings.
+10,000 campaigns each, run on 2026-12-24. Weapon attacks only, with no spells, monster abilities or magic items in use, so these are not balance findings.
 
-- No party reached level 20. With retreat, about 22% reached level 2. Fighting to the death, about 15% did.
-- Groups of 3 to 5 monsters cause most failures.
-- When parties fought to the death, they lost 16% of group fights begun at full hit points at dungeon level 1, 47% at level 6 and 84% at level 10. The current report has the figures with retreat.
+| Rules | Reached level 2 | Level 5 | Level 8 | Level 10 |
+|---|---|---|---|---|
+| Fight to the death | 15% | 0.3% | 0 | 0 |
+| Retreat, with opportunity attacks | 22% | 3% | 0.2% | 0 |
+| Disengage to retreat, 1 in 6 surprise, targeting rules | 61% | 31% | 8% | 0.5% |
+
+No party reached level 20. Groups of 3 to 5 monsters are still the main cause of failure. A party at full hit points loses 3% of those fights at dungeon level 1, 19% at level 10 and 43% at level 15.

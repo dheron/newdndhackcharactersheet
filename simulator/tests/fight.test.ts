@@ -27,7 +27,7 @@ test("weapon damage per round matches the sum done by hand", () => {
   let rounds = 0;
   for (let i = 0; i < 40; i++) {
     fight.run([c], [dummy({ ac: 14, hp: 5000, melee: null, ranged: null })], cautious, stats, null);
-    rounds += fight.rounds;
+    rounds += fight.rounds - (fight.surprised ? 1 : 0);
   }
   // 2d6+4 against AC 14 with +3: hits on 11 to 20 (10 faces), and the 20 doubles the dice.
   const expected = (9 / 20) * 11 + (1 / 20) * 18;
@@ -44,10 +44,14 @@ test("monster damage per round matches the sum done by hand", () => {
   const stats = new Stats();
   const m = dummy({ hp: 100000, melee: { ranged: false, average: 0, attacks: [{ count: 2, name: "claw", hit: 5, ranged: false, dice: [[1, 6], [1, 4]], flat: 2 }] }, ranged: null });
   const fight = new Fight(dice);
-  for (let i = 0; i < 100; i++) fight.run([c], [m], cautious, stats, null);
+  let turns = 0;
+  for (let i = 0; i < 100; i++) {
+    fight.run([c], [m], cautious, stats, null);
+    turns += 500 - (fight.ambush ? 1 : 0);
+  }
   // Two claws, +5 against AC 16: hits on 11 to 20, 1d6+1d4+2 averages 8, 14 on a critical.
   const expected = 2 * ((9 / 20) * 8 + (1 / 20) * 14);
-  expect(Math.abs(stats.monster.damage[m.id]! / (100 * 500) / expected - 1)).toBeLessThan(0.03);
+  expect(Math.abs(stats.monster.damage[m.id]! / turns / expected - 1)).toBeLessThan(0.03);
 });
 
 test("a dying character is saved about as often as the stabilize rules say", () => {
@@ -93,7 +97,7 @@ test("totals agree with each other", () => {
 });
 
 const four = (dice: Dice) => [fighter(dice), fighter(dice), fighter(dice), fighter(dice)];
-const statue = dummy({ ac: 14, hp: 5000, melee: null, ranged: null, reaction: null });
+const statue = dummy({ ac: 14, hp: 5000, melee: null, ranged: null });
 
 test("a hurt party runs, but someone down is not enough on its own", () => {
   const dice = new Dice();
@@ -106,7 +110,7 @@ test("a hurt party runs, but someone down is not enough on its own", () => {
   // One down and three at full strength: the party fights on.
   for (const c of party) c.hp = 100;
   party[0]!.hp = 0;
-  expect(fight.run(party, [dummy({ ac: 5, hp: 60, melee: null, ranged: null, reaction: null })], cautious, new Stats(), null)).toBe("won");
+  expect(fight.run(party, [dummy({ ac: 5, hp: 60, melee: null, ranged: null })], cautious, new Stats(), null)).toBe("won");
 });
 
 test("a party runs when a character is dead, and cannot leave more fallen than it can carry", () => {
@@ -121,7 +125,7 @@ test("a party runs when a character is dead, and cannot leave more fallen than i
   party[1]!.hp = party[2]!.hp = 0;
   // Three down, one standing: it has to stay and fight.
   const fight = new Fight(dice);
-  expect(fight.run(party, [dummy({ ac: 5, hp: 60, melee: null, ranged: null, reaction: null })], cautious, new Stats(), null)).toBe("won");
+  expect(fight.run(party, [dummy({ ac: 5, hp: 60, melee: null, ranged: null })], cautious, new Stats(), null)).toBe("won");
   expect(fight.rounds).toBeGreaterThan(1);
 });
 
@@ -134,7 +138,7 @@ test("saving a dying ally comes before attacking", () => {
     for (const c of party) Object.assign(c, { maxHp: 1000, hp: 1000 });
     party[3]!.scores.WIS = 18;
     const fight = new Fight(dice);
-    const m = dummy({ ac: 5, hp: 300, melee: null, ranged: null, reaction: null });
+    const m = dummy({ ac: 5, hp: 300, melee: null, ranged: null });
     const run = fight.run.bind(fight);
     party[0]!.hp = 0;
     // run() clears old wounds, so set the character dying on the first log line.
@@ -143,4 +147,108 @@ test("saving a dying ally comes before attacking", () => {
   }
   // Alone, about 40% die. With a Wisdom 18 helper trying every round, far fewer do.
   expect(died / 400).toBeLessThan(0.08);
+});
+
+const named = (id: string, dice: Dice, over: Partial<Character>) => Object.assign(newCharacter(dice, BUILDS.findIndex((b) => b.id === id)), { hp: 1000, maxHp: 1000, ...over });
+/** Runs fights and counts how often each character is attacked in the monsters' first round of attacks. */
+function attacked(party: Character[], monsters: Monster[], dice: Dice): number[] {
+  const count = party.map(() => 0);
+  const fight = new Fight(dice);
+  for (let i = 0; i < 400; i++) {
+    for (const c of party) Object.assign(c, { hp: c.maxHp, dead: false });
+    let lines = 0;
+    fight.run(party, monsters.map((m) => ({ ...m, hp: 60, ac: 5 })), cautious, new Stats(), (l) => {
+      const m = /^    \S.* \d (?:hits|misses) (.+?) (?:for|\()/.exec(l);
+      const at = m ? party.findIndex((c) => c.build.name === m[1]) : -1;
+      if (at >= 0 && lines++ < monsters.length) count[at]!++;
+    });
+  }
+  return count;
+}
+const bite = (ranged = false) => ({ ranged, average: 1, attacks: [{ count: 1, name: "bite", hit: 5, ranged, dice: [[1, 1]], flat: 0 }] });
+
+test("each side is surprised in 1 fight in 6, never both", () => {
+  const dice = new Dice();
+  dice.seed(12);
+  const fight = new Fight(dice);
+  let party = 0;
+  let monsters = 0;
+  for (let i = 0; i < 12000; i++) {
+    const c = named("fighter-great", dice, {});
+    fight.run([c], [dummy({ hp: 1 })], cautious, new Stats(), null);
+    if (fight.surprised) party++;
+    if (fight.ambush) monsters++;
+    expect(fight.surprised && fight.ambush).toBe(false);
+  }
+  expect(Math.abs(party / 12000 - 1 / 6)).toBeLessThan(0.012);
+  expect(Math.abs(monsters / 12000 - 1 / 6)).toBeLessThan(0.012);
+});
+
+test("Backstab only on the party's first turn against surprised monsters", () => {
+  const dice = new Dice();
+  dice.seed(13);
+  const fight = new Fight(dice);
+  for (let i = 0; i < 300; i++) {
+    const c = named("thief-blade", dice, {});
+    const s = new Stats();
+    let round = 0;
+    fight.run([c], [dummy({ ac: 5, hp: 150, melee: null, ranged: null })], cautious, s, (l) => {
+      if (l.startsWith("  Round")) round++;
+      if (l.includes("(backstab x2)")) expect(fight.ambush && round === 1).toBe(true);
+    });
+    if (!fight.ambush) expect(s.backstabs).toBe(0);
+  }
+});
+
+test("a party that runs is not attacked on the way out", () => {
+  const dice = new Dice();
+  dice.seed(14);
+  const party = four(dice);
+  for (const c of party) Object.assign(c, { maxHp: 100, hp: 40 });
+  const after: string[] = [];
+  let left = false;
+  expect(new Fight(dice).run(party, [statue], cautious, new Stats(), (l) => (left ? after.push(l) : (left = l.includes("disengages"))))).toBe("fled");
+  expect(after).toEqual([]);
+});
+
+test("monsters choose targets by Intelligence", () => {
+  const dice = new Dice();
+  dice.seed(15);
+  // Two in front and two behind, against five shooters, so the party does not outnumber them and anyone can be reached.
+  const party = [named("fighter-great", dice, { ac: 16 }), named("paladin-shield", dice, { ac: 18 }), named("wizard-blaster", dice, { ac: 12 }), named("fighter-archer", dice, { ac: 11 })];
+  const pack = (int: number) => Array.from({ length: 5 }, () => dummy({ int, finishes: false, melee: null, ranged: bite(true) }));
+  const [f1, p1, w1, a1] = attacked(party, pack(1), dice);
+  expect(w1! + a1!).toBe(0); // nearest: the front line
+  expect(f1! > 0 && p1! > 0).toBe(true);
+  expect(attacked(party, pack(7), dice)).toEqual([0, 0, 0, 2000]); // lowest AC
+  expect(attacked(party, pack(12), dice)[2]).toBeGreaterThan(1900); // the caster
+});
+
+test("a party that outnumbers the monsters picks who takes the melee attacks", () => {
+  const dice = new Dice();
+  dice.seed(16);
+  const party = [named("fighter-great", dice, { ac: 13 }), named("paladin-shield", dice, { ac: 19 }), named("wizard-blaster", dice, {}), named("fighter-archer", dice, {})];
+  const m = dummy({ int: 12, finishes: false, melee: bite(), ranged: null });
+  expect(attacked(party, [m, m, m], dice)).toEqual([0, 1200, 0, 0]);
+  const five = attacked(party, [m, m, m, m, m], dice);
+  expect(five[2]! + five[3]!).toBeGreaterThan(0); // outnumbered: some get past the front line
+});
+
+test("only the monsters described that way finish off the fallen", () => {
+  expect(MONSTERS.filter((m) => m.finishes)).toHaveLength(22);
+  const dice = new Dice();
+  dice.seed(17);
+  const run = (finishes: boolean) => {
+    const s = new Stats();
+    const fight = new Fight(dice, false);
+    const claws = { ranged: false, average: 8, attacks: [{ count: 2, name: "claw", hit: 9, ranged: false, dice: [[1, 1]], flat: 0 }] };
+    for (let i = 0; i < 300; i++) {
+      const party = four(dice);
+      for (const c of party) Object.assign(c, { maxHp: 20, hp: 5 });
+      fight.run(party, Array.from({ length: 5 }, () => dummy({ ac: 14, hp: 30, finishes, melee: claws, ranged: null })), cautious, s, null);
+    }
+    return s.finishedOff;
+  };
+  expect(run(false)).toBe(0);
+  expect(run(true)).toBeGreaterThan(50);
 });

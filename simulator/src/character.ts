@@ -6,6 +6,7 @@ import { armourByName, canWear, isRangedWeapon, optionAvailable, weaponByName } 
 import { hpStep, type HpStep } from "../../src/engine/levels";
 import { CLASS_NAMES, armour, attackBonus, classes, races, type ClassName, type RaceRules, type Stat } from "../../src/rules";
 import type { Dice } from "./rng";
+import { learn, prepare } from "./spellbook";
 
 export interface Build {
   id: string;
@@ -34,7 +35,7 @@ export const isSmall = (race: string) => /^(Gnome|Halfling)/.test(race);
 
 const LEVELS = 20;
 /** Everything that depends only on class and level, worked out once. */
-interface ClassTable { xp: number[]; attack: number[]; hp: (HpStep | null)[]; attacks: number[]; cleaveDl: number[] }
+interface ClassTable { xp: number[]; attack: number[]; hp: (HpStep | null)[]; attacks: number[]; cleaveDl: number[]; backstab: number[] }
 export const CLASS_TABLES = Object.fromEntries(
   CLASS_NAMES.map((cls) => {
     const count = (level: number, start: string) =>
@@ -51,6 +52,10 @@ export const CLASS_TABLES = Object.fromEntries(
       hp: lv.map((l) => (l === 1 ? null : hpStep(cls, l))),
       attacks: lv.map((l) => 1 + count(l, "Extra Attack")),
       cleaveDl: lv.map(cleave),
+      backstab: lv.map((l) => Object.entries(classes[cls].abilities).reduce((x, [at, list]) => {
+        const m = Number(at) <= l ? list.map((s) => /^Backstab \(x(\d+)/.exec(s)).find(Boolean) : null;
+        return m ? Math.max(x, Number(m[1])) : x;
+      }, 1)),
     };
     return [cls, t];
   }),
@@ -68,6 +73,8 @@ export class Weapon {
   ranged = false;
   dice = 1;
   sides = 4;
+  /** Average damage of a hit. */
+  average = 0;
   hit = 0;
   bonus = 0;
   loading = false;
@@ -109,6 +116,12 @@ export class Character {
   explode = false;
   critDice = 0;
   layOnHands = 0;
+  /** Backstab's damage multiplier; 1 for everyone but the Thief. */
+  backstab = 1;
+  caster = false;
+  /** A Wizard's or Bard's spellbook. */
+  known: string[] = [];
+  prepared: string[] = [];
   // During a fight.
   dying = false;
   dead = false;
@@ -137,6 +150,7 @@ function setWeapon(w: Weapon, name: string, c: Character, twoHands: boolean): We
   w.sides = s;
   w.hit = CLASS_TABLES[c.build.cls].attack[c.level - 1]! + (w.ranged ? c.bonuses.rangedHit : c.bonuses.meleeHit);
   w.bonus = (w.ranged ? 0 : c.bonuses.damage) + (c.build.specialization === (w.ranged ? "ranged" : "melee") ? 2 : 0);
+  w.average = (n * (s + 1)) / 2 + w.bonus;
   w.loading = rule.traits.includes("Loading");
   w.heavyPenalty = isSmall(c.race.name) && rule.traits.includes("Heavy");
   return w;
@@ -153,12 +167,16 @@ export function refresh(c: Character): void {
   c.melee = c.build.meleeWeapon ? setWeapon(c.melee ?? new Weapon(), c.build.meleeWeapon, c, true) : null;
   c.off = c.build.offHand ? setWeapon(c.off ?? new Weapon(), c.build.offHand, c, false) : null;
   c.ac = armourClass([cls], c.armour, c.shield, c.bonuses.ac).total;
+  c.backstab = cls === "Thief" ? t.backstab[c.level - 1]! : 1;
   c.barbarian = cls === "Barbarian";
   c.explode = c.barbarian && c.level >= 9;
   c.critDice = c.barbarian ? (c.level >= 17 ? 3 : c.level >= 13 ? 2 : 0) : 0;
 }
 
-export function newCharacter(dice: Dice, buildId = (dice.next() * BUILDS.length) | 0): Character {
+const BY_CLASS = CLASS_NAMES.map((cls) => BUILDS.flatMap((b, i) => (b.cls === cls ? [i] : [])));
+
+/** A random class, then a random build of that class. */
+export function newCharacter(dice: Dice, buildId = dice.pick(dice.pick(BY_CLASS))): Character {
   const c = new Character();
   const build = BUILDS[buildId]!;
   c.build = build;
@@ -170,6 +188,7 @@ export function newCharacter(dice: Dice, buildId = (dice.next() * BUILDS.length)
   build.stats.forEach((stat, pick) => (rolled[stat] = rollForPick(stat, pick, dice.fn).total));
   c.scores = finalScores(rolled, racialModifiers(c.race, c.race.chooseTwo ? build.stats.slice(0, 2) : []));
   c.bonuses = statBonuses(c.scores);
+  c.caster = ["Wizard", "Cleric", "Druid", "Bard"].includes(build.cls);
   c.lucky = c.race.name.startsWith("Halfling");
   c.front = build.row === "front";
   c.hitDie = Number(/d(\d+)/.exec(classes[build.cls].hp[0]!)![1]);
@@ -186,6 +205,8 @@ export function newCharacter(dice: Dice, buildId = (dice.next() * BUILDS.length)
   if (build.cls === "Ranger") c.favoured = capital(dice.pick(FAVOURED.favouredEnemyTypes!));
   if (build.cls === "Paladin") c.layOnHands = 5;
   refresh(c);
+  learn(c, 1, dice);
+  prepare(c, dice);
   return c;
 }
 const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);
@@ -208,8 +229,12 @@ export function levelUp(c: Character, dice: Dice): number {
     }
     c.maxHp += gain;
     c.hp += gain;
+    learn(c, c.level, dice);
   }
-  if (gained > 0) refresh(c);
+  if (gained > 0) {
+    refresh(c);
+    prepare(c, dice);
+  }
   return gained;
 }
 

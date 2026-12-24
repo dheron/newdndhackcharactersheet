@@ -3,14 +3,18 @@ import { STATS, spells, startingOptions, type ClassName } from "../../src/rules"
 import { OPTION_SLOTS, WEAPON_FILTERS, classAllowsWeapon, weaponByName } from "../../src/engine/equipment";
 import { BUILDS, CLASS_TABLES, levelFor, newCharacter } from "../src/character";
 import { Dice } from "../src/rng";
+import { COMBAT_SPELLS, combatSpellId } from "../src/spellbook";
+import { levelUp } from "../src/character";
+import { spellSlots, spellsPrepared } from "../../src/rules";
 
 const canPick = (options: string[], weapon: string) =>
   options.some((o) => OPTION_SLOTS[o]!.some((s) => (s.kind === "weapon" && s.name === weapon) || (s.kind === "pick" && WEAPON_FILTERS[s.filter].test(weaponByName(weapon)))));
 
-test("two builds for each class", () => {
+test("two builds for each class, three for the Fighter", () => {
   const count = new Map<string, number>();
   for (const b of BUILDS) count.set(b.cls, (count.get(b.cls) ?? 0) + 1);
-  expect([...count.values()]).toEqual(new Array(9).fill(2));
+  expect(count.size).toBe(9);
+  for (const [cls, n] of count) expect(n, cls).toBe(cls === "Fighter" ? 3 : 2);
 });
 
 for (const b of BUILDS)
@@ -58,4 +62,35 @@ test("new characters have sound numbers", () => {
     expect(c.ac).toBeLessThan(23);
     if (c.build.armour.length) expect(c.armour, c.build.name).not.toBeNull();
   }
+});
+
+test("every combat spell is on a class list, once", () => {
+  const every = new Set(Object.values(spells).flatMap((c) => Object.values(c!.levels).flat()));
+  for (const s of COMBAT_SPELLS) expect(every, s).toContain(s);
+  expect(new Set(COMBAT_SPELLS).size).toBe(COMBAT_SPELLS.length);
+});
+
+test("prepared spells keep to the limit, the slots and the list, and every combat spell turns up", () => {
+  const dice = new Dice();
+  dice.seed(6);
+  const seen = new Set<string>();
+  for (let i = 0; i < 6000; i++) {
+    const c = newCharacter(dice);
+    c.xp = CLASS_TABLES[c.build.cls].xp[i % 20]!;
+    levelUp(c, dice);
+    const limit = spellsPrepared(c.build.cls, c.level);
+    if (limit === null) {
+      expect(c.prepared).toEqual([]);
+      continue;
+    }
+    expect(c.prepared.length).toBeLessThanOrEqual(limit);
+    expect(new Set(c.prepared).size).toBe(c.prepared.length);
+    const top = spellSlots(c.build.cls, c.level).length;
+    const lists = spells[c.build.cls]!.levels;
+    const castable = Array.from({ length: top }, (_, l) => lists[String(l + 1)]!).flat();
+    if (c.build.cls === "Bard" || c.build.cls === "Wizard") for (const s of c.prepared) expect(c.known).toContain(s);
+    if (c.build.cls !== "Bard") for (const s of c.prepared) expect(castable, `${c.build.cls} ${c.level}`).toContain(s);
+    for (const s of c.prepared) if (combatSpellId(s) >= 0) seen.add(s);
+  }
+  expect(COMBAT_SPELLS.filter((s) => !seen.has(s))).toEqual([]);
 });

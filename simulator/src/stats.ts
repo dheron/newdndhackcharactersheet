@@ -2,6 +2,7 @@
 import { BUILDS } from "./character";
 import { ITEMS } from "./dungeon";
 import { MONSTERS } from "./monsters";
+import { COMBAT_SPELLS } from "./spellbook";
 
 export const LEVEL_FIELDS = [
   "reached", "ended", "rooms", "hours", "shortRests", "longRests", "roomFights", "wanderFights", "fled", "rounds",
@@ -48,7 +49,15 @@ export class Stats {
   /** Characters who fell, and how many of them died. */
   fell = 0;
   fellDied = 0;
+  finishedOff = 0;
   surprisedWipes = 0;
+  /** Fights where the monsters were surprised, and Backstab's part in them. */
+  ambushFights = 0;
+  ambushWipes = 0;
+  backstabs = 0;
+  backstabDamage = 0;
+  /** How many times each combat spell was ready when a fight began. */
+  spellReady = new Array<number>(COMBAT_SPELLS.length).fill(0);
   /** How many of the four stand in the front line: fights and wipes. */
   frontFights = new Array<number>(5).fill(0);
   frontWipes = new Array<number>(5).fill(0);

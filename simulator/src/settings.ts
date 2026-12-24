@@ -15,6 +15,10 @@ export const SETTINGS = {
   hoursPerRoom: 1 / 6,
   /** Each standing front line fighter holds back this many melee attackers. */
   heldByEachFront: 2,
+  /** One d6 for each fight: 1 the monsters are surprised, 6 the party is (David: 1 in 6 each). */
+  surpriseDie: 6,
+  /** Share of spell picks that are random combat spells instead of the build's next priority. */
+  randomSpells: 0.5,
   /** Stop a campaign that goes nowhere. */
   maxRooms: 5000,
   maxRounds: 500,

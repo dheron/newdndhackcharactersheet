@@ -2,17 +2,19 @@
 
 Generated from `simulator/data/builds.json` by `node simulator/tools/builds-doc.mjs`. Edit the data file, not this page.
 
-Two builds for each class. The priorities are Claude's proposal. The options and spell names all come from the handbook and the spell lists.
+Two builds for each class, and three for the Fighter. Weapons and armour are the starting equipment only: they will change as characters find magic items. The priorities are Claude's proposal. The options and spell names all come from the handbook and the spell lists.
 
 ## How the priorities are used
 
 **Stats.** The order is the pick order, so the first stat rolls 7d6 keep 3 and the last rolls 2d6 twice. A Human or Half-Elf puts its two +1s on the first two stats. Race is random.
 
+**Random picks.** Each time a character learns or prepares a spell, there is a 50% chance it takes a random combat spell from its class list instead of the next one on the priority list. That way every combat spell gets tested. The rules below describe the other half.
+
 **Learning spells (Wizard and Bard).** The starting spellbook takes the first 1st level spells on the list, up to the number the character gets. At each new level the character learns the first spell it does not know from the highest spell level it can cast, then from the next level down.
 
 **Preparing spells.** The character prepares the first choice at every spell level it can cast, highest level first. Then it prepares the second choice at every level, and so on until it reaches its limit.
 
-**Casting.** Which prepared spell to cast in a given fight needs its own rules. Those come with the spells in the next milestone. The simulator does not cast spells yet.
+**Casting.** Which prepared spell to cast in a given fight needs its own rules. A proposal is in `docs/simulator-plan.md`. The simulator does not cast spells yet.
 
 **Small races.** Gnomes and Halflings have disadvantage with Heavy weapons, so builds with a great weapon switch to a Long Sword in two hands. The Enchanter Bard keeps the Heavy Crossbow and takes the disadvantage, because the Bard's starting options offer no other ranged weapon except thrown ones.
 
@@ -20,11 +22,20 @@ Two builds for each class. The priorities are Claude's proposal. The options and
 
 ### Great Weapon Fighter
 
-Holds the front line and hits the weakest enemy.
+Holds the front line and hits the most dangerous enemy.
 
 - **Stats:** STR, CON, DEX, WIS, INT, CHA
 - **Weapons:** Two-handed Sword
 - **Starting armour:** Chain Mail, or Chain Shirt
+- **Weapon Specialization:** melee
+
+### Sword and Shield Fighter
+
+Holds the front line behind the best armour the party can buy.
+
+- **Stats:** STR, CON, DEX, WIS, INT, CHA
+- **Weapons:** Long Sword, Shield
+- **Starting armour:** Chain Shirt
 - **Weapon Specialization:** melee
 
 ### Archer

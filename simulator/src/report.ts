@@ -4,6 +4,7 @@ import type { Failure, Options } from "./campaign";
 import { BUILDS } from "./character";
 import { ITEMS, RARITIES } from "./dungeon";
 import { MONSTERS } from "./monsters";
+import { COMBAT_SPELLS } from "./spellbook";
 import { SETTINGS, STYLES } from "./settings";
 import { CELLS, Stats, add } from "./stats";
 
@@ -88,16 +89,21 @@ export function buildReport(d: ReportData): string {
     })));
 
   h("Saving the fallen");
-  parts.push(`<p>Characters fell to 0 hit points ${int(all.fell)} times. In fights the party survived, ${int(all.fellDied)} characters died. The party ran from ${pct(sum(L.fled), sum(all.cellFights))} of its fights.</p>`);
+  parts.push(`<p>Characters fell to 0 hit points ${int(all.fell)} times. In fights the party survived, ${int(all.fellDied)} characters died. ${int(all.finishedOff)} were finished off by a monster while down. The party ran from ${pct(sum(L.fled), sum(all.cellFights))} of its fights.</p>`);
+
+  const fights = sum(all.cellFights);
+  h("Surprise and Backstab");
+  const thiefFights = BUILDS.reduce((t, b, i) => t + (b.cls === "Thief" ? all.build.fights[i]! : 0), 0);
+  parts.push(`<p>The party surprised the monsters in ${pct(all.ambushFights, fights)} of fights and was surprised in ${pct(all.surprisedFights, fights)}. Thieves landed a Backstab in about 1 fight in ${all.backstabs ? Math.round(thiefFights / all.backstabs) : "0"}, for ${per(all.backstabDamage, all.backstabs)} damage on average.</p>`);
 
   h("What failures share", "How often a fight wiped the party out, by how the fight began. This compares failures with fights that were won.");
   const rate = (label: string, f: number, w: number): Cell[] => [label, int(f), pct(w, f)];
   const size = [1, 2, 3, 4, 5].map((n) => [LEVELS.reduce((t, l) => t + all.sizeFights[l * 7 + n]!, 0), LEVELS.reduce((t, l) => t + all.sizeWipes[l * 7 + n]!, 0)] as const);
-  const fights = sum(all.cellFights);
   parts.push(table(["", "Fights", "Party wiped"], [
     ...size.flatMap(([f, w], i) => (f ? [rate(`${i + 1} monster${i ? "s" : ""}`, f, w)] : [])),
     rate("Party surprised", all.surprisedFights, all.surprisedWipes),
-    rate("Party not surprised", fights - all.surprisedFights, wipes - all.surprisedWipes),
+    rate("Monsters surprised", all.ambushFights, all.ambushWipes),
+    rate("Neither side surprised", fights - all.surprisedFights - all.ambushFights, wipes - all.surprisedWipes - all.ambushWipes),
     rate("Full hit points", all.hpFights[10]!, all.hpWipes[10]!),
     rate("50% to 99% of hit points", sum(all.hpFights.slice(5, 10)), sum(all.hpWipes.slice(5, 10))),
     rate("Below 50% of hit points", sum(all.hpFights.slice(0, 5)), sum(all.hpWipes.slice(0, 5))),
@@ -111,6 +117,11 @@ export function buildReport(d: ReportData): string {
   const b = all.build;
   parts.push(table(["Build", "Made", "Fights each", "Deaths per 100 fights", "Damage dealt per fight", "Damage taken per fight", "Kills per fight"],
     BUILDS.map((x, i) => [x.name, int(b.made[i]!), per(b.fights[i]!, b.made[i]!), per(100 * b.deaths[i]!, b.fights[i]!), per(b.damage[i]!, b.fights[i]!), per(b.taken[i]!, b.fights[i]!), per(b.kills[i]!, b.fights[i]!, 2)])));
+
+  h("Spells ready", `Casters are now given spells, but do not cast them yet. Half the picks follow the build's priority and half are random. This shows that every combat spell will be tested. ${COMBAT_SPELLS.length} spells count as combat spells. Includes the level check.`);
+  const ready = COMBAT_SPELLS.map((s, i) => ({ s, n: compare.spellReady[i]! })).sort((x, y) => x.n - y.n);
+  const few = ready.filter((x) => x.n < 200);
+  parts.push(`<p>${int(ready.filter((x) => x.n > 0).length)} of ${COMBAT_SPELLS.length} were ready in at least one fight. ${few.length ? `Ready in fewer than 200 fights: ${esc(few.map((x) => `${x.s} (${x.n})`).join(", "))}.` : "Every one was ready in at least 200 fights."}</p>`);
 
   h("Gold and treasure", "Per party that reached the level. Gold earned is coins, gems and art. Only armour can be bought. Gold in hand is after the last long rest of the level, averaged over long rests.");
   parts.push(table(["Level", "Gold earned", "Spent on armour", "Gold in hand", "Magic items found", "Their value (gp)", "XP from monsters", "XP from treasure"],
@@ -128,18 +139,21 @@ export function buildReport(d: ReportData): string {
   parts.push(`<ul><li>All spells, scrolls, potions and magic items. Items found are counted and their value gives XP.</li>
 <li>Monster abilities: ${abilities.size} different ones on ${MONSTERS.filter((m) => m.abilities.length).length} of ${MONSTERS.length} monsters. The most common are ${esc(common.map(([k, n]) => `${k} (${n})`).join(", "))}.</li>
 <li>Monster defences (resistances and immunities) on ${MONSTERS.filter((m) => m.defences.length).length} monsters.</li>
-<li>Backstab: it needs a target unaware of the Thief, and a party carrying a light cannot surprise anyone.</li>
 <li>Turn Undead, Wild Shape, Bardic Inspiration, Aura of Protection, Dragonborn breath and other racial powers.</li>
 <li>Saving throws, because nothing modelled so far calls for one.</li>
 ${MONSTERS.filter((m) => m.note).map((m) => `<li>${esc(m.name)}: ${esc(m.note)}.</li>`).join("")}</ul>`);
 
   h("Choices that are not in the docs");
-  parts.push(`<ul>${d.options.noRetreat ? "<li>Nobody retreats.</li>" : `<li>The party runs once it is below ${100 * SETTINGS.retreatBelow}% of its total hit points or a character is dead (David). Every monster in melee gets one opportunity attack. The party gets no XP or treasure from that fight, and is not chased.</li>
+  parts.push(`<ul>${d.options.noRetreat ? "<li>Nobody retreats.</li>" : `<li>The party runs once it is below ${100 * SETTINGS.retreatBelow}% of its total hit points or a character is dead (David). Everyone Disengages, so nobody is attacked on the way out (David). The party gets no XP or treasure from that fight, and is not chased.</li>
 <li>Nobody is left behind alive. Each standing character can carry one fallen ally, so the party cannot leave while more are down than standing. The dead are left behind with their armour.</li>`}
 <li>The wisest free ally tries to stabilise each dying character before attacking: at once in a cautious party, after one failed check in a reckless one.</li>
 <li>Monsters fight to the death.</li>
 <li>Each standing front line character holds back ${SETTINGS.heldByEachFront} melee attackers. The rest reach the back line.</li>
-<li>The party attacks the weakest enemy it can reach. Monsters pick a standing target at random and leave the fallen alone while anyone is standing.</li>
+<li>The party attacks an enemy in reach that a normal hit will kill. If there is none, it attacks the one that deals the most damage (David).</li>
+<li>Monsters choose by Intelligence (David). 1 or 2: the nearest. 3 to 5: whoever hurt them last. 6 to 8: the lowest AC. 9 or more: casters, then the most wounded.</li>
+<li>When more characters than monsters are standing, the party picks who takes the melee attacks (David): the front line character who can last longest.</li>
+<li>Hungry, Ravenous, Bloodthirsty and Cruel monsters finish off a character they dropped (David).</li>
+<li>One d6 for surprise: on a 1 the monsters are surprised, on a 6 the party is (David). Backstab works on the party's first turn against surprised monsters, whoever acts first.</li>
 <li>Up to half of a group shoots from the back if its ranged attack is at least as good.</li>
 <li>Exploring a room takes ${Math.round(60 * SETTINGS.hoursPerRoom)} minutes.</li>
 <li>A party long rests when it can level up, when someone has died, or when it is hurt and out of Hit Dice.</li>

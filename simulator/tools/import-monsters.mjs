@@ -61,8 +61,11 @@ for (const block of text.split(/\n### /).slice(1)) {
   const italic = lines.slice(atkAt + 1).find((l) => /^\*[^*]/.test(l)) ?? "";
   const defences = [...italic.replaceAll("*", "").matchAll(/(Resist|Immune|Vulnerable) ([^;]+)/g)].map((m) => m[0].trim());
   const abilities = lines.slice(atkAt + 1).map((l) => /^\*\*(.+?):?\*\*/.exec(l)?.[1].replace(/:$/, "")).filter(Boolean);
+  const int = Number(/\*\*INT\*\* (\d+)/.exec(block)[1]);
+  // Monsters described this way finish off a character they dropped (David).
+  const finishes = /\b(Hungry|Ravenous|Bloodthirsty|Cruel)\b/.test(italic);
   monsters.push({
-    name, type: r[1], dl: DL[r[2]] ?? Number(r[2]), xp: num(r[3]), ac: Number(def[1]), hp: num(def[2]),
+    name, int, ...(finishes ? { finishes } : {}), type: r[1], dl: DL[r[2]] ?? Number(r[2]), xp: num(r[3]), ac: Number(def[1]), hp: num(def[2]),
     options, ...(SPECIAL[name] ? { note: SPECIAL[name].note } : {}), defences, abilities,
   });
 }
