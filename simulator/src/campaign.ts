@@ -239,7 +239,7 @@ export class Campaign {
       let hands = 0;
       for (const c of party) if (!c.dead && !c.stone) hands += c.hp > 0 ? 1 : -1;
       this.carried.length = 0;
-      for (const c of party) if (c.dead && hands-- > 0) this.carried.push(c);
+      for (const c of party) if (c.dead && !fight.left.includes(c) && hands-- > 0) this.carried.push(c);
     }
     if (won) this.revive("Revivify", this.fled ? this.carried : party);
     if (won && !this.fled) this.restore(party);
@@ -279,9 +279,8 @@ export class Campaign {
     let n = 0;
     for (const c of this.party) {
       if (c.stone) {
-        // A statue is too heavy to carry off in a hurry.
-        if (this.fled) this.lose(c);
-        else this.bodies.push(c);
+        // The party saves a petrified friend, even when it runs (David).
+        this.bodies.push(c);
       } else if (c.dead) {
         if (this.fled && !this.carried.includes(c)) this.missing++;
         else this.bodies.push(c);

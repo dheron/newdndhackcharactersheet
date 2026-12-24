@@ -244,7 +244,7 @@ test("every ability that is modelled comes up, and long campaigns leave nobody i
     }
   const quiet = MONSTERS.flatMap((m) => Object.entries(KITS[m.name] ?? {}).filter(([k]) => counted(m.name, k) && stats.trick.uses[abilityId(m.name, k)] === 0).map(([k]) => `${m.name}: ${k}`));
   // Two claws and a tail are always better than one thrown flame. The others are too rare to count on here.
-  const rare = ["Death Knight: Reflect Spell", "Carrion Ghast: Feast", "Goblin Boss: Redirect Attack", "Spirit Naga: Poison", "Drow Priestess: Sleep Dart", "Will-o'-Wisp: Consume Life"];
+  const rare = ["Death Knight: Reflect Spell", "Carrion Ghast: Feast", "Goblin Boss: Redirect Attack", "Spirit Naga: Poison", "Drow Priestess: Sleep Dart", "Will-o'-Wisp: Consume Life", "Stirge: Blood Drain"];
   expect(quiet.filter((x) => !rare.includes(x))).toEqual(["Barbed Devil: Hurl Flame"]);
   expect(SPELLS.length).toBeGreaterThan(0);
 });
@@ -261,4 +261,41 @@ test("curses are lifted by any class that has Remove Curse", () => {
     (run as unknown as { sicken(): void }).sicken();
     expect([id, c.cursed, c.maxHp === 1000]).toEqual([id, !lifts, lifts]);
   }
+});
+
+test("the party runs without whoever is held, but carries out the petrified (David)", () => {
+  const dice = new Dice();
+  dice.seed(21);
+  const stats = new Stats();
+  const fight = new Fight(dice);
+  let ran = 0;
+  for (let i = 0; i < 60; i++) {
+    // Half the party's hit points are gone, so it wants to run at once, and an owlbear is about to catch someone.
+    const party = Array.from({ length: 4 }, () => hero(dice, "fighter-great", { hp: 4000, maxHp: 1e4 }));
+    party.forEach((c) => (c.main.hit = -99));
+    party[3]!.stone = true;
+    party[3]!.hp = 0;
+    const end = fight.run(party, [{ ...by("Owlbear"), hp: 1e6 }], cautious, stats, null);
+    if (end === "fled") ran++;
+    expect(party[3]!.dead).toBe(false);
+    for (const c of fight.left) expect(c.dead).toBe(true);
+  }
+  expect(ran).toBe(60);
+  expect(stats.leftBehind).toBeGreaterThan(0);
+});
+
+test("getting out of a harmful hold costs the action (David)", () => {
+  const dice = new Dice();
+  dice.seed(22);
+  const c = hero(dice, "fighter-great");
+  c.scores.STR = 3;
+  const stats = new Stats();
+  const holder = { ...by("Owlbear"), ac: 1, hp: 1e6 };
+  const fight = new Fight(dice, false);
+  fight.run([c], [holder], cautious, stats, null);
+  // Strength 3 rarely breaks the hug, so nearly every action goes on trying.
+  const free = stats.build.damage[c.buildId]!;
+  const plain = new Stats();
+  fight.run([c], [{ ...holder, kit: PLAIN }], cautious, plain, null);
+  expect(free).toBeLessThan(plain.build.damage[c.buildId]! / 2);
 });

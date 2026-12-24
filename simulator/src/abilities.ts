@@ -24,8 +24,8 @@ export interface Ail {
   repeat?: SaveKind;
   /** Failing that save turns the character to stone. */
   stone?: boolean;
-  /** A Strength check on its turn ends it. action: the check takes the character's action. */
-  escape?: "free" | "action";
+  /** An action and a Strength check end it (David: every escape takes an action). */
+  escape?: boolean;
   /** That check has disadvantage. */
   stuck?: boolean;
   /** Damage each round, at the start of the monster's turn or of the character's own. */
@@ -186,7 +186,7 @@ const casts = (attack: number, mod: number, slots: string, spells: string): Part
 const innate = (mod: number, uses: Record<string, number>, attack = 0, group?: string[]): Part => ({ magic: [{ attack, mod, slots: [], spells: Object.keys(uses), uses, ...(group ? { group } : {}) }] });
 const handled: Part = {};
 
-const HELD: Ail = { state: C.HELD, escape: "free" };
+const HELD: Ail = { state: C.HELD, escape: true };
 const PRONE: Ail = { state: C.PRONE };
 const MINUTE = 10;
 const HOUR = 600;
@@ -199,7 +199,7 @@ const stoning = e("petri", { by: 5, worse: "stone", ail: { state: C.RESTRAINED, 
 const frightened: Ail = { state: C.FRIGHTENED, rounds: MINUTE, repeat: "spell" };
 const presence = (mod: number): Part => ({ presence: e("spell", { mod, tag: "fear", ail: frightened }) });
 const breath = (name: string, mod: number, dmg: Dmg, more: Effect = {}, recharge = 5): Part => act(name, "two", e("blast", { mod, dmg, half: true, ...more }), { recharge });
-const ice: Effect = { ail: { state: C.RESTRAINED, escape: "action" } };
+const ice: Effect = { ail: { state: C.RESTRAINED, escape: true } };
 const corrode: Effect = { odd: "armour" };
 const buffet = (mod: number, flat: number, also?: Ail): Part => act("Wing Buffet", "two", e("blast", { mod, dmg: [2, 6, flat, "bludgeoning"], ail: PRONE, ...(also ? { also } : {}) }));
 const pack: Part = { edge: ["pack"] };
@@ -258,7 +258,7 @@ export const KITS: Record<string, Record<string, Part>> = {
   Berserker: { Reckless: { edge: ["reckless"] } },
   "Brown Bear": { Knockdown: on("claw", prone) },
   Ghoul: { "Paralyzing Claw": on("claw", paralysis) },
-  "Giant Spider": { Web: act("Web", "one", e("blast", { ail: { state: C.RESTRAINED, escape: "action" } }), { uses: 1 }) },
+  "Giant Spider": { Web: act("Web", "one", e("blast", { ail: { state: C.RESTRAINED, escape: true } }), { uses: 1 }) },
   "Goblin Boss": { Opportunist: { bonus: { when: "edge", dmg: [1, 6, 0, "piercing"], every: true } }, "Redirect Attack": { redirect: "Goblin" } },
   "Goblin Wizard": { Spells: casts(0, 0, "4,2", "Magic Missile, Witch Bolt, Grease, Stinking Cloud, Ray of Enfeeblement") },
   "Gray Ooze": { "Corrosive Form": { corrodes: true }, "Corroding Pseudopod": on("pseudopod", corrode) },
@@ -288,7 +288,7 @@ export const KITS: Record<string, Record<string, Part>> = {
   Deinonychus: { Pounce: { charge: { on: "claw", prone: true, extra: { hit: 5, dmg: [2, 6, 1, "slashing"] } } }, "Pack Tactics": pack },
   "Gelatinous Cube": {
     "Corroding Pseudopod": on("pseudopod", corrode), "Paralyzing Pseudopod": on("pseudopod", e("death", { ail: paralyzed([5, 4]) })),
-    Engulf: act("Engulf", "one", e("death", { ail: { state: C.HELD | C.RESTRAINED, escape: "free", dot: { dmg: [3, 6, 0, "acid"], on: "foe" } } }), { free: true }),
+    Engulf: act("Engulf", "one", e("death", { ail: { state: C.HELD | C.RESTRAINED, escape: true, dot: { dmg: [3, 6, 0, "acid"], on: "foe" } } }), { free: true }),
   },
   Ghost: { "Horrifying Visage": aura("Horrifying Visage", "all", e("spell", { tag: "fear", ail: { state: C.FRIGHTENED, rounds: 1 } }), { immune: true }) },
   "Giant Boar": { Charge: charge("gore", 2, 6, "piercing"), "Bloodied Fury": { edge: ["bloodied"] } },
@@ -343,7 +343,7 @@ export const KITS: Record<string, Record<string, Part>> = {
   "Water Elemental": { "Drag Under": { grab: { effect: { save: "STR", ail: { ...HELD, dot: { dmg: [2, 8, 0, "bludgeoning"], on: "own" } } }, keeps: false } } },
   Archmage: { Spells: casts(6, -3, "4,4,4,3,2,1", "Cone of Cold, Chain Lightning") },
   Cloaker: {
-    Wrap: on("bite", { save: "STR", ail: { state: C.HELD | C.WRAPPED, escape: "free" } }), "Damage Transfer": { transfers: true },
+    Wrap: on("bite", { save: "STR", ail: { state: C.HELD | C.WRAPPED, escape: true } }), "Damage Transfer": { transfers: true },
     Moan: act("Moan", "one", e("death", { ail: paralyzed(5) })),
   },
   Elephant: { Charge: { charge: { on: "gore", prone: true } }, Trample: { trample: { on: "gore", effect: e("blast", { dmg: [2, 10, 10, "bludgeoning"], half: true }) } } },
@@ -366,9 +366,9 @@ export const KITS: Record<string, Record<string, Part>> = {
   Gorgon: { Charge: charge("gore", 2, 8, "piercing"), "Petrifying Breath": act("Petrifying Breath", "two", stoning, { recharge: 5 }) },
   "High Priest": { Spells: casts(0, -2, "5,4,4,3,2,1", "Command, Cure Wounds, Hold Person, Spiritual Hammer, Banishment, Flame Strike, Mass Cure Wounds, Heal") },
   "Hill Giant": { Kick: on("kick", prone) },
-  "Mud Golem": { Smother: on("slam", { save: "STR", ail: { state: C.HELD | C.BLINDED, escape: "free", dot: { dmg: [2, 8, 0, "bludgeoning"], on: "own" } } }) },
+  "Mud Golem": { Smother: on("slam", { save: "STR", ail: { state: C.HELD | C.BLINDED, escape: true, dot: { dmg: [2, 8, 0, "bludgeoning"], on: "own" } } }) },
   Roper: { "Venomous Grip": on("tentacle", { ail: HELD }, { save: "death", by: 6, worse: { state: C.PARALYZED, rounds: 1 } }) },
-  "Shambling Mound": { Engulf: { combo: { on: "slam", effect: { ail: { state: C.HELD | C.BLINDED, escape: "free", dot: { dmg: [1, 6, 0, "bludgeoning"], on: "own" } } } } } },
+  "Shambling Mound": { Engulf: { combo: { on: "slam", effect: { ail: { state: C.HELD | C.BLINDED, escape: true, dot: { dmg: [1, 6, 0, "bludgeoning"], on: "own" } } } } } },
   "Umber Hulk": {
     "Burst Forth": act("Burst Forth", "two", e("blast", { dmg: [1, 8, 0, "bludgeoning"], half: true, ail: PRONE }), { ambush: true, free: true, uses: 1 }),
     "Confusing Gaze": aura("Confusing Gaze", "all", confusing, { gaze: true }),
@@ -385,7 +385,7 @@ export const KITS: Record<string, Record<string, Part>> = {
   Mammoth: { Charge: { charge: { on: "gore", prone: true } }, Trample: { trample: { on: "gore", effect: e("blast", { dmg: [4, 10, 12, "bludgeoning"], half: true }) } } },
   Medusa: { "Petrifying Gaze": aura("Petrifying Gaze", "all", stoning, { gaze: true }) },
   "Mind Flayer": {
-    Tentacles: on("tentacle", { save: "death", ail: { state: C.STUNNED | C.HELD, escape: "free" } }, { ail: HELD }),
+    Tentacles: on("tentacle", { save: "death", ail: { state: C.STUNNED | C.HELD, escape: true } }, { ail: HELD }),
     "Extract Brain": act("Extract Brain", "held", e("death", { dmg: [10, 10, 0, "piercing"], half: true, odd: "devour" })),
     "Mind Blast": act("Mind Blast", "two", e("death", { ail: { state: C.STUNNED, rounds: [3, 4] } }), { recharge: 5 }),
     "Innate Spells": innate(-3, { "Dominate Monster": 1 }),
@@ -420,7 +420,7 @@ export const KITS: Record<string, Record<string, Part>> = {
   "Cloud Giant": { Spells: innate(0, { "Ice Storm": 1, Telekinesis: 1 }) },
   "Horned Devil": { Regeneration: { regen: { n: 5, stops: ["radiant"] } }, "Barbed Whip": on("barbed whip", e("death", { ail: { state: C.STUNNED, rounds: 1 } })), "Innate Spells": innate(-2, { "Lightning Bolt": 3, "Wall of Fire": 1 }) },
   Rakshasa: { Spells: casts(0, 0, "4,3,3,1", "Charm Person, Cause Fear, Sleep, Phantasmal Force, Hypnotic Pattern, Suggestion, Fear, Confusion, Phantasmal Killer") },
-  Roc: { Hold: on("talons", { save: "STR", ail: { state: C.HELD | C.WRAPPED, escape: "free" } }), "Pinned Arms": handled, "Wing Buffet": act("Wing Buffet", "two", e("blast", { dmg: [6, 6, 0, "bludgeoning"] }), { recharge: 5 }) },
+  Roc: { Hold: on("talons", { save: "STR", ail: { state: C.HELD | C.WRAPPED, escape: true } }), "Pinned Arms": handled, "Wing Buffet": act("Wing Buffet", "two", e("blast", { dmg: [6, 6, 0, "bludgeoning"] }), { recharge: 5 }) },
   "Stone Golem": { Spells: innate(0, { Slow: 3 }) },
   Behir: {
     Constrict: { ...on("constrict", held), needs: { claws: C.HELD } }, Swallow: swallow([6, 6, 0, "acid"], 30, false, 4),
@@ -438,7 +438,7 @@ export const KITS: Record<string, Record<string, Part>> = {
   "Storm Giant": { Spells: innate(0, { "Call Lightning": 1, "Chain Lightning": 1, "Lightning Bolt": 1 }) },
   Treant: { "Animate Trees": { summons: { names: [["Treant", "Treant"]] } } },
   "Adult White Dragon": {
-    "Death Grip": { ...on("bite", { ail: { state: C.HELD, escape: "action" } }), crush: { dmg: [2, 10, 12, "piercing"], replaces: "bite" } },
+    "Death Grip": { ...on("bite", { ail: { state: C.HELD, escape: true } }), crush: { dmg: [2, 10, 12, "piercing"], replaces: "bite" } },
     "Cold Breath": breath("Cold Breath", -2, [8, 6, 8, "cold"], { tag: "cold", ...ice }), "Frightful Presence": presence(-2),
     "Legendary Actions": legend(2, { cost: 1, attack: "claw" }, { cost: 1, attack: "tail" }, { cost: 1, crush: "Death Grip" }),
   },
@@ -523,7 +523,7 @@ export const KITS: Record<string, Record<string, Part>> = {
     "Legendary Actions": legend(3, { cost: 1, attack: "melee weapon" }, { cost: 2, act: "Thunderbolt" }),
   },
   "Ancient White Dragon": {
-    "Death Grip": { ...on("bite", { ail: { state: C.HELD, escape: "action" } }), crush: { dmg: [2, 10, 13, "piercing"], replaces: "bite" } },
+    "Death Grip": { ...on("bite", { ail: { state: C.HELD, escape: true } }), crush: { dmg: [2, 10, 13, "piercing"], replaces: "bite" } },
     "Cold Breath": breath("Cold Breath", -3, [12, 6, 12, "cold"], { tag: "cold", ...ice }), "Frightful Presence": presence(-3),
     "Freezing Fog": act("Freezing Fog", "all", e("blast", { mod: -3, ail: PRONE }), { uses: 1 }),
     "Legendary Actions": legend(3, { cost: 1, attack: "claw" }, { cost: 1, attack: "tail" }, { cost: 1, crush: "Death Grip" }, { cost: 2, recharge: true }),
@@ -582,7 +582,7 @@ export const HEXES: Record<string, Hex> = {
   "Cause Fear": { level: 1, reach: "one", up: 1, effect: e("spell", { tag: "fear", ail: { state: C.FRIGHTENED, rounds: MINUTE } }) },
   "Charm Person": { level: 1, reach: "one", up: 1, effect: e("spell", { tag: "charm", edge: "all", ail: { state: C.CHARMED, rounds: HOUR } }) },
   Command: { level: 1, reach: "one", up: 1, effect: e("spell", { tag: "mind", ail: { state: C.STALLED, rounds: 1 } }) },
-  Entangle: { level: 1, reach: "two", effect: e("spell", { ail: { state: C.RESTRAINED, rounds: MINUTE, escape: "action" } }) },
+  Entangle: { level: 1, reach: "two", effect: e("spell", { ail: { state: C.RESTRAINED, rounds: MINUTE, escape: true } }) },
   "Faerie Fire": { level: 1, reach: "two", effect: e("spell", { ail: { state: C.OUTLINED, rounds: MINUTE } }) },
   Grease: { level: 1, reach: "two", effect: e("spell", { ail: PRONE }) },
   Sleep: { level: 1, reach: "sleep", up: 2, effect: { tag: "sleep", ail: { state: C.ASLEEP, rounds: MINUTE, fragile: true, shake: true } } },
@@ -603,7 +603,7 @@ export const HEXES: Record<string, Hex> = {
   "Divine Word": { level: 7, reach: "holy", effect: e("death") },
   "Power Word Stun": { level: 7, reach: "word", effect: { ail: { state: C.STUNNED, rounds: [1, 4] } } },
   "Dominate Monster": { level: 8, reach: "one", effect: e("spell", { tag: "charm", edge: "all", ail: { state: C.DOMINATED, rounds: HOUR } }) },
-  Maze: { level: 8, reach: "one", effect: { ail: { state: C.GONE, rounds: 100, escape: "action" } } },
+  Maze: { level: 8, reach: "one", effect: { ail: { state: C.GONE, rounds: 100, escape: true } } },
 };
 
 /** Abilities that change nothing here, by name, and why. Any monster. */

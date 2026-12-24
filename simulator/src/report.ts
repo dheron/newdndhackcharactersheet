@@ -94,7 +94,7 @@ export function buildReport(d: ReportData): string {
     })));
 
   h("Saving the fallen");
-  parts.push(`<p>Characters fell to 0 hit points ${int(all.fell)} times. In fights the party survived, ${int(all.fellDied)} characters died. ${int(all.finishedOff)} were finished off by a monster while down. The party ran from ${pct(sum(L.fled), sum(all.cellFights))} of its fights.</p>`);
+  parts.push(`<p>Characters fell to 0 hit points ${int(all.fell)} times. In fights the party survived, ${int(all.fellDied)} characters died. ${int(all.finishedOff)} were finished off by a monster while down. The party ran from ${pct(sum(L.fled), sum(all.cellFights))} of its fights and left ${int(all.leftBehind)} living characters behind.</p>`);
 
   const fights = sum(all.cellFights);
   h("Surprise and Backstab");
@@ -198,7 +198,7 @@ ${MONSTERS.filter((m) => m.note).map((m) => `<li>${esc(m.name)}: ${esc(m.note)}.
 
   h("Choices that are not in the docs");
   parts.push(`<ul>${d.options.noRetreat ? "<li>Nobody retreats.</li>" : `<li>The party runs once it is below ${100 * SETTINGS.retreatBelow}% of its total hit points or a character is dead (David). Everyone Disengages, so nobody is attacked on the way out (David). The party gets no XP or treasure from that fight, and is not chased.</li>
-<li>Nobody is left behind alive. Each standing character can carry one fallen ally, so the party cannot leave while more are down than standing. Anyone with free hands carries a body out. The other dead are left behind with their armour.</li>`}
+<li>The party does not wait for anyone who is held, swallowed, restrained, banished or dominated (David). They are lost. Each standing character can carry one fallen ally, so the party cannot leave while more are down than standing. Anyone with free hands carries a body out. The other dead are left behind with their armour.</li>`}
 <li>Each turn a caster heals an ally who is down or below ${100 * SETTINGS.healBelow}% of their hit points. Otherwise it casts an area spell if two or more enemies stand, then a single target spell, then attacks (David). It picks at random among the prepared spells that fit, and never casts at something the spell cannot hurt.</li>
 <li>It uses its highest slot when the party is outnumbered or below half its hit points, and its lowest otherwise (David). A cautious caster keeps its last slot for healing.</li>
 <li>Area spells hit the most dangerous enemy and have a 50% chance to hit each other enemy (David), whatever the size of the area.</li>
@@ -214,12 +214,12 @@ ${MONSTERS.filter((m) => m.note).map((m) => `<li>${esc(m.name)}: ${esc(m.note)}.
 <li>Monsters use abilities with a recharge or a daily limit as soon as they can do something. An ability they can use every turn is picked at random against their attacks, by how much it is worth.</li>
 <li>Monsters cast from their highest slot down, picking at random among spells that would do something. They announce and can lose a spell to a Constitution check, like characters. Legendary actions come after the party's turn, picked at random.</li>
 <li>Areas of a monster's spell that stay in place hurt once: characters step out.</li>
-<li>Getting out of a hold is free on the character's turn unless the manual says it takes an action.</li>
+<li>Getting out of a hold takes an action and a Strength check (David). A character who is held and nothing more goes on fighting instead.</li>
 <li>Constrictor Snake, Giant Constrictor Snake and Water Elemental ask for a "STR save", which does not exist. They use a Strength check.</li>
 <li>Characters look away from a gaze, which gives disadvantage on their attacks and the monster advantage. The surprised cannot.</li>
 <li>An ally uses its action to shake someone awake.</li>
-<li>The party does not run while someone alive is held, swallowed, restrained, banished or dominated. A paralyzed or sleeping ally is carried.</li>
-<li>Someone turned to stone is not dead, but too heavy to carry when the party runs. After a win, Greater Restoration (100 gp) brings them back at once or at the next long rest. Otherwise they are replaced.</li>
+<li>A paralyzed or sleeping ally is carried when the party runs.</li>
+<li>The party always saves someone turned to stone, even when it runs (David). Greater Restoration (100 gp) brings them back at once or at the next long rest. Otherwise they are replaced.</li>
 <li>Hit point maximum and Strength lost come back with any rest, unless a mummy's curse or an otyugh's disease keeps them down. A character with Remove Curse on their class list and a slot for it lifts a curse at a long rest.</li>
 <li>Strength tables start at 3, so a drained score of 1 or 2 counts as 3.</li>
 <li>A corroded weapon is replaced after the fight for free. Destroyed armour is bought again at the normal price.</li>

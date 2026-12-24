@@ -68,6 +68,8 @@ export class Stats {
   /** Turned to stone or left mindless, and how many never came back. Cursed, and cured. */
   stoned = 0;
   stoneLost = 0;
+  /** Held, swallowed or sent away when the party ran. */
+  leftBehind = 0;
   cursed = 0;
   uncursed = 0;
   armourLost = 0;

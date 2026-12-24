@@ -31,6 +31,7 @@ export class Fight extends MonsterSide {
     this.L = log;
     this.n = monsters.length;
     this.rounds = this.downs = this.deaths = 0;
+    this.left.length = 0;
     let shooters = Math.floor(monsters.length / 2);
     for (let i = 0; i < this.n; i++) {
       const f = this.foes[i]!;
@@ -103,7 +104,14 @@ export class Fight extends MonsterSide {
     if (this.lost()) return "lost";
     // The party Disengages, so leaving provokes no opportunity attacks (David). Each standing character
     // can carry one of the fallen, so the party cannot leave while more are down than standing.
+    // It does not wait for anyone who is held, swallowed or sent away (David).
     if (this.retreats && this.wantsOut(party) && canCarry(party)) {
+      for (const c of party) if (!c.dead && !c.stone && c.state & PINNED) {
+        if (log) log(`    ${c.build.name} cannot get away and is left behind`);
+        this.die(c, stats, c.ails.find((a) => a.state & PINNED)?.by?.def ?? null, null);
+        this.left.push(c);
+        stats.leftBehind++;
+      }
       if (log) log("    The party disengages and runs");
       return "fled";
     }
@@ -834,16 +842,17 @@ export class Fight extends MonsterSide {
   }
 }
 
-/** Can the standing characters carry everyone who is down or cannot move? Nobody is left held, swallowed or sent away. */
+/** Can the characters who are free to go carry everyone who is down or cannot move? */
 function canCarry(party: Character[]): boolean {
   let spare = 0;
+  let going = false;
   for (const c of party) {
-    if (c.dead || c.stone) continue;
-    if (c.state & PINNED) return false;
+    if (c.dead || c.stone || c.state & PINNED) continue;
+    if (c.hp > 0) going = true;
     if (c.state & C.FLEEING) continue;
     spare += c.hp > 0 && !(c.state & (LIMP | C.TRANCE | C.SONG)) ? 1 : -1;
   }
-  return spare >= 0;
+  return going && spare >= 0;
 }
 
 /** The slot to use: the highest left, or the lowest that works. 0 when there is none. */

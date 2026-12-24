@@ -30,7 +30,7 @@ export const HELPLESS = C.PARALYZED | C.ASLEEP;
 export const SHAKY = C.POISONED | C.FRIGHTENED | C.RESTRAINED | C.BLINDED | C.HAMPERED;
 /** Out of reach of the monsters, or fighting for them. */
 export const HIDDEN = C.GONE | C.SWALLOWED | C.FLEEING | C.DOMINATED;
-/** The party will not leave someone in this state behind. */
+/** Someone in this state cannot run with the party. */
 export const PINNED = C.HELD | C.SWALLOWED | C.RESTRAINED | C.GONE | C.DOMINATED;
 /** Ends when the monster that caused it dies. */
 const BOUND = C.HELD | C.SWALLOWED | C.SONG | C.FRIGHTENED | C.FLEEING | C.CHARMED | C.DOMINATED | C.WRAPPED | C.HAMPERED;

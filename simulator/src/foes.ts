@@ -92,6 +92,8 @@ export abstract class MonsterSide {
   /** The party is surprised, or the monsters are. */
   surprised = false;
   ambush = false;
+  /** Left behind when the party ran. */
+  readonly left: Character[] = [];
   protected party: Character[] = [];
   protected S!: Stats;
   protected L: Log = null;
@@ -377,16 +379,21 @@ export abstract class MonsterSide {
     this.injure(a.by!, c, this.dice.roll(n, s) + flat, a.src, type);
     if (a.ail.corrodes) this.eat(c);
   }
-  /** A Strength check to get free. Casters who can still cast do not spend their action on it. */
+  /** Held, and nothing more: the holder does nothing with it, so the character goes on fighting. */
+  private harmless(a: Ailment): boolean {
+    if (a.state !== C.HELD || a.ail.dot || !a.by) return false;
+    const { kit } = a.by;
+    if (kit.crush || kit.needs || kit.hit.some((r) => r.effect.holding)) return false;
+    for (const k in kit.acts) if (kit.acts[k]!.reach === "held") return false;
+    return true;
+  }
+  /** An action and a Strength check to get free (David). Casters who can still cast do not spend their action on it. */
   private escape(a: Ailment, c: Character): void {
-    const how = a.ail.escape;
-    if (!how || c.lost) return;
+    if (!a.ail.escape || c.lost || this.harmless(a)) return;
     const maze = (a.state & C.GONE) !== 0;
     if (c.state & LIMP & ~a.state) return;
-    if (how === "action") {
-      if (a.state === C.RESTRAINED && c.caster) return;
-      c.lost = 1;
-    }
+    if (a.state === C.RESTRAINED && c.caster) return;
+    c.lost = 1;
     // A creature stunned by being held can still try, or it could never get free.
     const free = maze ? check(c, "INT", this.dice, { plus: 5 }) : check(c, "STR", this.dice, { evenLimp: true, hard: !!a.ail.stuck });
     if (free) cure(c, (x) => x === a);
