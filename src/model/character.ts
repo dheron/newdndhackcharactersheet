@@ -4,6 +4,7 @@ import type { ClassName, SaveKey, Stat } from "../rules";
 import type { StatRoll } from "../engine/abilities";
 import { noCoins, type Coins } from "../engine/coins";
 import { isRangedWeapon, weaponByName } from "../engine/equipment";
+import { dropUnfitSpells } from "../engine/spellbook";
 
 const isRanged = (name: string) => isRangedWeapon(weaponByName(name));
 
@@ -237,7 +238,7 @@ export function fromFileText(text: string): Character {
   play.melee = play.melee.map((r) => ({ ...r, name: rename(r.name) }));
   play.ranged = play.ranged.map((r) => ({ ...r, name: rename(r.name) }));
   if (slotsSpent || prepared || spellAttackMisc) play.casting[classes[0]!] = { slotsSpent: slotsSpent ?? [], prepared: prepared ?? [], spellAttackMisc: spellAttackMisc ?? 0 };
-  return { ...c, play };
+  return dropUnfitSpells({ ...c, play });
 }
 
 export function fileNameFor(c: Character): string {

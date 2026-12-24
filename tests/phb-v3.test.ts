@@ -9,7 +9,7 @@ import { statBonuses } from "../src/engine/derive";
 import { emptyDraft, experienceSlots, knownSpellCount, stepComplete, toCharacter, withClasses, type Draft } from "../src/creation/draft";
 import { copyCost, recordCopy } from "../src/engine/spellbook";
 import { abilityName, choiceHint, currentAbilities, inventoryCount, sheetFor, takesNote } from "../src/sheet/derived";
-import type { Character } from "../src/model/character";
+import { fromFileText, toFileText, type Character } from "../src/model/character";
 
 const rolls = (values: number[]): StatRoll[] => STATS.map((stat, pick) => ({ stat, pick, method: "t", dice: [values[pick]!], kept: [values[pick]!], total: values[pick]! }) as StatRoll);
 
@@ -215,5 +215,26 @@ describe("Player's Handbook v3", () => {
       expect(inventoryCount({ ...f, play: { ...f.play, inventory: ["2 x Dagger", "Long Sword"] } }, "Dagger")).toBe(2);
       expect(inventoryCount({ ...f, play: { ...f.play, inventory: ["Dagger"] } }, "Dagger")).toBe(1);
     });
+  });
+});
+
+describe("Spellbooks of 24 December 2026", () => {
+  it("takes Feeblemind out of a saved Bard's spellbook, and keeps it for a Wizard/Bard", () => {
+    const withFeeblemind = (c: Character): Character => {
+      const cls = c.classes.includes("Bard") ? "Bard" : c.classes[0]!;
+      return {
+        ...c,
+        knownSpells: [...c.knownSpells, "Feeblemind", "Fireball"],
+        levelUps: [{ cls, level: 2, roll: 4, hpGain: 4, cantrips: [], knownSpells: ["Feeblemind"], expertise: [], magicalSecrets: [] }],
+        play: { ...c.play, casting: { ...c.play.casting, Bard: { slotsSpent: [], prepared: ["Feeblemind", "Fireball"], spellAttackMisc: 0 } } },
+      };
+    };
+    const bard = fromFileText(toFileText(withFeeblemind(make(["Bard"]))));
+    expect(bard.knownSpells).not.toContain("Feeblemind");
+    expect(bard.knownSpells).toContain("Fireball");
+    expect(bard.levelUps[0]!.knownSpells).toEqual([]);
+    expect(bard.play.casting.Bard!.prepared).toEqual(["Fireball"]);
+    const both = fromFileText(toFileText(withFeeblemind(make(["Wizard", "Bard"], "Elf (High)"))));
+    expect(both.knownSpells).toContain("Feeblemind");
   });
 });

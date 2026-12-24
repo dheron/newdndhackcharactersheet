@@ -15,6 +15,38 @@ export function spellLevelOf(name: string, cls: ClassName): number | null {
   return m ? Number(m[1]) : null;
 }
 
+/** Highest spell level the class has slots for. */
+const maxSpellLevel = (cls: ClassName) => Math.max(0, ...(classes[cls].spellSlots ?? []).map((row) => row.length));
+
+/** Whether a spellbook class can hold the spell: its level is one the class has slots for. */
+export function fitsSpellbook(name: string, cls: ClassName): boolean {
+  const level = spellLevelOf(name, cls);
+  return level !== null && level <= maxSpellLevel(cls);
+}
+
+/**
+ * Removes spellbook spells that none of the character's spellbook classes can hold. A spell
+ * that moved above a class's highest slot level (Feeblemind left the Bard list for 8th level,
+ * spellbooks of 24 December 2026) leaves a saved character's spellbook and prepared lists.
+ */
+export function dropUnfitSpells(c: Character): Character {
+  const bookClasses = c.classes.filter((cls) => classes[cls].knownSpells);
+  if (bookClasses.length === 0) return c;
+  const fits = (s: string) => bookClasses.some((cls) => fitsSpellbook(s, cls));
+  if (c.knownSpells.every(fits)) return c;
+  const casting = { ...c.play.casting };
+  for (const cls of bookClasses) {
+    const cp = casting[cls];
+    if (cp) casting[cls] = { ...cp, prepared: cp.prepared.filter((s) => !c.knownSpells.includes(s) || fitsSpellbook(s, cls)) };
+  }
+  return {
+    ...c,
+    knownSpells: c.knownSpells.filter(fits),
+    levelUps: c.levelUps.map((u) => ({ ...u, knownSpells: u.knownSpells.filter(fits) })),
+    play: { ...c.play, casting },
+  };
+}
+
 /** Hours and gp for copying one spell of the given level. */
 export function copyCost(cls: ClassName, source: CopySource, spellLevel: number): { hours: number; gp: number } {
   const rules = classes[cls].knownSpells?.copying;
