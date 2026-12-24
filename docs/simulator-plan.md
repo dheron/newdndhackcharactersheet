@@ -232,13 +232,19 @@ Every priced line of the Weapons and Armour tabs of the Magic Items sheet is in 
 
 **Item check.** Each run also tries every weapon in 1,000 fights, held by whoever in a party gains most, at the middle of its rarity's level band. The report compares it with the middle weapon of its rarity. Armour is offered to random characters, to see how many it would improve.
 
+David's rulings:
+
+- A silvered weapon costs 50 gp plus twice its ordinary price. The handbook does not say so yet.
+- A blunt backup weapon has to be bought, and the class has to be able to use it.
+- The party runs when it cannot hurt a monster. The simulator runs as soon as one enemy left is like that, even beside others.
+- Whoever is left behind while held is lost for good, with their items.
+
 Claude's assumptions, waiting for David:
 
 - **Who gets what:** each item goes to whoever gains most, by average damage or by AC. The rest stays with the party. A dead character's items stay with the party if it has the body.
 - **Left open in the sheet:** the weapon or armour is picked at random. "Sword" means any sword, rapier or scimitar. So is the monster type of Weapon +1 with conditional +3 and the Arrow of Slaying, the colour of a Dragon Slayer, and the damage type of armour of Resistance.
-- **Choice of weapon:** everyone whose weapon does no bludgeoning damage also carries an ordinary blunt one, free. They use whichever hurts the enemy most, and changing takes no time.
-- **Monsters nobody can hurt:** the party runs when nobody standing has a weapon or an attack spell that can hurt any enemy left.
-- **Silver** is ignored: the handbook has no price or rule for silvered weapons.
+- **Choice of weapon:** characters use whichever weapon hurts the enemy most, and changing takes no time.
+- **Silver:** fighting characters buy a silvered copy of their melee weapon from level 3, after armour. "Silver Half" means it does half damage to a monster that is immune to it otherwise.
 - **Hurled weapons** do double damage only when no enemy is next to the thrower. A Dagger of Throwing is thrown once, at the start of the fight.
 - **Dancing Sword:** one more attack each turn while its owner fights with another weapon. **Defender:** the bonus goes to AC while its owner is below half hit points.
 - **Vorpal Sword:** cannot behead oozes, plants, elementals, swarms, hydras, beholders and will-o'-wisps.
@@ -270,7 +276,7 @@ If most parties die early, few will reach the high levels. The report always sho
 
 ## Smaller defaults
 
-- Buying covers the handbook's armour table only. Magic armour has to be found.
+- Buying covers the handbook's armour table, a blunt weapon and a silvered one. Magic armour has to be found.
 - The party keeps a dead character's items. Replacements arrive with starting equipment, after the next long rest.
 - Raise Dead and similar spells are used when the party can cast them and pay for them.
 
@@ -305,5 +311,19 @@ If most parties die early, few will reach the high levels. The report always sho
 | The same, with damage and healing spells | 68% | 43% | 15% | 1.2% |
 | The same, with monster abilities | 56% | 13% | 0.5% | 0.01% |
 | The same, with magic weapons and armour, and David's rulings on holds and statues | 56% | 13% | 0.7% | 0.01% |
+| The same, with silvered and blunt weapons bought | 56% | 13% | 0.7% | 0.01% |
 
 No party reached level 20. Groups of 3 to 5 monsters are still the main cause of failure. A party at full hit points loses 4% of those fights at dungeon level 1, 31% at level 10 and 62% at level 15. Before monster abilities it was 3%, 16% and 39%.
+
+What gear is worth, 10,000 campaigns each:
+
+| Buys armour | Magic items used | Reached level 5 | Level 7 |
+|---|---|---|---|
+| No | None | 6.8% | 0.5% |
+| No | Weapons and armour | 8.9% | 1.4% |
+| Yes | None | 11.6% | 1.5% |
+| Yes | Armour only | 12.1% | 1.8% |
+| Yes | Weapons only | 13.2% | 2.4% |
+| Yes | Weapons and armour | 13.4% | 2.8% |
+
+Ordinary armour matters most. By level 5, 96% of characters have the best ordinary armour they can wear, and gold piles up with nothing to buy. Only 9% wear magic armour at level 5.

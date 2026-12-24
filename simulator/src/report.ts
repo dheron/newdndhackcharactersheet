@@ -188,12 +188,12 @@ export function buildReport(d: ReportData): string {
   }
 
   const stuck = MONSTERS.filter((m) => all.useless[m.id]! + d.levels.useless[m.id]! > 0).map((m) => ({ m, n: all.useless[m.id]! + d.levels.useless[m.id]!, f: all.monster.fights[m.id]! + d.levels.monster.fights[m.id]! })).sort((x, y) => y.n / y.f - x.n / x.f);
-  h("Monsters the party could not hurt", "Fights where nobody left standing had a weapon or an attack spell that could hurt any enemy left, so the party ran if it could. Includes the level check.");
+  h("Monsters the party could not hurt", "Fights with an enemy that nobody left standing had a weapon or an attack spell to hurt, so the party ran if it could (David). Includes the level check.");
   parts.push(table(["Monster", "DL", "Fights", "Could not be hurt"], stuck.slice(0, 15).map(({ m, n, f }) => [m.name, dlText(m.dl), int(f), pct(n, f)])));
 
-  h("Gold and treasure", "Per party that reached the level. Gold earned is coins, gems and art. It can be spent only on armour and on diamonds to raise the dead. Gold in hand is after the last long rest of the level, averaged over long rests.");
-  parts.push(table(["Level", "Gold earned", "Spent on armour", "Spent on raising the dead", "Gold in hand", "Magic items found", "Their value (gp)", "XP from monsters", "XP from treasure"],
-    LEVELS.filter((l) => L.rooms[l]! > 0).map((l) => { const n = L.reached[l]!; return [l, int(L.coins[l]! / n), int(L.armourSpend[l]! / n), int(L.raiseSpend[l]! / n), L.longRests[l] ? int(L.unspent[l]! / L.longRests[l]!) : "", per(L.items[l]!, n), int(L.itemValue[l]! / n), int(L.monsterXp[l]! / n), int(L.treasureXp[l]! / n)]; })));
+  h("Gold and treasure", "Per party that reached the level. Gold earned is coins, gems and art. It can be spent only on ordinary armour, ordinary and silvered weapons, and diamonds to raise the dead. Gold in hand is after the last long rest of the level, averaged over long rests.");
+  parts.push(table(["Level", "Gold earned", "Suits of armour bought", "Spent on armour", "Spent on weapons", "Spent on raising the dead", "Gold in hand", "Magic items found", "Their value (gp)", "XP from monsters", "XP from treasure"],
+    LEVELS.filter((l) => L.rooms[l]! > 0).map((l) => { const n = L.reached[l]!; return [l, int(L.coins[l]! / n), per(L.armourBought[l]!, n), int(L.armourSpend[l]! / n), int(L.weaponSpend[l]! / n), int(L.raiseSpend[l]! / n), L.longRests[l] ? int(L.unspent[l]! / L.longRests[l]!) : "", per(L.items[l]!, n), int(L.itemValue[l]! / n), int(L.monsterXp[l]! / n), int(L.treasureXp[l]! / n)]; })));
   parts.push(table(["Magic items found", "Number"], RARITIES.map((r, i) => [r, int(ITEMS.reduce((t, x) => t + (x.rarity === i ? all.itemsFound[x.id]! : 0), 0))])));
 
   h("Sample failures", "The campaigns that got furthest before failing. Replay any seed to read its full log. All failures are in failures.jsonl.");
@@ -209,7 +209,6 @@ export function buildReport(d: ReportData): string {
   parts.push(`<ul><li>Scrolls, potions and miscellaneous magic items. Those found are counted and their value gives XP.</li>
 <li>Control, protection, weapon and summoning spells. Casters carry them but never cast them.</li>
 ${Object.entries(NOT_MODELLED).map(([s, why]) => `<li>${esc(s)}: ${esc(why)}.</li>`).join("\n")}
-<li>Silver weapons: the Player's Handbook has no price or rule for them, so Silver Half and "except silvered" are ignored.</li>
 <li>Turn Undead, Wild Shape, Bardic Inspiration, Aura of Protection, Dragonborn breath and other racial powers.</li>
 ${PARTLY.map((x) => `<li>${esc(x)}.</li>`).join("")}
 ${MONSTERS.filter((m) => m.note).map((m) => `<li>${esc(m.name)}: ${esc(m.note)}.</li>`).join("")}</ul>`);
@@ -258,8 +257,9 @@ ${MONSTERS.filter((m) => m.note).map((m) => `<li>${esc(m.name)}: ${esc(m.note)}.
 <li>Magic items go to whoever gains most from them, by average damage against a typical AC or by AC. The party keeps the rest. A dead character's items stay with the party if it has the body, and are lost otherwise.</li>
 <li>Where the sheet leaves the weapon or armour open, such as Martial Weapon +2, it is picked at random. "Sword" means any sword, rapier or scimitar.</li>
 <li>Weapon +1 with conditional +3 and the Arrow of Slaying work against one monster type, picked at random. A Dragon Slayer's double damage is against one colour, picked at random.</li>
-<li>Every character whose weapon does no bludgeoning damage also carries an ordinary blunt one. Characters use whichever weapon hurts the enemy most, and changing weapon is free.</li>
-<li>The party runs from a fight when nobody has a weapon or spell that can hurt any enemy left.</li>
+<li>A character whose weapon does no bludgeoning damage buys an ordinary blunt one the class can use (David), as soon as there is gold. Characters use whichever weapon hurts the enemy most, and changing weapon takes no time.</li>
+<li>From level ${SETTINGS.silverFrom}, once armour is bought, fighting characters buy a silvered copy of their melee weapon for 50 gp plus twice its price (David). "Silver Half" means it does half damage to a monster that is immune to it otherwise.</li>
+<li>The party runs from a fight when there is an enemy left that nobody standing has a weapon or spell to hurt (David), even if others can still be hurt.</li>
 <li>Hurled weapons do double damage only when no enemy is next to the thrower. A Dagger of Throwing is thrown once, at the start of the fight.</li>
 <li>A Dancing Sword adds one attack each turn while its owner fights with another weapon. A Defender's bonus goes to AC while its owner is below half hit points.</li>
 <li>A Vorpal Sword cannot behead oozes, plants, elementals, swarms, hydras, beholders and will-o'-wisps.</li>

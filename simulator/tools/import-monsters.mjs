@@ -75,6 +75,9 @@ for (const block of text.split(/\n### /).slice(1)) {
   if (below("Immune")) guard.immune = below("Immune");
   if (below("Resist")) guard.resist = below("Resist");
   if (/\*\*Blunt Magic Only:\*\*/.test(block)) guard.blunt = true;
+  // The share of a silvered weapon's damage that gets through.
+  if (/Silver Half/.test(italic)) guard.silver = 0.5;
+  if (/except silvered/.test(italic)) guard.silver = 1;
   // Resist, Immune and Vulnerable against each kind of damage.
   const takes = {};
   let holdable = true;

@@ -6,6 +6,8 @@ export const SETTINGS = {
   /** Wandering monsters arrive on a 1 on this die (approved by David). */
   wanderDie: 6,
   roomsPerCheck: 3,
+  /** Characters buy silvered weapons from this level. The first monsters that silver matters to are DL 4. */
+  silverFrom: 3,
   shortRestChecks: 1,
   longRestChecks: 2,
   waitHoursPerCheck: 4,

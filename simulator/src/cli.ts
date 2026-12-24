@@ -63,7 +63,12 @@ async function main(): Promise<void> {
   if (retreat !== "on" && retreat !== "off") throw new Error("--retreat is on or off");
   if (retreat === "off") options.noRetreat = true;
   const items = flag("items") ?? "on";
-  if (items !== "on" && items !== "off") throw new Error("--items is on or off");
+  if (!["on", "off", "weapons", "armour"].includes(items)) throw new Error("--items is on, off, weapons or armour");
+  if (items === "weapons") options.only = "Weapon";
+  if (items === "armour") options.only = "Armour";
+  const buy = flag("buy-armour") ?? "on";
+  if (buy !== "on" && buy !== "off") throw new Error("--buy-armour is on or off");
+  if (buy === "off") options.noArmour = true;
   if (items === "off") options.noItems = true;
   const party = flag("party");
   if (party) {

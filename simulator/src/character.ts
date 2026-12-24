@@ -96,6 +96,7 @@ export class Weapon {
   plus = 0;
   /** The magic item, if it is one. */
   item: Found | null = null;
+  silver = false;
   /** Blood drunk in this fight (Bone Sword). */
   fury = 0;
   /** Lost to corrosion in this fight. */
@@ -134,7 +135,9 @@ export class Character {
   off: Weapon | null = null;
   /** Magic items in use. */
   worn: Worn = { main: null, melee: null, off: null, spare: null, dancer: null, opener: null, arrow: null, armour: null, shield: null };
-  /** Other weapons to turn to when a monster shrugs off the first: an ordinary blunt one, and a spare magic one. */
+  /** Ordinary weapons bought to have at hand. */
+  bought: { name: string; silver: boolean }[] = [];
+  /** Other weapons to turn to when a monster shrugs off the first: those bought, the old one, and a spare magic one. */
   pack: Weapon[] = [];
   dancer: Weapon | null = null;
   opener: Weapon | null = null;
@@ -233,7 +236,7 @@ function dieOf(text: string, twoHands: boolean): [number, number] {
 const TYPE_BITS: Record<string, number> = { B: 1, P: 2, S: 4 };
 /** The weapon table, read once. */
 const WEAPONS = new Map(weapons.map((x) => [x.name, {
-  one: dieOf(x.damage!, false), two: dieOf(x.damage!, true), ranged: isRangedWeapon(x), slashing: x.type === "S",
+  cost: x.cost!, one: dieOf(x.damage!, false), two: dieOf(x.damage!, true), ranged: isRangedWeapon(x), slashing: x.type === "S",
   types: x.type!.split("/").reduce((t, b) => t + TYPE_BITS[b]!, 0), loading: x.traits.includes("Loading"), heavy: x.traits.includes("Heavy"), twoHanded: x.traits.includes("Two-Handed"),
 }]));
 /** item: the magic weapon to use in place of the named one. */
@@ -304,9 +307,11 @@ function arms(c: Character): void {
   c.dancer = worn.dancer ? setWeapon(c.dancer ?? new Weapon(), "", c, false, worn.dancer) : null;
   c.opener = worn.opener ? setWeapon(c.opener ?? new Weapon(), "", c, false, worn.opener) : null;
   c.pack.length = 0;
-  // Everyone carries something blunt for skeletons and the like.
-  const close = c.melee ?? c.main;
-  if (!(close.types & 1)) c.pack.push(setWeapon(new Weapon(), BLUNT.find((n) => mayWield(cls, c.elf, 1, n) && (twoHands && !small ? true : n !== "Maul") && (n === "Maul" ? close.twoHanded : true))!, c, twoHands));
+  for (const b of c.bought) {
+    const x = setWeapon(new Weapon(), b.name, c, twoHands);
+    x.silver = b.silver;
+    c.pack.push(x);
+  }
   if (worn.spare) c.pack.push(setWeapon(new Weapon(), "", c, twoHands, worn.spare));
   // A magic weapon may be a poor choice against one monster, so the old one stays in the pack.
   if (worn.main) c.pack.push(setWeapon(new Weapon(), small ? small.weapon : c.build.weapon, c, twoHands));
@@ -421,6 +426,29 @@ export function levelUp(c: Character, dice: Dice): number {
 }
 
 const ARMOUR = armour.filter((a) => a.baseAC !== null);
+
+/** A silvered weapon costs 50 gp and twice its ordinary price (David). */
+export const silverCost = (name: string) => 50 + 2 * WEAPONS.get(name)!.cost;
+/** The next weapon worth buying to have at hand, or null: something blunt for skeletons and the like, then a silvered one. */
+export function nextWeapon(c: Character, silver: boolean): { name: string; silver: boolean; cost: number } | null {
+  const cls = c.build.cls;
+  const small = isSmall(c.race.name) && c.build.small;
+  const close = c.melee ?? c.main;
+  const oneHand = c.shield || !!c.build.offHand;
+  if (!silver) {
+    if (close.types & 1 || c.bought.some((b) => !b.silver)) return null;
+    const name = BLUNT.find((n) => mayWield(cls, c.elf, c.level, n) && !(oneHand && twoHanded(n)) && (n !== "Maul" || (close.twoHanded && !small)));
+    return name ? { name, silver, cost: WEAPONS.get(name)!.cost } : null;
+  }
+  // Casters stay with their spells.
+  if ((c.caster && !c.front) || c.bought.some((b) => b.silver)) return null;
+  const name = c.build.meleeWeapon ?? (small ? small.weapon : c.build.weapon);
+  return { name, silver, cost: silverCost(name) };
+}
+export function buyWeapon(c: Character, w: { name: string; silver: boolean }): void {
+  c.bought.push({ name: w.name, silver: w.silver });
+  arms(c);
+}
 
 /** The best AC this character can buy with the gold available, or null. */
 export function bestArmour(c: Character, gold: number): { name: string; cost: number; ac: number } | null {

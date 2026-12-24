@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
 import { Campaign } from "../src/campaign";
-import { BUILDS, bestArmour, corrode, equip, gain, newCharacter, outfit, slotsOf, wear, wearWeapon, type Character, type Slot } from "../src/character";
+import { BUILDS, bestArmour, buyWeapon, corrode, equip, gain, newCharacter, nextWeapon, outfit, slotsOf, wear, wearWeapon, type Character, type Slot } from "../src/character";
 import { save } from "../src/conditions";
 import { Fight } from "../src/fight";
-import { EMPTY_TIERS, GEAR, beheads, fromTable, make, priceOf, type Found } from "../src/magic";
+import { EMPTY_TIERS, GEAR, beheads, fromTable, make, mayWield, priceOf, type Found } from "../src/magic";
 import { MONSTERS, type Monster } from "../src/monsters";
 import { Dice } from "../src/rng";
 import { STYLES } from "../src/settings";
@@ -111,8 +111,11 @@ test("the party runs from a monster it cannot hurt", () => {
 test("a blunt weapon comes out for a monster that blades hardly hurt", () => {
   const dice = seeded(6);
   const c = hero(dice, "fighter-shield", {});
-  expect(c.pack.some((w) => w.types & 1)).toBe(true);
   const m = dummy({ picky: true, takes: { slashing: 0, piercing: 0 } });
+  expect(perHit(c, m)).toBe(0);
+  buyWeapon(c, nextWeapon(c, false)!);
+  expect(c.pack[0]!.name).toBe("Warhammer");
+  expect(nextWeapon(c, false)).toBeNull();
   expect(perHit(c, m)).toBeGreaterThan(0);
 });
 
@@ -213,4 +216,40 @@ test("a party started at a high level carries the items David's economy expects"
   expect(plus(true)).toBe(0);
   const p = plus(false);
   expect(p).toBeGreaterThan(2);
+});
+
+test("a silvered weapon costs 50 gp and twice the price, and does its share", () => {
+  const dice = seeded(12);
+  const c = hero(dice, "fighter-shield");
+  const w = nextWeapon(c, true)!;
+  expect(w).toEqual({ name: "Long Sword", silver: true, cost: 80 });
+  const plain = perHit(c, dummy());
+  const devil = dummy({ picky: true, guard: { immune: 1, silver: 0.5 } });
+  expect(perHit(c, devil)).toBe(0);
+  buyWeapon(c, w);
+  expect(Math.abs(perHit(c, devil) - plain / 2)).toBeLessThan(1);
+  expect(Math.abs(perHit(c, dummy({ picky: true, guard: { resist: 1, silver: 1 } })) - plain)).toBeLessThan(1);
+  expect(nextWeapon(c, true)).toBeNull();
+  expect(by("Pit Fiend").guard).toEqual({ immune: 3, silver: 0.5 });
+  expect(by("Wight").guard).toEqual({ resist: 1, silver: 1 });
+});
+
+test("everyone can use the weapons they buy", () => {
+  const dice = seeded(13);
+  for (let i = 0; i < 400; i++) {
+    const c = newCharacter(dice);
+    for (const silver of [false, true]) {
+      const w = nextWeapon(c, silver);
+      if (!w) continue;
+      expect(mayWield(c.build.cls, c.elf, c.level, w.name), `${c.build.id}: ${w.name}`).toBe(true);
+      buyWeapon(c, w);
+      if (c.shield || c.build.offHand) expect(c.pack.at(-1)!.twoHanded, `${c.build.id}: ${w.name}`).toBe(false);
+    }
+  }
+});
+
+test("one enemy nobody can hurt is enough to run, even beside others", () => {
+  const dice = seeded(14);
+  const party = [hero(dice, "fighter-great")];
+  expect(new Fight(dice).run(party, [dummy(), dummy({ picky: true, guard: { immune: 1 } })], cautious, new Stats(), null)).toBe("fled");
 });

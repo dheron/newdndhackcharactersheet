@@ -150,19 +150,28 @@ export class Fight extends MonsterSide {
   /** Some monster in this fight shrugs off some weapons. */
   private picky = false;
   private stumped = false;
-  /** Nobody standing has a weapon or a spell that can hurt any enemy left. */
+  /** There is an enemy left that nobody standing has a weapon or a spell to hurt, so the fight cannot be won (David: then the party flees). */
   private hopeless(party: Character[]): boolean {
     for (let i = 0; i < this.n; i++) {
       const f = this.foes[i]!;
       if (f.hp <= 0) continue;
-      for (const c of party) {
-        if (c.hp <= 0) continue;
-        if (this.dent(c, this.arm(c, c.main, f), f) > 0 || c.running.some((r) => SPELLS[r.id]!.use === "attack") || this.attackChoices(c, false, true).length || this.attackChoices(c, true, true).length) return false;
-      }
+      if (f.def.guard === null || party.some((c) => c.hp > 0 && this.canHurt(c, f))) continue;
+      if (!this.stumped) this.S.useless[f.def.id]!++;
+      if (!this.stumped && this.L) this.L(`    Nobody can hurt ${f.label}`);
+      this.stumped = true;
+      return true;
     }
-    if (!this.stumped) for (const id of new Set(this.foes.slice(0, this.n).filter((f) => f.hp > 0).map((f) => f.def.id))) this.S.useless[id]!++;
-    this.stumped = true;
-    return true;
+    return false;
+  }
+  private canHurt(c: Character, f: Foe): boolean {
+    if (this.dent(c, this.arm(c, c.main, f), f) > 0) return true;
+    for (const id of c.ready) {
+      const s = SPELLS[id]!;
+      if (s.use !== "attack") continue;
+      const slot = slotFor(c, s, true);
+      if (slot > 0 && this.spellValue(s, slot, f) > 0) return true;
+    }
+    return c.running.some((r) => SPELLS[r.id]!.use === "attack" && this.spellValue(SPELLS[r.id]!, SPELLS[r.id]!.level, f) > 0);
   }
 
   // ---- Weapons against particular monsters ----
@@ -173,8 +182,9 @@ export class Fight extends MonsterSide {
     let share = 1;
     if (guard) {
       const plus = w.item?.gear.pierces ?? w.plus;
-      if ((guard.blunt && (!plus || !(w.types & 1))) || plus < (guard.immune ?? 0)) return 0;
-      if (plus < (guard.resist ?? 0)) share = 0.5;
+      if ((guard.blunt && (!plus || !(w.types & 1))) || plus < (guard.immune ?? 0)) share = 0;
+      else if (plus < (guard.resist ?? 0)) share = 0.5;
+      if (w.silver) share = Math.max(share, guard.silver ?? 0);
     }
     let best = 0;
     if (w.types & 1) best = Math.max(best, takes.bludgeoning ?? 1);
@@ -633,15 +643,7 @@ export class Fight extends MonsterSide {
 
   /** The best enemy for a spell, leaving out those it cannot hurt. */
   private spellTarget(s: Spell, slot: number, not: Foe[] = []): Foe | null {
-    const value = (f: Foe) => {
-      if (not.includes(f) || !affects(s, slot, f)) return -1;
-      if (s.special === "kill") return f.hp <= 100 ? f.hp : -1;
-      if (s.special === "prismatic") return 35;
-      let t = 0;
-      const parts = s.parts.length ? s.parts : (s.lasts?.parts ?? []);
-      for (const p of parts) t += averagePart(p, slot - s.level) * multiplier(f, p.type);
-      return t > 0 ? t * Math.max(1, s.rays) : -1;
-    };
+    const value = (f: Foe) => (not.includes(f) ? -1 : this.spellValue(s, slot, f));
     const near = s.attack === "melee" && !s.floats;
     return this.best(!near, value) ?? (near ? this.best(true, value) : null);
   }
@@ -958,6 +960,16 @@ export class Fight extends MonsterSide {
   }
 
   /** Whether anyone is still in an area this caster keeps in place. No caster: in any area of this spell. */
+  /** Average damage of a spell to one enemy, or below 0 if none. */
+  private spellValue(s: Spell, slot: number, f: Foe): number {
+    if (!affects(s, slot, f)) return -1;
+    if (s.special === "kill") return f.hp <= 100 ? f.hp : -1;
+    if (s.special === "prismatic") return 35;
+    let t = 0;
+    const parts = s.parts.length ? s.parts : (s.lasts?.parts ?? []);
+    for (const p of parts) t += averagePart(p, slot - s.level) * multiplier(f, p.type);
+    return t > 0 ? t * Math.max(1, s.rays) : -1;
+  }
   private inside(id: number, c: Character | null): boolean {
     for (let i = 0; i < this.n; i++) {
       const f = this.foes[i]!;

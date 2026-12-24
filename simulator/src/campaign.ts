@@ -1,6 +1,6 @@
 // One campaign: a random party from level 1 until everyone reaches level 20 or everyone is dead.
 import { spells } from "../../src/rules";
-import { CLASS_TABLES, bestArmour, drainStrength, equip, gain, levelUp, newCharacter, outfit, refresh, slotsOf, strip, wear, type Character } from "./character";
+import { CLASS_TABLES, bestArmour, buyWeapon, drainStrength, equip, gain, levelUp, newCharacter, nextWeapon, outfit, refresh, slotsOf, strip, wear, type Character } from "./character";
 import { GEAR, fromTable, make, ofRarity, type Found, type Gear } from "./magic";
 import { COIN_SETS, MAX_DUNGEON_LEVEL, emptyRoomDl, rollCoins, rollEncounter, rollItems, rollRoom, rollWandering, type Encounter, type FightKind, type Item } from "./dungeon";
 import { mends, save } from "./conditions";
@@ -33,6 +33,10 @@ export interface Options {
   noRetreat?: boolean;
   /** Nobody uses magic items, to compare with. */
   noItems?: boolean;
+  /** Only magic weapons, or only magic armour, are used. */
+  only?: "Weapon" | "Armour";
+  /** The party buys no armour, to compare with. */
+  noArmour?: boolean;
   /** Build ids for a fixed party; random when missing. */
   party?: number[];
 }
@@ -78,6 +82,7 @@ export class Campaign {
     this.spareArmour.clear();
     for (let i = 0; i < SETTINGS.partySize; i++) this.join(this.options.party?.[i]);
     if (this.options.startLevel) this.raise(this.options.startLevel);
+    else this.shop(1);
     stats.campaigns++;
     let level = this.dungeonLevel();
     let best = level;
@@ -133,14 +138,22 @@ export class Campaign {
       c.xp = CLASS_TABLES[c.build.cls].xp[level - 1]!;
       levelUp(c, this.dice);
       const a = bestArmour(c, Infinity);
-      if (a) wear(c, a.name);
+      if (a && !this.options.noArmour) wear(c, a.name);
+      for (const silver of [false, true]) {
+        const w = (!silver || level >= SETTINGS.silverFrom) && nextWeapon(c, silver);
+        if (w) buyWeapon(c, w);
+      }
       if (c.build.cls === "Paladin") c.layOnHands = 5 * c.level;
       c.slots = [...c.slotsMax];
     }
     if (this.options.noItems) return;
     // What David's Loot and Magic Item Economy expects a party to have found by now, +1 to +3.
     EXPECTED[level - 1]!.forEach((n, i) => {
-      for (; n > 0; n--) this.stash.push(ofRarity(i >> 1, i % 2 ? "Armour" : "Weapon", this.dice));
+      const kind = i % 2 ? "Armour" : "Weapon";
+      for (; n > 0; n--) {
+        const item = ofRarity(i >> 1, kind, this.dice);
+        if (!this.options.only || this.options.only === kind) this.stash.push(item);
+      }
     });
     this.shareOut(this.stash.splice(0));
   }
@@ -435,7 +448,7 @@ export class Campaign {
     for (const i of items) {
       value += i.value;
       stats.itemsFound[i.id]!++;
-      if (this.options.noItems || !/ (Weapon|Armour) /.test(i.name)) continue;
+      if (this.options.noItems || !/ (Weapon|Armour) /.test(i.name) || (this.options.only && !i.name.includes(` ${this.options.only} `))) continue;
       const item = fromTable(i.name, dice);
       if (!item) stats.blanks++;
       else {
@@ -460,6 +473,23 @@ export class Campaign {
 
   /** Better armour, bought between fights: the front line first. */
   private shop(level: number): void {
+    this.arm(level, false);
+    if (!this.options.noArmour) this.dress(level);
+    if (level >= SETTINGS.silverFrom) this.arm(level, true);
+  }
+  /** An ordinary blunt weapon, then a silvered one, for monsters that shrug off the rest. */
+  private arm(level: number, silver: boolean): void {
+    for (const c of this.party) {
+      const w = nextWeapon(c, silver);
+      if (!w || w.cost > this.gold) continue;
+      if (this.log) this.log(`  ${c.build.name} buys a ${silver ? "silvered " : ""}${w.name} for ${w.cost} gp`);
+      this.gold -= w.cost;
+      this.spent += w.cost;
+      this.stats.level.weaponSpend[level]! += w.cost;
+      buyWeapon(c, w);
+    }
+  }
+  private dress(level: number): void {
     for (const front of [true, false])
       for (const c of this.party) {
         if (c.front !== front || c.armourDone) continue;
@@ -469,6 +499,7 @@ export class Campaign {
         this.gold -= a.cost;
         this.spent += a.cost;
         this.stats.level.armourSpend[level]! += a.cost;
+        this.stats.level.armourBought[level]!++;
         const old = wear(c, a.name);
         if (old) this.stash.push(old);
       }

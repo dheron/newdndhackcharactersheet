@@ -19,7 +19,7 @@ npm run sim:check                                type check and tests
 
 The report is written to `simulator/results/report.html`, and every failed campaign to `failures.jsonl` beside it. A replay needs the same `--style`, `--party`, `--start-level` and `--retreat` as the run it came from. A change to the code or data can change what a seed does.
 
-Other options: `--seed` (first seed), `--cores`, `--out` (folder), `--retreat off` (fight to the death, to compare), and `--level-check` (parties started at each level for the level by level check, 2,000 unless set; 0 turns it off), `--item-check` (fights for each magic weapon, 1,000 unless set; 0 turns it off), and `--items off` (nobody uses magic items, to compare).
+Other options: `--seed` (first seed), `--cores`, `--out` (folder), `--retreat off` (fight to the death, to compare), and `--level-check` (parties started at each level for the level by level check, 2,000 unless set; 0 turns it off), `--item-check` (fights for each magic weapon, 1,000 unless set; 0 turns it off), `--items off`, `weapons` or `armour` (nobody uses magic items, or only one kind, to compare), and `--buy-armour off` (the party keeps its starting armour, to compare).
 
 ## Data
 

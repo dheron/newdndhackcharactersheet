@@ -9,7 +9,7 @@ import { SPELLS } from "./spells";
 
 export const LEVEL_FIELDS = [
   "reached", "ended", "rooms", "hours", "shortRests", "longRests", "roomFights", "wanderFights", "fled", "rounds",
-  "downs", "deaths", "wipes", "monsterXp", "treasureXp", "coins", "itemValue", "armourSpend", "raiseSpend", "restDice", "restHp", "items", "unspent",
+  "downs", "deaths", "wipes", "monsterXp", "treasureXp", "coins", "itemValue", "armourSpend", "weaponSpend", "armourBought", "raiseSpend", "restDice", "restHp", "items", "unspent",
 ] as const;
 export type LevelField = (typeof LEVEL_FIELDS)[number];
 export const MONSTER_FIELDS = ["fights", "count", "killed", "damage", "downs", "deaths", "wipes"] as const;

@@ -23,8 +23,8 @@ export interface Monster {
   con: number;
   kit: Loaded;
   saves: Record<SaveKind | "item", number>;
-  /** Which weapons hurt it. immune and resist: any with a magic bonus below this. blunt: only magical bludgeoning weapons. */
-  guard: { immune?: number; resist?: number; blunt?: boolean } | null;
+  /** Which weapons hurt it. immune and resist: any with a magic bonus below this. blunt: only magical bludgeoning weapons. silver: the share of a silvered weapon's damage that gets through. */
+  guard: { immune?: number; resist?: number; blunt?: boolean; silver?: number } | null;
   /** The weapon used on it matters. */
   picky: boolean;
   /** Damage multiplier by type, where it is not 1. */
