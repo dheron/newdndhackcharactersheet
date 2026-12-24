@@ -17,9 +17,9 @@ npm run -s sim -- replay --seed 3335             the full log of one campaign
 npm run sim:check                                type check and tests
 ```
 
-The report is written to `simulator/results/report.html`, and every failed campaign to `failures.jsonl` beside it. A replay needs the same `--style`, `--party` and `--start-level` as the run it came from. A change to the code or data can change what a seed does.
+The report is written to `simulator/results/report.html`, and every failed campaign to `failures.jsonl` beside it. A replay needs the same `--style`, `--party`, `--start-level` and `--retreat` as the run it came from. A change to the code or data can change what a seed does.
 
-Other options: `--seed` (first seed), `--cores`, `--out` (folder), and `--level-check` (parties started at each level for the level by level check, 2,000 unless set; 0 turns it off).
+Other options: `--seed` (first seed), `--cores`, `--out` (folder), `--retreat off` (fight to the death, to compare), and `--level-check` (parties started at each level for the level by level check, 2,000 unless set; 0 turns it off).
 
 ## Data
 

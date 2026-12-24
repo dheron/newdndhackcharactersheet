@@ -59,6 +59,7 @@ out();
 out(`Source: ${decisions.source}. Kept in \`src/rules/data/decisions.json\`; move each into its Drive doc when convenient.`);
 out();
 out(`- Dart damage type: ${decisions.dartDamageType} (blank in the Weapons and Armour sheet).`);
+out(`- Lance: ${decisions.lance}`);
 out(`- Starting gold: ${decisions.startingGold.dice} ${decisions.startingGold.unit}.`);
 out(`- Armour Strength requirement: ${decisions.armourStrengthRequirement}`);
 out(`- Wizard known spells: ${decisions.wizardKnownSpellLevels}`);

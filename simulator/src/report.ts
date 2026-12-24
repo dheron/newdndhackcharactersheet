@@ -69,7 +69,7 @@ export function buildReport(d: ReportData): string {
   const first = L.wipes.findIndex((_, i) => i > 0 && sum(L.wipes.slice(0, i + 1)) >= wipes / 2);
   parts.push(`<h1>Dungeon simulator</h1><p>${int(d.total)} campaigns, seeds ${d.seed} to ${d.seed + d.total - 1}, in ${d.seconds.toFixed(1)} seconds on ${d.cores} cores.${d.options.startLevel ? ` Every party started at level ${d.options.startLevel}.` : ""}</p>
 <p class="key">${pct(all.finished, all.campaigns, 1)} of parties reached level 20. Half of the failures came by level ${first}.</p>
-<p class="warn">Weapon attacks only. Spells, monster abilities, resistances and magic items in use are not modelled yet, and nobody ever retreats. These are not balance findings.</p>`);
+<p class="warn">Weapon attacks only. Spells, monster abilities, resistances and magic items in use are not modelled yet.${d.options.noRetreat ? " Retreat is turned off." : ""} These are not balance findings.</p>`);
 
   h("How far parties get", "Share of parties that reached each level.");
   parts.push(table(["Level", ...shown.map((x) => x.name)], Array.from({ length: 20 }, (_, i) => i + 1).filter((l) => l === 1 || l === 20 || L.reached[l]! > 0).map((l) => [l, ...shown.map((x) => pct(x.s.level.reached[l]!, x.s.campaigns, 1))])));
@@ -80,12 +80,15 @@ export function buildReport(d: ReportData): string {
   parts.push(table(["Dungeon level", "Single monster", "Group of 3 to 5", "Boss and minions"], LEVELS.filter((l) => sum(fresh.freshFights.slice(l * 3, l * 3 + 3)) > 0).map((l) => [l, ...[0, 1, 2].map((k) => (fresh.freshFights[l * 3 + k]! < FEW ? "" : pct(fresh.freshWipes[l * 3 + k]!, fresh.freshFights[l * 3 + k]!)))])));
 
   h("Level by level", "Per party that reached the level. A death includes the final wipe.");
-  parts.push(table(["Level", "Parties", "Rooms", "Days", "Fights in rooms", "Wandering", "Rounds per fight", "Short rests", "Long rests", "Deaths", "Ended here"],
+  parts.push(table(["Level", "Parties", "Rooms", "Days", "Fights in rooms", "Wandering", "Ran away", "Rounds per fight", "Short rests", "Long rests", "Deaths", "Ended here"],
     LEVELS.filter((l) => L.rooms[l]! > 0).map((l) => {
       const n = L.reached[l]!;
       const f = L.roomFights[l]! + L.wanderFights[l]!;
-      return [l, int(n), per(L.rooms[l]!, n), per(L.hours[l]! / 24, n), per(L.roomFights[l]!, n), per(L.wanderFights[l]!, n), per(L.rounds[l]!, f), per(L.shortRests[l]!, n), per(L.longRests[l]!, n), per(L.deaths[l]!, n), pct(L.wipes[l]!, n)];
+      return [l, int(n), per(L.rooms[l]!, n), per(L.hours[l]! / 24, n), per(L.roomFights[l]!, n), per(L.wanderFights[l]!, n), per(L.fled[l]!, n), per(L.rounds[l]!, f), per(L.shortRests[l]!, n), per(L.longRests[l]!, n), per(L.deaths[l]!, n), pct(L.wipes[l]!, n)];
     })));
+
+  h("Saving the fallen");
+  parts.push(`<p>Characters fell to 0 hit points ${int(all.fell)} times. In fights the party survived, ${int(all.fellDied)} characters died. The party ran from ${pct(sum(L.fled), sum(all.cellFights))} of its fights.</p>`);
 
   h("What failures share", "How often a fight wiped the party out, by how the fight began. This compares failures with fights that were won.");
   const rate = (label: string, f: number, w: number): Cell[] => [label, int(f), pct(w, f)];
@@ -131,7 +134,10 @@ export function buildReport(d: ReportData): string {
 ${MONSTERS.filter((m) => m.note).map((m) => `<li>${esc(m.name)}: ${esc(m.note)}.</li>`).join("")}</ul>`);
 
   h("Choices that are not in the docs");
-  parts.push(`<ul><li>Nobody retreats, and monsters fight to the death.</li>
+  parts.push(`<ul>${d.options.noRetreat ? "<li>Nobody retreats.</li>" : `<li>The party runs once it is below ${100 * SETTINGS.retreatBelow}% of its total hit points or a character is dead (David). Every monster in melee gets one opportunity attack. The party gets no XP or treasure from that fight, and is not chased.</li>
+<li>Nobody is left behind alive. Each standing character can carry one fallen ally, so the party cannot leave while more are down than standing. The dead are left behind with their armour.</li>`}
+<li>The wisest free ally tries to stabilise each dying character before attacking: at once in a cautious party, after one failed check in a reckless one.</li>
+<li>Monsters fight to the death.</li>
 <li>Each standing front line character holds back ${SETTINGS.heldByEachFront} melee attackers. The rest reach the back line.</li>
 <li>The party attacks the weakest enemy it can reach. Monsters pick a standing target at random and leave the fallen alone while anyone is standing.</li>
 <li>Up to half of a group shoots from the back if its ranged attack is at least as good.</li>

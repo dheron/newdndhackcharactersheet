@@ -4,7 +4,7 @@ import { ITEMS } from "./dungeon";
 import { MONSTERS } from "./monsters";
 
 export const LEVEL_FIELDS = [
-  "reached", "ended", "rooms", "hours", "shortRests", "longRests", "roomFights", "wanderFights", "rounds",
+  "reached", "ended", "rooms", "hours", "shortRests", "longRests", "roomFights", "wanderFights", "fled", "rounds",
   "downs", "deaths", "wipes", "monsterXp", "treasureXp", "coins", "itemValue", "armourSpend", "items", "unspent",
 ] as const;
 export type LevelField = (typeof LEVEL_FIELDS)[number];
@@ -45,6 +45,9 @@ export class Stats {
   freshFights = new Array<number>(60).fill(0);
   freshWipes = new Array<number>(60).fill(0);
   surprisedFights = 0;
+  /** Characters who fell, and how many of them died. */
+  fell = 0;
+  fellDied = 0;
   surprisedWipes = 0;
   /** How many of the four stand in the front line: fights and wipes. */
   frontFights = new Array<number>(5).fill(0);

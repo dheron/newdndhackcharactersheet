@@ -25,6 +25,7 @@ Where the docs are silent or the app has to read them a certain way. Each needs 
 Source: David, in chat (not yet in the Drive docs). Kept in `src/rules/data/decisions.json`; move each into its Drive doc when convenient.
 
 - Dart damage type: P (blank in the Weapons and Armour sheet).
+- Lance: A Lance can be used only while mounted. Not yet enforced by the sheet.
 - Starting gold: 2d6 gp.
 - Armour Strength requirement: Enforced during character creation: armour with a Str Req above the character's STR cannot be chosen.
 - Wizard known spells: A Wizard's known spells can be of any spell level they can cast (any level they have slots for).

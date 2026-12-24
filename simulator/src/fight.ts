@@ -6,6 +6,7 @@ import type { Dice } from "./rng";
 import { SETTINGS, type Style } from "./settings";
 import type { Stats } from "./stats";
 
+export type Outcome = "won" | "lost" | "fled";
 export type Log = ((line: string) => void) | null;
 
 /** A monster in the current fight. These are reused from fight to fight. */
@@ -27,10 +28,10 @@ export class Fight {
   deaths = 0;
   surprised = false;
 
-  constructor(readonly dice: Dice) {}
+  constructor(readonly dice: Dice, readonly retreats = true) {}
 
-  /** Runs the fight to the end. True if the party won. */
-  run(party: Character[], monsters: Monster[], style: Style, stats: Stats, log: Log): boolean {
+  /** Runs the fight until one side is beaten or the party gets away. */
+  run(party: Character[], monsters: Monster[], style: Style, stats: Stats, log: Log): Outcome {
     const dice = this.dice;
     this.n = monsters.length;
     this.rounds = this.downs = this.deaths = 0;
@@ -67,14 +68,62 @@ export class Fight {
       if (log) log(`  Round ${this.rounds}`);
       const held = this.surprised && this.rounds === 1;
       if (partyFirst) {
-        if (!held && this.partyTurn(party, style, stats, log)) return true;
-        if (this.monsterTurn(party, stats, log)) return false;
+        if (!held) {
+          const r = this.partySide(party, style, stats, log);
+          if (r) return r;
+        }
+        if (this.monsterTurn(party, stats, log)) return "lost";
       } else {
-        if (this.monsterTurn(party, stats, log)) return false;
-        if (!held && this.partyTurn(party, style, stats, log)) return true;
+        if (this.monsterTurn(party, stats, log)) return "lost";
+        const r = held ? null : this.partySide(party, style, stats, log);
+        if (r) return r;
       }
     }
-    return true;
+    return "won";
+  }
+
+  private partySide(party: Character[], style: Style, stats: Stats, log: Log): Outcome | null {
+    if (this.retreats && this.wantsOut(party)) {
+      const r = this.retreat(party, stats, log);
+      if (r !== "stay") return r;
+    }
+    return this.partyTurn(party, style, stats, log) ? "won" : null;
+  }
+
+  /** Below half of the party's total hit points, or someone is dead. Someone down is not a reason to leave (David). */
+  private wantsOut(party: Character[]): boolean {
+    let hp = 0;
+    let max = 0;
+    for (const c of party) {
+      if (c.dead) return true;
+      hp += c.hp;
+      max += c.maxHp;
+    }
+    return hp < max * SETTINGS.retreatBelow;
+  }
+
+  /**
+   * The party runs, carrying the fallen: one each, so it cannot leave while more are down than standing.
+   * Every monster in melee gets one opportunity attack. "stay" means the party cannot leave yet;
+   * null means it tried, lost its turn, and could not carry everyone.
+   */
+  private retreat(party: Character[], stats: Stats, log: Log): Outcome | "stay" | null {
+    if (!canCarry(party)) return "stay";
+    if (log) log("    The party runs");
+    for (const c of party) c.reckless = false;
+    for (let i = 0; i < this.n; i++) {
+      const f = this.foes[i]!;
+      if (f.hp <= 0 || f.back || f.used || !f.def.reaction) continue;
+      const t = this.victim(party, 1) ?? this.victim(party, 0);
+      if (!t) return "lost";
+      this.maul(f, t, f.def.reaction, stats, log);
+    }
+    if (!this.victim(party, 0)) return "lost";
+    if (!canCarry(party)) {
+      if (log) log("    Too many are down to carry. The party cannot get away");
+      return null;
+    }
+    return "fled";
   }
 
   private standingFoes(back: boolean): number {
@@ -95,6 +144,7 @@ export class Fight {
 
   /** Returns true when every monster is dead. */
   private partyTurn(party: Character[], style: Style, stats: Stats, log: Log): boolean {
+    this.assignHelpers(party, style);
     let frontStanding = 0;
     for (const c of party) if (c.front && c.hp > 0) frontStanding++;
     // Monsters that got past the front line stand next to the back line.
@@ -107,7 +157,7 @@ export class Fight {
         if (c.hp <= 0) continue;
       }
       if (c.hp <= 0) continue;
-      if (this.help(c, party, style, log)) continue;
+      if (this.help(c, party, log)) continue;
       c.reckless = c.barbarian && c.hp > c.maxHp * style.recklessAbove;
       let weapon: Weapon = c.main;
       let engaged = false;
@@ -167,9 +217,19 @@ export class Fight {
     if (log) log(`    ${c.build.name} hits ${f.label} for ${dmg}${crit ? " (critical)" : ""}${f.hp <= 0 ? ", killing it" : `, ${f.hp} hp left`}`);
   }
 
-  /** Paladins wake the fallen with Lay on Hands; cautious characters stabilise an ally one failure from death. */
-  private help(c: Character, party: Character[], style: Style, log: Log): boolean {
-    if (!(c.layOnHands > 0 && c.build.cls === "Paladin") && !style.stabiliseAllies) return false;
+  /** The wisest standing character who is free tends each dying ally. */
+  private assignHelpers(party: Character[], style: Style): void {
+    for (const t of party) t.helper = null;
+    for (const t of party) {
+      if (!t.dying || t.failures < style.tendAtFailures) continue;
+      let best: Character | null = null;
+      for (const c of party) if (c.hp > 0 && (!best || c.scores.WIS > best.scores.WIS) && !party.some((o) => o.helper === c)) best = c;
+      t.helper = best;
+    }
+  }
+
+  /** Saving a fallen ally comes before attacking. Paladins wake them with Lay on Hands; others try to stabilise them. */
+  private help(c: Character, party: Character[], log: Log): boolean {
     for (const t of party) {
       if (!t.dying) continue;
       if (c.build.cls === "Paladin" && c.layOnHands > 0) {
@@ -179,7 +239,7 @@ export class Fight {
         if (log) log(`    ${c.build.name} lays hands on ${t.build.name}: ${heal} hp`);
         return true;
       }
-      if (style.stabiliseAllies && t.failures >= 2) {
+      if (t.helper === c) {
         // An ability check: roll under the Wisdom score.
         const ok = this.dice.d(20) < c.scores.WIS;
         if (ok) t.dying = false;
@@ -288,7 +348,7 @@ export class Fight {
   }
 
   /**
-   * After a won fight: allies tend the dying each round until they are stable, awake or dead.
+   * After a fight the party survived: allies tend the dying each round until they are stable, awake or dead.
    * Returns true if anyone is stable but unconscious.
    */
   aftermath(party: Character[], stats: Stats, log: Log): boolean {
@@ -302,6 +362,13 @@ export class Fight {
     }
     return out;
   }
+}
+
+/** Can the standing characters carry everyone who is down? */
+function canCarry(party: Character[]): boolean {
+  let spare = 0;
+  for (const c of party) if (!c.dead) spare += c.hp > 0 ? 1 : -1;
+  return spare >= 0;
 }
 
 function wake(c: Character, hp: number): void {

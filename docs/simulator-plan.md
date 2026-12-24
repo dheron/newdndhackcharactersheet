@@ -1,6 +1,6 @@
 # Dungeon simulator: plan
 
-Status: milestone 1 is built (`simulator/README.md`). The base characters are waiting for David's review (`docs/simulator-base-characters.md`).
+Status: milestone 1 is built, with retreat (`simulator/README.md`). The base characters are waiting for David's review (`docs/simulator-base-characters.md`).
 
 ## Goal
 
@@ -93,6 +93,8 @@ The full loop comes first so that speed and the 1 to 20 run are proven early. Re
 - **Parties are random,** built from a set of base characters.
 - **Resting and wandering monsters:** the rules below. David approved the wandering monster odds.
 - **Gold earned is tracked.** Players cannot buy magic items or potions. Crafting rules will come later.
+- **Any monster of the right DL can appear,** including horses and other animals.
+- **Backstab** works only on surprise. Surprise needs rules.
 - **Base characters** have a stat priority and a spell priority.
 
 ## Resting and wandering monsters
@@ -118,6 +120,65 @@ What a rest restores comes from the handbook: short rest 1 hour, long rest 8 hou
 |---|---|---|
 | Short rest, if Hit Dice are left | Anyone below half hit points | Anyone below a quarter |
 | Long rest | Someone can level up or has died, or Hit Dice are gone and anyone is below half, or the casters have used half their slots | Someone can level up or has died, or Hit Dice are gone and anyone is below a quarter |
+
+## Retreat and saving the fallen
+
+David's rules:
+
+- The party runs once it is below half of its total hit points, or once a character is dead.
+- A character who is down is not a reason to run. The others try to save them.
+- Each monster in melee gets one opportunity attack. The party gets no XP or treasure from that fight.
+
+Filled in by Claude, to be confirmed:
+
+- Nobody is left behind alive. Each standing character can carry one fallen ally, so the party cannot leave while more are down than standing.
+- The dead are left behind with their armour.
+- The monsters do not chase.
+- Each turn, the wisest free ally tries to stabilise a dying character instead of attacking. A cautious party does so at once, a reckless one after the first failed check. A Paladin uses Lay on Hands first.
+
+What each part costs, tested on 6,000 campaigns each (share of cautious parties that reach the level):
+
+| Retreat rule | Level 2 | Level 5 | Level 8 |
+|---|---|---|---|
+| As above | 23% | 4% | 0.3% |
+| Run below 65% instead of 50% | 23% | 5% | 0.5% |
+| Run as soon as anyone is down | 25% | 5% | 0.4% |
+| The fallen can always be carried | 44% | 17% | 2.5% |
+| No opportunity attacks | 51% | 23% | 4.4% |
+| Both of the last two | 79% | 59% | 21% |
+
+When the party runs hardly matters. What it costs to get out matters a great deal. The handbook's Disengage action already avoids opportunity attacks, so a party that Disengages could leave unharmed unless the monsters chase it.
+
+## Surprise (proposal, not built)
+
+The handbook already says that each side rolls a d6 and is surprised on a 1 or 2, and that a light ruins any chance of surprising the other side. What is missing is how a party ever gets the chance.
+
+1. A party with a light cannot surprise anyone. It can be surprised, as now.
+2. One character can scout ahead of the light before a room. The scout needs darkvision and the Stealth Experience, and cannot wear armour that gives disadvantage on Stealth.
+3. The scout makes a Dexterity check. Stealth counts Dexterity as 2 higher, or 4 with Expertise.
+4. On a success, the party cannot be surprised in that room, and the monsters roll their d6 as usual: surprised on a 1 or 2. On a failure, both sides roll as if there were no scout, and the monsters cannot be surprised.
+5. Backstab multiplies the Thief's damage on every hit against a surprised monster, until that monster's first turn ends. It works with any weapon.
+6. Wandering monsters cannot be scouted.
+
+## Targeting (proposal, not built)
+
+**The party,** in this order:
+
+1. Save a dying ally.
+2. Attack an enemy that this attack will probably kill.
+3. Otherwise attack the enemy in reach that deals the most damage. Everyone picks the same one.
+
+**Monsters** choose by Intelligence, which every stat block has:
+
+| Intelligence | Monsters | Who they attack |
+|---|---|---|
+| 1 or 2 | 25 | Whoever is nearest: a random front line character, and the same one until they fall |
+| 3 to 5 | 72 | Whoever hurt them last |
+| 6 to 8 | 36 | Whoever is easiest to hit: the lowest AC in reach |
+| 9 or more | 117 | Casters and healers first if they can reach them, then the most wounded |
+
+- The front line still holds back two attackers each. Monsters with ranged attacks can choose anyone.
+- Monsters leave the fallen alone while anyone is standing, except those listed as Hungry, Ravenous, Bloodthirsty or Cruel (22 monsters). Those finish off a character they dropped. A hit from within 5 feet on an unconscious character is a critical hit, so it counts as two failed stabilize checks.
 
 ## Base characters (draft for review)
 
@@ -155,16 +216,14 @@ If most parties die early, few will reach the high levels. The report always sho
 - Loot and Magic Item Economy has different item tables from Loot Tables v10. The plan uses v10, the newer one.
 - There are no rules for traps, so empty rooms are safe apart from wandering monsters.
 - Artifact prices differ: Item Prices has 150,000 to 600,000 gp, while Loot Tables v10 is fitted to 140,000 to 560,000 gp. The simulator uses the second set.
-- There are no rules for running away or for monster morale.
-- Backstab needs a target unaware of the Thief, but a light source ruins any chance of surprise. With both rules as written, a Thief in a party with a light never backstabs.
-- The Lance does 1d12 in one hand with no drawbacks, so it is the best one-handed weapon. The base characters use Long Swords instead.
+- There are no rules for monster morale, or for monsters chasing a party that runs.
+- Backstab needs a target unaware of the Thief, but a light source ruins any chance of surprise. With both rules as written, a Thief in a party with a light never backstabs. See the surprise proposal.
+- The Lance is for mounted use only (David). The handbook and the weapons sheet do not say so yet. The character sheet records the decision but still offers the Lance.
 
-## Milestone 1 results
+## Results so far
 
-Run on 2026-12-24: 10,000 campaigns, plus 2,000 fresh parties started at each level, took 2.4 seconds on 4 cores. That is about 60,000 fights a second. Campaigns will take much longer once parties survive.
+Run on 2026-12-24 with 10,000 campaigns. Weapon attacks only, with no spells, monster abilities or magic items in use, so these are not balance findings.
 
-- No party reached level 20. About 18% reached level 2.
-- Groups of 3 to 5 monsters cause most failures. At full hit points, a party loses 16% of group fights at dungeon level 1, 47% at level 6 and 84% at level 10.
-- In a throwaway test, parties could always escape, for free, once they fell below half their hit points. Then 85% reached level 2 and 14% reached level 9, but very few got further.
-
-These results are for weapon attacks only, with no spells, monster abilities or magic items in use, so they are not balance findings. They do show that a retreat rule matters a lot.
+- No party reached level 20. With retreat, about 22% reached level 2. Fighting to the death, about 15% did.
+- Groups of 3 to 5 monsters cause most failures.
+- When parties fought to the death, they lost 16% of group fights begun at full hit points at dungeon level 1, 47% at level 6 and 84% at level 10. The current report has the figures with retreat.

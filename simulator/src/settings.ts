@@ -18,6 +18,8 @@ export const SETTINGS = {
   /** Stop a campaign that goes nowhere. */
   maxRooms: 5000,
   maxRounds: 500,
+  /** The party runs below this share of its total hit points, or once a character is dead (David). */
+  retreatBelow: 0.5,
 };
 
 export interface Style {
@@ -26,9 +28,10 @@ export interface Style {
   longRestBelow: number;
   /** Use Reckless Attack only above this share of hit points. */
   recklessAbove: number;
-  stabiliseAllies: boolean;
+  /** An ally tends a dying character once it has this many failures. */
+  tendAtFailures: number;
 }
 export const STYLES: Style[] = [
-  { name: "cautious", shortRestBelow: 0.5, longRestBelow: 0.5, recklessAbove: 0.5, stabiliseAllies: true },
-  { name: "reckless", shortRestBelow: 0.25, longRestBelow: 0.25, recklessAbove: 0, stabiliseAllies: false },
+  { name: "cautious", shortRestBelow: 0.5, longRestBelow: 0.5, recklessAbove: 0.5, tendAtFailures: 0 },
+  { name: "reckless", shortRestBelow: 0.25, longRestBelow: 0.25, recklessAbove: 0, tendAtFailures: 1 },
 ];

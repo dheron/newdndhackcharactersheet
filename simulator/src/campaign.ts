@@ -24,6 +24,8 @@ export interface Result { outcome: "finished" | "wiped" | "stalled"; level: numb
 export interface Options {
   /** Start every character at this level, with the best ordinary armour, to test high levels directly. */
   startLevel?: number;
+  /** Fight to the death, to compare with. */
+  noRetreat?: boolean;
   /** Build ids for a fixed party; random when missing. */
   party?: number[];
 }
@@ -32,7 +34,7 @@ const KIND_NAMES = ["single monster", "group", "boss and minions"];
 
 export class Campaign {
   readonly dice = new Dice();
-  readonly fight = new Fight(this.dice);
+  readonly fight: Fight;
   party: Character[] = [];
   private gold = 0;
   private spent = 0;
@@ -41,6 +43,7 @@ export class Campaign {
   private hours = 0;
   private restedAt = -999;
   private missing = 0;
+  private fled = false;
   private roomsSince = 0;
   private failure: Failure | null = null;
   private seed = 0;
@@ -49,7 +52,9 @@ export class Campaign {
   private style: Style = STYLES[0]!;
   private log: Log = null;
 
-  constructor(readonly stats: Stats, readonly options: Options = {}) {}
+  constructor(readonly stats: Stats, readonly options: Options = {}) {
+    this.fight = new Fight(this.dice, !options.noRetreat);
+  }
 
   run(seed: number, style: Style, log: Log = null): Result {
     const { dice, stats } = this;
@@ -138,7 +143,7 @@ export class Campaign {
     const e = rollEncounter(level, k, treasure, false, this.dice);
     if (log) log(`Room ${this.rooms} (dungeon level ${level}): ${list(e)}${treasure ? ", with treasure" : ""}`);
     if (!this.battle(level, e)) return false;
-    if (treasure) this.loot(level, k, e.dl, e.dl);
+    if (treasure && !this.fled) this.loot(level, k, e.dl, e.dl);
     return true;
   }
 
@@ -183,7 +188,10 @@ export class Campaign {
       if (m.id !== last) stats.monster.fights[m.id]!++;
       last = m.id;
     }
-    const won = fight.run(party, e.monsters, this.style, stats, this.log);
+    const outcome = fight.run(party, e.monsters, this.style, stats, this.log);
+    const won = outcome !== "lost";
+    this.fled = outcome === "fled";
+    if (this.fled) S.fled[level]!++;
     if (fight.surprised) stats.surprisedFights++;
     S.rounds[level]! += fight.rounds;
     if (!won) {
@@ -209,6 +217,8 @@ export class Campaign {
       if (this.log) this.log("  The whole party is dead. The campaign has failed.");
     }
     const out = won && fight.aftermath(party, stats, this.log);
+    stats.fell += fight.downs;
+    if (won) stats.fellDied += fight.deaths;
     S.downs[level]! += fight.downs;
     S.deaths[level]! += fight.deaths;
     stats.cellDowns[cell]! += fight.downs;
@@ -220,10 +230,10 @@ export class Campaign {
     this.bury();
     if (this.party.length === 0) return false;
     let xp = 0;
-    for (const m of e.monsters) xp += m.xp;
+    if (!this.fled) for (const m of e.monsters) xp += m.xp;
     S.monsterXp[level]! += xp;
     this.share(xp);
-    if (this.log) this.log(`  Won in ${fight.rounds} rounds. ${xp} XP. ${this.party.map((c) => `${c.build.name} ${c.hp}/${c.maxHp}`).join(", ")}`);
+    if (this.log) this.log(`  ${this.fled ? "Got away" : "Won"} after ${fight.rounds} rounds. ${xp} XP. ${this.party.map((c) => `${c.build.name} ${c.hp}/${c.maxHp}`).join(", ")}`);
     if (out) {
       // Stable characters come round with 1 hit point after 1d4 hours.
       const h = this.dice.d(4);
@@ -235,13 +245,13 @@ export class Campaign {
     return true;
   }
 
-  /** Removes the dead. The party keeps their armour. */
+  /** Removes the dead. The party keeps their armour if it won, and leaves them behind if it ran. */
   private bury(): void {
     let n = 0;
     for (const c of this.party) {
       if (c.dead) {
         this.missing++;
-        if (c.armour) this.spareArmour.set(c.armour, (this.spareArmour.get(c.armour) ?? 0) + 1);
+        if (c.armour && !this.fled) this.spareArmour.set(c.armour, (this.spareArmour.get(c.armour) ?? 0) + 1);
       } else this.party[n++] = c;
     }
     this.party.length = n;

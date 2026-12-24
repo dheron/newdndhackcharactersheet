@@ -51,6 +51,9 @@ async function main(): Promise<void> {
   const start = number("start-level", 1);
   if (start < 1 || start > 19) throw new Error("--start-level is 1 to 19");
   if (start > 1) options.startLevel = start;
+  const retreat = flag("retreat") ?? "on";
+  if (retreat !== "on" && retreat !== "off") throw new Error("--retreat is on or off");
+  if (retreat === "off") options.noRetreat = true;
   const party = flag("party");
   if (party) {
     options.party = party.split(",").map((id) => {

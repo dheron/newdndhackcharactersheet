@@ -23,6 +23,7 @@ for (const b of BUILDS)
       expect(classAllowsWeapon(b.cls, weaponByName(kit.weapon))).toBe(true);
     }
     for (const w of [b.meleeWeapon, b.offHand]) if (w) expect(canPick([b.choiceOne, ...b.choiceTwo], w), w).toBe(true);
+    expect([b.weapon, b.meleeWeapon, b.offHand, b.small?.weapon]).not.toContain("Lance"); // mounted only (David)
     const lists = spells[b.cls as ClassName]?.levels;
     if (!lists) expect(b.spells).toBeUndefined();
     else {

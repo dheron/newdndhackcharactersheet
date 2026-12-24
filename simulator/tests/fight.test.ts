@@ -91,3 +91,56 @@ test("totals agree with each other", () => {
   const both = add(add(new Stats(), a), a);
   expect(both.campaigns).toBe(3000);
 });
+
+const four = (dice: Dice) => [fighter(dice), fighter(dice), fighter(dice), fighter(dice)];
+const statue = dummy({ ac: 14, hp: 5000, melee: null, ranged: null, reaction: null });
+
+test("a hurt party runs, but someone down is not enough on its own", () => {
+  const dice = new Dice();
+  dice.seed(9);
+  const fight = new Fight(dice);
+  const party = four(dice);
+  for (const c of party) Object.assign(c, { maxHp: 100, hp: 49 });
+  expect(fight.run(party, [statue], cautious, new Stats(), null)).toBe("fled");
+  expect(fight.rounds).toBeLessThanOrEqual(2);
+  // One down and three at full strength: the party fights on.
+  for (const c of party) c.hp = 100;
+  party[0]!.hp = 0;
+  expect(fight.run(party, [dummy({ ac: 5, hp: 60, melee: null, ranged: null, reaction: null })], cautious, new Stats(), null)).toBe("won");
+});
+
+test("a party runs when a character is dead, and cannot leave more fallen than it can carry", () => {
+  const dice = new Dice();
+  dice.seed(10);
+  const party = four(dice);
+  for (const c of party) Object.assign(c, { maxHp: 100, hp: 100 });
+  party[0]!.dead = true;
+  party[0]!.hp = 0;
+  expect(new Fight(dice).run(party, [statue], cautious, new Stats(), null)).toBe("fled");
+  party[0]!.dead = false;
+  party[1]!.hp = party[2]!.hp = 0;
+  // Three down, one standing: it has to stay and fight.
+  const fight = new Fight(dice);
+  expect(fight.run(party, [dummy({ ac: 5, hp: 60, melee: null, ranged: null, reaction: null })], cautious, new Stats(), null)).toBe("won");
+  expect(fight.rounds).toBeGreaterThan(1);
+});
+
+test("saving a dying ally comes before attacking", () => {
+  const dice = new Dice();
+  dice.seed(11);
+  let died = 0;
+  for (let i = 0; i < 400; i++) {
+    const party = four(dice);
+    for (const c of party) Object.assign(c, { maxHp: 1000, hp: 1000 });
+    party[3]!.scores.WIS = 18;
+    const fight = new Fight(dice);
+    const m = dummy({ ac: 5, hp: 300, melee: null, ranged: null, reaction: null });
+    const run = fight.run.bind(fight);
+    party[0]!.hp = 0;
+    // run() clears old wounds, so set the character dying on the first log line.
+    run(party, [m], cautious, new Stats(), () => { if (fight.rounds === 0) Object.assign(party[0]!, { dying: true, successes: 0, failures: 0 }); });
+    if (party[0]!.dead) died++;
+  }
+  // Alone, about 40% die. With a Wisdom 18 helper trying every round, far fewer do.
+  expect(died / 400).toBeLessThan(0.08);
+});

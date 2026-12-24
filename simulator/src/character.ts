@@ -118,6 +118,8 @@ export class Character {
   startHp = 0;
   /** The monster that last dropped this character, so a later death counts against it. */
   downedBy = -1;
+  /** The ally trying to stabilise this character this turn. */
+  helper: Character | null = null;
 }
 
 function dieOf(text: string, twoHands: boolean): [number, number] {

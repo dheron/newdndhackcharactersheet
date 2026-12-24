@@ -2,6 +2,7 @@
   "source": "David, in chat (not yet in the Drive docs)",
   "note": "Rules David decided in conversation. Move each into the matching Drive doc when convenient; the doc then wins.",
   "dartDamageType": "P",
+  "lance": "A Lance can be used only while mounted. Not yet enforced by the sheet.",
   "startingGold": { "dice": "2d6", "unit": "gp" },
   "armourStrengthRequirement": "Enforced during character creation: armour with a Str Req above the character's STR cannot be chosen.",
   "wizardKnownSpellLevels": "A Wizard's known spells can be of any spell level they can cast (any level they have slots for).",
