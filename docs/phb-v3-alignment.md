@@ -92,3 +92,7 @@ David listed ten changes. Items 1, 2, 4, 6, 8, 9 and 10 were already in the app 
 - **Ability choices in print** read "Favoured Enemy: orc" and "Natural Explorer: forest" (the label is no longer repeated). `src/sheet/Page1.tsx`.
 - **Thieves' Cant** comes on top of the INT language count (David), so a Wizard/Thief's spellbook starts with one more spell. `src/rules/index.ts` (`classLanguages`, `spellbookSize`), `src/engine/derive.ts`, `src/creation/draft.ts`.
 - **Spells prepared:** each class has its own limit (David).
+
+### XP tables (handbook of 16 December 2026)
+
+The handbook's XP Required column changed for all nine classes at levels 2 to 20 (about a third higher, rounded). Nothing else in the handbook changed since the 6 December copy. `classes.json` now has the new XP; Classes v4 still has the old tables, so it is no longer a source for XP. Saved characters keep their level; only the XP for their next level changes (David, 24 December 2026).

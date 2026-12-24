@@ -34,12 +34,13 @@ describe("XP", () => {
   it("adds the Human +20% and splits XP between classes", () => {
     expect(xpWithBonus("Human", 100)).toBe(120);
     expect(xpWithBonus("Dwarf (Hill)", 100)).toBe(100);
-    const c = addXp(make(["Fighter", "Thief"]), 700);
-    expect(c.xp).toBe(700);
-    expect(classXp(c)).toBe(350);
-    // Fighter 2nd needs 300, Thief 2nd needs 170 (Classes v4): both are ready.
+    const c = addXp(make(["Fighter", "Thief"]), 800);
+    expect(c.xp).toBe(800);
+    expect(classXp(c)).toBe(400);
+    // Fighter 2nd needs 400, Thief 2nd needs 225 (Player's Handbook v3, 16 December 2026): both are ready.
     expect(readyToLevel(c)).toEqual([0, 1]);
-    expect(readyToLevel(addXp(make(["Fighter"]), 299))).toEqual([]);
+    expect(readyToLevel(addXp(make(["Fighter", "Thief"]), 700))).toEqual([1]);
+    expect(readyToLevel(addXp(make(["Fighter"]), 399))).toEqual([]);
   });
 });
 

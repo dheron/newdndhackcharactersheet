@@ -85,7 +85,7 @@ Source: Ability Score Tables v4 (12Z-sJECWgoBKFgWoIo3S7c3JgT_EjOBl5LQZU8VOHT0)
 
 ## Classes
 
-Source: Player's Handbook v3 (16bb7HXyDB0qPADyf6QqTxWD9cRlMbLzdnvhb0mJAN_0); numbers also in Classes v4 (1UDB0LV9BfAtNSdZ3lAkDJWmv1Wi6RIQGlaXwbqs3rpg)
+Source: Player's Handbook v3 (16bb7HXyDB0qPADyf6QqTxWD9cRlMbLzdnvhb0mJAN_0); numbers other than XP also in Classes v4 (1UDB0LV9BfAtNSdZ3lAkDJWmv1Wi6RIQGlaXwbqs3rpg)
 
 ### Fighter
 
@@ -96,25 +96,25 @@ Source: Player's Handbook v3 (16bb7HXyDB0qPADyf6QqTxWD9cRlMbLzdnvhb0mJAN_0); num
 | Level | XP | Attack | HP | Abilities |
 |---|---|---|---|---|
 | 1 | 0 | 1 | 1d10 | Weapon Specialization: +2 damage to either melee or ranged attacks (pick one) |
-| 2 | 300 | 1 | 2d10 |   |
-| 3 | 700 | 2 | 3d10 | Cleave: if you kill an enemy with DL 1 or less you can make another attack |
-| 4 | 1,300 | 2 | 4d10 |   |
-| 5 | 2,500 | 3 | 5d10 | Extra Attack |
-| 6 | 4,450 | 3 | 6d10 |   |
-| 7 | 7,300 | 4 | 7d10 |   |
-| 8 | 11,200 | 5 | 8d10 |   |
-| 9 | 16,300 | 5 | 9d10 | Cleave: DL 2 or less |
-| 10 | 22,750 | 6 | 10d10 |   |
-| 11 | 30,700 | 6 | 10d10+3 |   |
-| 12 | 44,200 | 7 | 10d10+6 | Extra Attack |
-| 13 | 67,400 | 7 | 10d10+9 |   |
-| 14 | 95,150 | 8 | 10d10+12 |   |
-| 15 | 140,800 | 9 | 10d10+15 |   |
-| 16 | 223,650 | 9 | 10d10+18 | Cleave: DL 4 or less |
-| 17 | 325,900 | 10 | 10d10+21 |   |
-| 18 | 467,600 | 10 | 10d10+24 |   |
-| 19 | 609,300 | 11 | 10d10+27 |   |
-| 20 | 751,000 | 12 | 10d10+30 |   |
+| 2 | 400 | 1 | 2d10 |   |
+| 3 | 950 | 2 | 3d10 | Cleave: if you kill an enemy with DL 1 or less you can make another attack |
+| 4 | 1,700 | 2 | 4d10 |   |
+| 5 | 3,300 | 3 | 5d10 | Extra Attack |
+| 6 | 5,900 | 3 | 6d10 |   |
+| 7 | 9,700 | 4 | 7d10 |   |
+| 8 | 15,000 | 5 | 8d10 |   |
+| 9 | 21,500 | 5 | 9d10 | Cleave: DL 2 or less |
+| 10 | 30,500 | 6 | 10d10 |   |
+| 11 | 41,000 | 6 | 10d10+3 |   |
+| 12 | 59,000 | 7 | 10d10+6 | Extra Attack |
+| 13 | 89,500 | 7 | 10d10+9 |   |
+| 14 | 125,000 | 8 | 10d10+12 |   |
+| 15 | 185,000 | 9 | 10d10+15 |   |
+| 16 | 295,000 | 9 | 10d10+18 | Cleave: DL 4 or less |
+| 17 | 435,000 | 10 | 10d10+21 |   |
+| 18 | 620,000 | 10 | 10d10+24 |   |
+| 19 | 810,000 | 11 | 10d10+27 |   |
+| 20 | 1,000,000 | 12 | 10d10+30 |   |
 
 ### Barbarian
 
@@ -125,25 +125,25 @@ Source: Player's Handbook v3 (16bb7HXyDB0qPADyf6QqTxWD9cRlMbLzdnvhb0mJAN_0); num
 | Level | XP | Attack | HP | Abilities |
 |---|---|---|---|---|
 | 1 | 0 | 1 | 1d12 | Double Con bonus to HP. Double Dex bonus to AC.; Reckless Attack: can attack with advantage, enemies get advantage to attack the Barbarian |
-| 2 | 300 | 1 | 2d12 |   |
-| 3 | 700 | 2 | 3d12 | Danger Sense: double Dex bonus to saves vs Blast/Barrage. Dex bonus to any save vs traps |
-| 4 | 1,300 | 2 | 4d12 |   |
-| 5 | 2,500 | 3 | 5d12 | Extra Attack |
-| 6 | 4,450 | 3 | 6d12 |   |
-| 7 | 7,300 | 4 | 7d12 |   |
-| 8 | 11,200 | 5 | 8d12 |   |
-| 9 | 16,300 | 5 | 9d12 | Savage Blows: weapon damage dice explode on their maximum roll. A die that explodes can explode again. |
-| 10 | 22,750 | 6 | 10d12 |   |
-| 11 | 30,700 | 6 | 10d12+3 |   |
-| 12 | 44,200 | 7 | 10d12+6 | Extra Attack |
-| 13 | 67,400 | 7 | 10d12+9 | Savage Blows: 2 extra damage dice on a critical hit |
-| 14 | 95,150 | 8 | 10d12+12 |   |
-| 15 | 140,800 | 9 | 10d12+15 |   |
-| 16 | 223,650 | 9 | 10d12+18 |   |
-| 17 | 325,900 | 10 | 10d12+21 | Savage Blows: 3 extra damage dice on a critical hit |
-| 18 | 467,600 | 10 | 10d12+24 |   |
-| 19 | 609,300 | 11 | 10d12+27 |   |
-| 20 | 751,000 | 12 | 10d12+30 |   |
+| 2 | 400 | 1 | 2d12 |   |
+| 3 | 950 | 2 | 3d12 | Danger Sense: double Dex bonus to saves vs Blast/Barrage. Dex bonus to any save vs traps |
+| 4 | 1,700 | 2 | 4d12 |   |
+| 5 | 3,300 | 3 | 5d12 | Extra Attack |
+| 6 | 5,900 | 3 | 6d12 |   |
+| 7 | 9,700 | 4 | 7d12 |   |
+| 8 | 15,000 | 5 | 8d12 |   |
+| 9 | 21,500 | 5 | 9d12 | Savage Blows: weapon damage dice explode on their maximum roll. A die that explodes can explode again. |
+| 10 | 30,500 | 6 | 10d12 |   |
+| 11 | 41,000 | 6 | 10d12+3 |   |
+| 12 | 59,000 | 7 | 10d12+6 | Extra Attack |
+| 13 | 89,500 | 7 | 10d12+9 | Savage Blows: 2 extra damage dice on a critical hit |
+| 14 | 125,000 | 8 | 10d12+12 |   |
+| 15 | 185,000 | 9 | 10d12+15 |   |
+| 16 | 295,000 | 9 | 10d12+18 |   |
+| 17 | 435,000 | 10 | 10d12+21 | Savage Blows: 3 extra damage dice on a critical hit |
+| 18 | 620,000 | 10 | 10d12+24 |   |
+| 19 | 810,000 | 11 | 10d12+27 |   |
+| 20 | 1,000,000 | 12 | 10d12+30 |   |
 
 ### Paladin
 
@@ -154,25 +154,25 @@ Source: Player's Handbook v3 (16bb7HXyDB0qPADyf6QqTxWD9cRlMbLzdnvhb0mJAN_0); num
 | Level | XP | Attack | HP | Slots (1st, 2nd, ...) | Abilities |
 |---|---|---|---|---|---|
 | 1 | 0 | 1 | 1d10 | none | Divine Sense - Detect the presence of evil, celestials, fiends or undead up to 60 feet away.; Lay on Hands - A pool of healing equal to 5 times the Paladin's level, which refills after a long rest. Touch a creature and spend points from the pool to restore that many hit points. Spend 5 points to cure one disease or neutralize one poison.; Divine Health - You are immune to disease. |
-| 2 | 350 | 1 | 2d10 | 2 |   |
-| 3 | 800 | 2 | 3d10 | 3 | Turn Undead - A Paladin turns undead as if two levels lower. |
-| 4 | 1,480 | 2 | 4d10 | 3 |   |
-| 5 | 2,940 | 3 | 5d10 | 4, 2 | Extra Attack |
-| 6 | 5,280 | 3 | 6d10 | 4, 2 | Aura of Protection - In a 10 foot radius, all summoned and evil creatures suffer a -1 penalty to their attack rolls. |
-| 7 | 8,600 | 4 | 7d10 | 4, 3 |   |
-| 8 | 13,000 | 5 | 8d10 | 4, 3 |   |
-| 9 | 20,420 | 5 | 9d10 | 4, 3, 2 |   |
-| 10 | 30,910 | 6 | 10d10 | 4, 3, 2 | Aura of Protection - All good creatures in the aura, including the Paladin, also get +1 to saves. |
-| 11 | 44,540 | 6 | 10d10+3 | 4, 3, 3 |   |
-| 12 | 64,300 | 7 | 10d10+6 | 4, 3, 3 | Extra Attack |
-| 13 | 72,530 | 7 | 10d10+9 | 4, 3, 3, 1 |   |
-| 14 | 95,730 | 8 | 10d10+12 | 4, 3, 3, 1 |   |
-| 15 | 140,970 | 9 | 10d10+15 | 4, 3, 3, 2 |   |
-| 16 | 239,440 | 9 | 10d10+18 | 4, 3, 3, 2 |   |
-| 17 | 411,720 | 10 | 10d10+21 | 4, 3, 3, 3, 1 |   |
-| 18 | 617,360 | 10 | 10d10+24 | 4, 3, 3, 3, 1 |   |
-| 19 | 823,000 | 11 | 10d10+27 | 4, 3, 3, 3, 2 |   |
-| 20 | 1,028,640 | 12 | 10d10+30 | 4, 3, 3, 3, 2 |   |
+| 2 | 475 | 1 | 2d10 | 2 |   |
+| 3 | 1,100 | 2 | 3d10 | 3 | Turn Undead - A Paladin turns undead as if two levels lower. |
+| 4 | 2,000 | 2 | 4d10 | 3 |   |
+| 5 | 3,900 | 3 | 5d10 | 4, 2 | Extra Attack |
+| 6 | 7,000 | 3 | 6d10 | 4, 2 | Aura of Protection - In a 10 foot radius, all summoned and evil creatures suffer a -1 penalty to their attack rolls. |
+| 7 | 11,500 | 4 | 7d10 | 4, 3 |   |
+| 8 | 17,500 | 5 | 8d10 | 4, 3 |   |
+| 9 | 27,000 | 5 | 9d10 | 4, 3, 2 |   |
+| 10 | 41,000 | 6 | 10d10 | 4, 3, 2 | Aura of Protection - All good creatures in the aura, including the Paladin, also get +1 to saves. |
+| 11 | 59,000 | 6 | 10d10+3 | 4, 3, 3 |   |
+| 12 | 85,500 | 7 | 10d10+6 | 4, 3, 3 | Extra Attack |
+| 13 | 96,500 | 7 | 10d10+9 | 4, 3, 3, 1 |   |
+| 14 | 125,000 | 8 | 10d10+12 | 4, 3, 3, 1 |   |
+| 15 | 185,000 | 9 | 10d10+15 | 4, 3, 3, 2 |   |
+| 16 | 320,000 | 9 | 10d10+18 | 4, 3, 3, 2 |   |
+| 17 | 550,000 | 10 | 10d10+21 | 4, 3, 3, 3, 1 |   |
+| 18 | 820,000 | 10 | 10d10+24 | 4, 3, 3, 3, 1 |   |
+| 19 | 1,095,000 | 11 | 10d10+27 | 4, 3, 3, 3, 2 |   |
+| 20 | 1,370,000 | 12 | 10d10+30 | 4, 3, 3, 3, 2 |   |
 
 ### Ranger
 
@@ -183,25 +183,25 @@ Source: Player's Handbook v3 (16bb7HXyDB0qPADyf6QqTxWD9cRlMbLzdnvhb0mJAN_0); num
 | Level | XP | Attack | HP | Slots (1st, 2nd, ...) | Abilities |
 |---|---|---|---|---|---|
 | 1 | 0 | 1 | 1d10 | none | Two-Handed Fighting - No size restriction on weapons. The Strength damage bonus applies to the off-hand weapon.; Favoured Enemy - Pick one non-humanoid monster type or one humanoid race. +4 to attack rolls and damage rolls against that choice.; Natural Explorer - Pick a terrain. +4 when trying to navigate, track, move unseen, forage and similar tasks there. |
-| 2 | 350 | 1 | 2d10 | 2 |   |
-| 3 | 800 | 2 | 3d10 | 3 |   |
-| 4 | 1,480 | 2 | 4d10 | 3 |   |
-| 5 | 2,940 | 3 | 5d10 | 4, 2 | Extra Attack |
-| 6 | 5,280 | 3 | 6d10 | 4, 2 |   |
-| 7 | 8,600 | 4 | 7d10 | 4, 3 |   |
-| 8 | 13,000 | 5 | 8d10 | 4, 3 |   |
-| 9 | 20,420 | 5 | 9d10 | 4, 3, 2 |   |
-| 10 | 30,910 | 6 | 10d10 | 4, 3, 2 |   |
-| 11 | 44,540 | 6 | 10d10+3 | 4, 3, 3 |   |
-| 12 | 64,300 | 7 | 10d10+6 | 4, 3, 3 | Extra Attack |
-| 13 | 72,530 | 7 | 10d10+9 | 4, 3, 3, 1 |   |
-| 14 | 95,730 | 8 | 10d10+12 | 4, 3, 3, 1 |   |
-| 15 | 140,970 | 9 | 10d10+15 | 4, 3, 3, 2 |   |
-| 16 | 239,440 | 9 | 10d10+18 | 4, 3, 3, 2 |   |
-| 17 | 411,720 | 10 | 10d10+21 | 4, 3, 3, 3, 1 |   |
-| 18 | 617,360 | 10 | 10d10+24 | 4, 3, 3, 3, 1 |   |
-| 19 | 823,000 | 11 | 10d10+27 | 4, 3, 3, 3, 2 |   |
-| 20 | 1,028,640 | 12 | 10d10+30 | 4, 3, 3, 3, 2 |   |
+| 2 | 475 | 1 | 2d10 | 2 |   |
+| 3 | 1,100 | 2 | 3d10 | 3 |   |
+| 4 | 2,000 | 2 | 4d10 | 3 |   |
+| 5 | 3,900 | 3 | 5d10 | 4, 2 | Extra Attack |
+| 6 | 7,000 | 3 | 6d10 | 4, 2 |   |
+| 7 | 11,500 | 4 | 7d10 | 4, 3 |   |
+| 8 | 17,500 | 5 | 8d10 | 4, 3 |   |
+| 9 | 27,000 | 5 | 9d10 | 4, 3, 2 |   |
+| 10 | 41,000 | 6 | 10d10 | 4, 3, 2 |   |
+| 11 | 59,000 | 6 | 10d10+3 | 4, 3, 3 |   |
+| 12 | 85,500 | 7 | 10d10+6 | 4, 3, 3 | Extra Attack |
+| 13 | 96,500 | 7 | 10d10+9 | 4, 3, 3, 1 |   |
+| 14 | 125,000 | 8 | 10d10+12 | 4, 3, 3, 1 |   |
+| 15 | 185,000 | 9 | 10d10+15 | 4, 3, 3, 2 |   |
+| 16 | 320,000 | 9 | 10d10+18 | 4, 3, 3, 2 |   |
+| 17 | 550,000 | 10 | 10d10+21 | 4, 3, 3, 3, 1 |   |
+| 18 | 820,000 | 10 | 10d10+24 | 4, 3, 3, 3, 1 |   |
+| 19 | 1,095,000 | 11 | 10d10+27 | 4, 3, 3, 3, 2 |   |
+| 20 | 1,370,000 | 12 | 10d10+30 | 4, 3, 3, 3, 2 |   |
 
 ### Cleric
 
@@ -213,25 +213,25 @@ Source: Player's Handbook v3 (16bb7HXyDB0qPADyf6QqTxWD9cRlMbLzdnvhb0mJAN_0); num
 | Level | XP | Attack | HP | Slots (1st, 2nd, ...) | Abilities |
 |---|---|---|---|---|---|
 | 1 | 0 | 0 | 1d8 | 2 | Turn Undead; 2 cantrips |
-| 2 | 300 | 1 | 2d8 | 3 |   |
-| 3 | 700 | 1 | 3d8 | 3, 1 |   |
-| 4 | 1,300 | 2 | 4d8 | 3, 2 |   |
-| 5 | 2,450 | 2 | 5d8 | 3, 3, 1 | Third cantrip |
-| 6 | 4,230 | 2 | 6d8 | 3, 3, 2 |   |
-| 7 | 6,720 | 3 | 7d8 | 3, 3, 2, 1 |   |
-| 8 | 10,000 | 3 | 8d8 | 3, 3, 3, 2 |   |
-| 9 | 15,070 | 3 | 9d8 | 4, 4, 3, 2, 1 |   |
-| 10 | 21,950 | 4 | 10d8 | 4, 4, 3, 3, 2 | Divine Intervention |
-| 11 | 30,650 | 4 | 10d8+2 | 5, 4, 4, 3, 2, 1 |   |
-| 12 | 41,180 | 5 | 10d8+4 | 6, 5, 5, 3, 2, 2 |   |
-| 13 | 63,090 | 5 | 10d8+6 | 6, 6, 6, 4, 2, 2 | Fourth cantrip |
-| 14 | 87,010 | 5 | 10d8+8 | 6, 6, 6, 5, 3, 2, 1 |   |
-| 15 | 122,480 | 6 | 10d8+10 | 6, 6, 6, 6, 4, 2, 1 |   |
-| 16 | 181,470 | 6 | 10d8+12 | 7, 7, 7, 6, 4, 3, 1 |   |
-| 17 | 262,810 | 6 | 10d8+14 | 7, 7, 7, 7, 5, 3, 2 |   |
-| 18 | 364,890 | 7 | 10d8+16 | 8, 8, 8, 8, 6, 4, 2 |   |
-| 19 | 491,310 | 7 | 10d8+18 | 9, 9, 8, 8, 6, 4, 2 |   |
-| 20 | 617,730 | 8 | 10d8+20 | 9, 9, 9, 8, 7, 5, 2 |   |
+| 2 | 400 | 1 | 2d8 | 3 |   |
+| 3 | 950 | 1 | 3d8 | 3, 1 |   |
+| 4 | 1,700 | 2 | 4d8 | 3, 2 |   |
+| 5 | 3,300 | 2 | 5d8 | 3, 3, 1 | Third cantrip |
+| 6 | 5,600 | 2 | 6d8 | 3, 3, 2 |   |
+| 7 | 8,900 | 3 | 7d8 | 3, 3, 2, 1 |   |
+| 8 | 13,500 | 3 | 8d8 | 3, 3, 3, 2 |   |
+| 9 | 20,000 | 3 | 9d8 | 4, 4, 3, 2, 1 |   |
+| 10 | 29,000 | 4 | 10d8 | 4, 4, 3, 3, 2 | Divine Intervention |
+| 11 | 41,000 | 4 | 10d8+2 | 5, 4, 4, 3, 2, 1 |   |
+| 12 | 55,000 | 5 | 10d8+4 | 6, 5, 5, 3, 2, 2 |   |
+| 13 | 84,000 | 5 | 10d8+6 | 6, 6, 6, 4, 2, 2 | Fourth cantrip |
+| 14 | 115,000 | 5 | 10d8+8 | 6, 6, 6, 5, 3, 2, 1 |   |
+| 15 | 165,000 | 6 | 10d8+10 | 6, 6, 6, 6, 4, 2, 1 |   |
+| 16 | 240,000 | 6 | 10d8+12 | 7, 7, 7, 6, 4, 3, 1 |   |
+| 17 | 350,000 | 6 | 10d8+14 | 7, 7, 7, 7, 5, 3, 2 |   |
+| 18 | 485,000 | 7 | 10d8+16 | 8, 8, 8, 8, 6, 4, 2 |   |
+| 19 | 655,000 | 7 | 10d8+18 | 9, 9, 8, 8, 6, 4, 2 |   |
+| 20 | 820,000 | 8 | 10d8+20 | 9, 9, 9, 8, 7, 5, 2 |   |
 
 ### Druid
 
@@ -243,25 +243,25 @@ Source: Player's Handbook v3 (16bb7HXyDB0qPADyf6QqTxWD9cRlMbLzdnvhb0mJAN_0); num
 | Level | XP | Attack | HP | Slots (1st, 2nd, ...) | Abilities |
 |---|---|---|---|---|---|
 | 1 | 0 | 0 | 1d8 | 2 | Wild Shape - As its action, the Druid takes the form of a beast it has seen. It can do this twice, and regains both uses after a short or long rest. The form lasts a number of hours equal to half the Druid's level, rounded down (minimum 1 hour). The beast's Danger Level can be no higher than the Druid's level divided by 2, rounded down, with a minimum of DL 1/4.; 2 cantrips |
-| 2 | 300 | 1 | 2d8 | 3 |   |
-| 3 | 700 | 1 | 3d8 | 3, 1 | Wild Shape: larger forms |
-| 4 | 1,300 | 2 | 4d8 | 3, 2 | Wild Shape: Swim |
-| 5 | 2,450 | 2 | 5d8 | 3, 3, 1 | Third cantrip |
-| 6 | 4,230 | 2 | 6d8 | 3, 3, 2 |   |
-| 7 | 6,720 | 3 | 7d8 | 3, 3, 2, 1 |   |
-| 8 | 10,000 | 3 | 8d8 | 3, 3, 3, 2 | Wild Shape: Fly |
-| 9 | 15,070 | 3 | 9d8 | 4, 4, 3, 2, 1 |   |
-| 10 | 21,950 | 4 | 10d8 | 4, 4, 3, 3, 2 | Elemental Wild Shape - The Druid can spend two uses of Wild Shape at once to take the form of an air, earth, fire or water elemental. |
-| 11 | 30,650 | 4 | 10d8+2 | 5, 4, 4, 3, 2, 1 |   |
-| 12 | 41,180 | 5 | 10d8+4 | 6, 5, 5, 3, 2, 2 |   |
-| 13 | 63,090 | 5 | 10d8+6 | 6, 6, 6, 4, 2, 2 | Fourth cantrip |
-| 14 | 87,010 | 5 | 10d8+8 | 6, 6, 6, 5, 3, 2, 1 |   |
-| 15 | 122,480 | 6 | 10d8+10 | 6, 6, 6, 6, 4, 2, 1 |   |
-| 16 | 181,470 | 6 | 10d8+12 | 7, 7, 7, 6, 4, 3, 1 |   |
-| 17 | 262,810 | 6 | 10d8+14 | 7, 7, 7, 7, 5, 3, 2 |   |
-| 18 | 364,890 | 7 | 10d8+16 | 8, 8, 8, 8, 6, 4, 2 | Timeless Body |
-| 19 | 491,310 | 7 | 10d8+18 | 9, 9, 8, 8, 6, 4, 2 |   |
-| 20 | 617,730 | 8 | 10d8+20 | 9, 9, 9, 8, 7, 5, 2 |   |
+| 2 | 400 | 1 | 2d8 | 3 |   |
+| 3 | 950 | 1 | 3d8 | 3, 1 | Wild Shape: larger forms |
+| 4 | 1,700 | 2 | 4d8 | 3, 2 | Wild Shape: Swim |
+| 5 | 3,300 | 2 | 5d8 | 3, 3, 1 | Third cantrip |
+| 6 | 5,600 | 2 | 6d8 | 3, 3, 2 |   |
+| 7 | 8,900 | 3 | 7d8 | 3, 3, 2, 1 |   |
+| 8 | 13,500 | 3 | 8d8 | 3, 3, 3, 2 | Wild Shape: Fly |
+| 9 | 20,000 | 3 | 9d8 | 4, 4, 3, 2, 1 |   |
+| 10 | 29,000 | 4 | 10d8 | 4, 4, 3, 3, 2 | Elemental Wild Shape - The Druid can spend two uses of Wild Shape at once to take the form of an air, earth, fire or water elemental. |
+| 11 | 41,000 | 4 | 10d8+2 | 5, 4, 4, 3, 2, 1 |   |
+| 12 | 55,000 | 5 | 10d8+4 | 6, 5, 5, 3, 2, 2 |   |
+| 13 | 84,000 | 5 | 10d8+6 | 6, 6, 6, 4, 2, 2 | Fourth cantrip |
+| 14 | 115,000 | 5 | 10d8+8 | 6, 6, 6, 5, 3, 2, 1 |   |
+| 15 | 165,000 | 6 | 10d8+10 | 6, 6, 6, 6, 4, 2, 1 |   |
+| 16 | 240,000 | 6 | 10d8+12 | 7, 7, 7, 6, 4, 3, 1 |   |
+| 17 | 350,000 | 6 | 10d8+14 | 7, 7, 7, 7, 5, 3, 2 |   |
+| 18 | 485,000 | 7 | 10d8+16 | 8, 8, 8, 8, 6, 4, 2 | Timeless Body |
+| 19 | 655,000 | 7 | 10d8+18 | 9, 9, 8, 8, 6, 4, 2 |   |
+| 20 | 820,000 | 8 | 10d8+20 | 9, 9, 9, 8, 7, 5, 2 |   |
 
 ### Bard
 
@@ -275,25 +275,25 @@ Source: Player's Handbook v3 (16bb7HXyDB0qPADyf6QqTxWD9cRlMbLzdnvhb0mJAN_0); num
 | Level | XP | Attack | HP | Slots (1st, 2nd, ...) | Abilities |
 |---|---|---|---|---|---|
 | 1 | 0 | 0 | 1d6 | 2 | Bardic Inspiration; Jack of All Trades - +1 to an ability score on a check when you are not using an Experience.; 2 cantrips |
-| 2 | 300 | 0 | 2d6 | 3 |   |
-| 3 | 1,000 | 0 | 3d6 | 4 |   |
-| 4 | 2,460 | 0 | 4d6 | 4, 1 | Magical Secrets - Pick a spell from any class's list, of any level. |
-| 5 | 4,730 | 1 | 5d6 | 4, 2 | Third cantrip |
-| 6 | 7,850 | 1 | 6d6 | 4, 3 |   |
-| 7 | 11,850 | 1 | 7d6 | 4, 4 |   |
-| 8 | 18,070 | 1 | 8d6 | 4, 4, 1 | Magical Secrets |
-| 9 | 26,530 | 2 | 9d6 | 4, 4, 2 |   |
-| 10 | 37,270 | 2 | 10d6 | 4, 4, 3 | Extra Attack |
-| 11 | 50,310 | 2 | 10d6+2 | 4, 4, 4 |   |
-| 12 | 67,390 | 2 | 10d6+4 | 4, 4, 4, 1 | Magical Secrets |
-| 13 | 71,340 | 3 | 10d6+6 | 4, 4, 4, 2 | Fourth cantrip |
-| 14 | 89,410 | 3 | 10d6+8 | 4, 4, 4, 3 |   |
-| 15 | 120,380 | 3 | 10d6+10 | 4, 4, 4, 4 |   |
-| 16 | 224,760 | 3 | 10d6+12 | 4, 4, 4, 4, 1 | Magical Secrets |
-| 17 | 392,350 | 4 | 10d6+14 | 4, 4, 4, 4, 2 |   |
-| 18 | 598,980 | 4 | 10d6+16 | 4, 4, 4, 4, 3 |   |
-| 19 | 805,600 | 4 | 10d6+18 | 4, 4, 4, 4, 4, 1 | Magical Secrets |
-| 20 | 1,012,220 | 5 | 10d6+20 | 4, 4, 4, 4, 4, 2 |   |
+| 2 | 400 | 0 | 2d6 | 3 |   |
+| 3 | 1,300 | 0 | 3d6 | 4 |   |
+| 4 | 3,300 | 0 | 4d6 | 4, 1 | Magical Secrets - Pick a spell from any class's list, of any level. |
+| 5 | 6,300 | 1 | 5d6 | 4, 2 | Third cantrip |
+| 6 | 10,500 | 1 | 6d6 | 4, 3 |   |
+| 7 | 16,000 | 1 | 7d6 | 4, 4 |   |
+| 8 | 24,000 | 1 | 8d6 | 4, 4, 1 | Magical Secrets |
+| 9 | 35,500 | 2 | 9d6 | 4, 4, 2 |   |
+| 10 | 49,500 | 2 | 10d6 | 4, 4, 3 | Extra Attack |
+| 11 | 67,000 | 2 | 10d6+2 | 4, 4, 4 |   |
+| 12 | 89,500 | 2 | 10d6+4 | 4, 4, 4, 1 | Magical Secrets |
+| 13 | 95,000 | 3 | 10d6+6 | 4, 4, 4, 2 | Fourth cantrip |
+| 14 | 120,000 | 3 | 10d6+8 | 4, 4, 4, 3 |   |
+| 15 | 160,000 | 3 | 10d6+10 | 4, 4, 4, 4 |   |
+| 16 | 300,000 | 3 | 10d6+12 | 4, 4, 4, 4, 1 | Magical Secrets |
+| 17 | 520,000 | 4 | 10d6+14 | 4, 4, 4, 4, 2 |   |
+| 18 | 795,000 | 4 | 10d6+16 | 4, 4, 4, 4, 3 |   |
+| 19 | 1,070,000 | 4 | 10d6+18 | 4, 4, 4, 4, 4, 1 | Magical Secrets |
+| 20 | 1,345,000 | 5 | 10d6+20 | 4, 4, 4, 4, 4, 2 |   |
 
 ### Thief
 
@@ -304,25 +304,25 @@ Source: Player's Handbook v3 (16bb7HXyDB0qPADyf6QqTxWD9cRlMbLzdnvhb0mJAN_0); num
 | Level | XP | Attack | HP | Abilities |
 |---|---|---|---|---|
 | 1 | 0 | 0 | 1d6 | Backstab (x2 damage); Expertise; Thieves' Cant |
-| 2 | 170 | 0 | 2d6 |   |
-| 3 | 440 | 0 | 3d6 |   |
-| 4 | 850 | 0 | 4d6 |   |
-| 5 | 1,440 | 1 | 5d6 | Backstab (x3 damage) |
-| 6 | 2,250 | 1 | 6d6 | Expertise (pick two more) |
-| 7 | 3,790 | 1 | 7d6 | Evasion - If you succeed on a Blast/Barrage save, you take no damage when you would normally take half. |
-| 8 | 5,630 | 1 | 8d6 |   |
-| 9 | 7,810 | 2 | 9d6 | Backstab (x4 damage) |
-| 10 | 12,530 | 2 | 10d6 | Use Magic Device |
-| 11 | 20,990 | 2 | 10d6+2 |   |
-| 12 | 34,390 | 2 | 10d6+4 |   |
-| 13 | 50,010 | 3 | 10d6+6 | Backstab (x5 damage) |
-| 14 | 66,060 | 3 | 10d6+8 |   |
-| 15 | 85,000 | 3 | 10d6+10 |   |
-| 16 | 110,040 | 3 | 10d6+12 | Expertise (pick two more) |
-| 17 | 142,290 | 4 | 10d6+14 |   |
-| 18 | 199,620 | 4 | 10d6+16 |   |
-| 19 | 264,730 | 4 | 10d6+18 |   |
-| 20 | 339,180 | 5 | 10d6+20 |   |
+| 2 | 225 | 0 | 2d6 |   |
+| 3 | 600 | 0 | 3d6 |   |
+| 4 | 1,100 | 0 | 4d6 |   |
+| 5 | 1,900 | 1 | 5d6 | Backstab (x3 damage) |
+| 6 | 3,000 | 1 | 6d6 | Expertise (pick two more) |
+| 7 | 5,000 | 1 | 7d6 | Evasion - If you succeed on a Blast/Barrage save, you take no damage when you would normally take half. |
+| 8 | 7,500 | 1 | 8d6 |   |
+| 9 | 10,500 | 2 | 9d6 | Backstab (x4 damage) |
+| 10 | 16,500 | 2 | 10d6 | Use Magic Device |
+| 11 | 28,000 | 2 | 10d6+2 |   |
+| 12 | 45,500 | 2 | 10d6+4 |   |
+| 13 | 66,500 | 3 | 10d6+6 | Backstab (x5 damage) |
+| 14 | 88,000 | 3 | 10d6+8 |   |
+| 15 | 115,000 | 3 | 10d6+10 |   |
+| 16 | 145,000 | 3 | 10d6+12 | Expertise (pick two more) |
+| 17 | 190,000 | 4 | 10d6+14 |   |
+| 18 | 265,000 | 4 | 10d6+16 |   |
+| 19 | 350,000 | 4 | 10d6+18 |   |
+| 20 | 450,000 | 5 | 10d6+20 |   |
 
 ### Wizard
 
@@ -336,25 +336,25 @@ Source: Player's Handbook v3 (16bb7HXyDB0qPADyf6QqTxWD9cRlMbLzdnvhb0mJAN_0); num
 | Level | XP | Attack | Spell atk | HP | Slots (1st, 2nd, ...) | Abilities |
 |---|---|---|---|---|---|---|
 | 1 | 0 | 0 | 0 | 1d4 | 2 | 3 cantrips |
-| 2 | 350 | 0 | 1 | 2d4 | 3 |   |
-| 3 | 850 | 0 | 1 | 3d4 | 4, 2 |   |
-| 4 | 1,600 | 0 | 1 | 4d4 | 4, 3 |   |
-| 5 | 3,250 | 0 | 1 | 5d4 | 4, 3, 2 | Fourth cantrip |
-| 6 | 5,950 | 1 | 2 | 6d4 | 4, 3, 3 |   |
-| 7 | 9,850 | 1 | 2 | 7d4 | 4, 3, 3, 1 |   |
-| 8 | 15,100 | 1 | 2 | 8d4 | 4, 3, 3, 2 |   |
-| 9 | 25,080 | 1 | 2 | 9d4 | 4, 3, 3, 3, 1 |   |
-| 10 | 39,890 | 1 | 3 | 10d4 | 4, 4, 3, 3, 2 |   |
-| 11 | 59,630 | 2 | 3 | 10d4+1 | 4, 4, 4, 3, 2, 1 |   |
-| 12 | 84,400 | 2 | 3 | 10d4+2 | 4, 4, 4, 4, 3, 2 |   |
-| 13 | 106,690 | 2 | 4 | 10d4+3 | 5, 5, 5, 4, 4, 2, 1 | Fifth cantrip |
-| 14 | 179,800 | 2 | 4 | 10d4+4 | 5, 5, 5, 5, 4, 3, 1 |   |
-| 15 | 294,080 | 2 | 4 | 10d4+5 | 5, 5, 5, 5, 5, 3, 2, 1 |   |
-| 16 | 454,400 | 3 | 4 | 10d4+6 | 5, 5, 5, 5, 5, 3, 2, 1 |   |
-| 17 | 626,990 | 3 | 5 | 10d4+7 | 5, 5, 5, 5, 5, 3, 3, 2, 1 |   |
-| 18 | 799,580 | 3 | 5 | 10d4+8 | 5, 5, 5, 5, 5, 3, 3, 2, 1 |   |
-| 19 | 972,180 | 3 | 5 | 10d4+9 | 5, 5, 5, 5, 5, 3, 3, 3, 1 |   |
-| 20 | 1,144,770 | 4 | 6 | 10d4+10 | 5, 5, 5, 5, 5, 4, 3, 3, 2 |   |
+| 2 | 475 | 0 | 1 | 2d4 | 3 |   |
+| 3 | 1,100 | 0 | 1 | 3d4 | 4, 2 |   |
+| 4 | 2,100 | 0 | 1 | 4d4 | 4, 3 |   |
+| 5 | 4,300 | 0 | 1 | 5d4 | 4, 3, 2 | Fourth cantrip |
+| 6 | 7,900 | 1 | 2 | 6d4 | 4, 3, 3 |   |
+| 7 | 13,000 | 1 | 2 | 7d4 | 4, 3, 3, 1 |   |
+| 8 | 20,000 | 1 | 2 | 8d4 | 4, 3, 3, 2 |   |
+| 9 | 33,500 | 1 | 2 | 9d4 | 4, 3, 3, 3, 1 |   |
+| 10 | 53,000 | 1 | 3 | 10d4 | 4, 4, 3, 3, 2 |   |
+| 11 | 79,500 | 2 | 3 | 10d4+1 | 4, 4, 4, 3, 2, 1 |   |
+| 12 | 110,000 | 2 | 3 | 10d4+2 | 4, 4, 4, 4, 3, 2 |   |
+| 13 | 140,000 | 2 | 4 | 10d4+3 | 5, 5, 5, 4, 4, 2, 1 | Fifth cantrip |
+| 14 | 240,000 | 2 | 4 | 10d4+4 | 5, 5, 5, 5, 4, 3, 1 |   |
+| 15 | 390,000 | 2 | 4 | 10d4+5 | 5, 5, 5, 5, 5, 3, 2, 1 |   |
+| 16 | 605,000 | 3 | 4 | 10d4+6 | 5, 5, 5, 5, 5, 3, 2, 1 |   |
+| 17 | 835,000 | 3 | 5 | 10d4+7 | 5, 5, 5, 5, 5, 3, 3, 2, 1 |   |
+| 18 | 1,065,000 | 3 | 5 | 10d4+8 | 5, 5, 5, 5, 5, 3, 3, 2, 1 |   |
+| 19 | 1,295,000 | 3 | 5 | 10d4+9 | 5, 5, 5, 5, 5, 3, 3, 3, 1 |   |
+| 20 | 1,525,000 | 4 | 6 | 10d4+10 | 5, 5, 5, 5, 5, 4, 3, 3, 2 |   |
 
 ## Saving Throws
 
