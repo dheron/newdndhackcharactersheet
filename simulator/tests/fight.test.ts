@@ -252,3 +252,28 @@ test("only the monsters described that way finish off the fallen", () => {
   expect(run(false)).toBe(0);
   expect(run(true)).toBeGreaterThan(50);
 });
+
+test("surprise gives one bonus round, then initiative counts as usual", () => {
+  const dice = new Dice();
+  dice.seed(18);
+  const fight = new Fight(dice);
+  const m = dummy({ ac: 5, hp: 900, melee: bite(), ranged: null });
+  const seen = new Set<string>();
+  for (let i = 0; i < 600; i++) {
+    const c = named("fighter-great", dice, {});
+    let first = "";
+    let order = "";
+    fight.run([c], [m], cautious, new Stats(), (l) => {
+      const act = /^  The (party|monsters) .*?then the (party|monsters) act first/.exec(l);
+      if (act) first = act[2]![0]!;
+      if (/^    Great Weapon Fighter (hits|misses)/.test(l)) order += "p";
+      else if (/^    Goblin 1 (hits|misses)/.test(l)) order += "m";
+    });
+    if (!first) continue;
+    const bonus = fight.ambush ? "p" : "m";
+    const other = first === "p" ? "m" : "p";
+    expect(order.slice(0, 5)).toBe(bonus + first + other + first + other);
+    seen.add(bonus + first);
+  }
+  expect(seen.size).toBe(4);
+});

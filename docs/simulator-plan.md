@@ -143,7 +143,7 @@ David's rule: in 1 fight in 6 the party surprises the monsters, and in 1 fight i
 
 The simulator rolls one d6 for each fight: 1 surprises the monsters, 6 surprises the party. It applies to rooms and wandering monsters.
 
-Backstab works only on surprise. Filled in by Claude, to be confirmed: it works on the Thief's first turn, whichever side wins initiative.
+A party that surprises the monsters gets a bonus round, and then initiative counts as usual (David). Backstab works only in that bonus round. Monsters that surprise the party get the same.
 
 ## Targeting
 
@@ -231,7 +231,7 @@ If most parties die early, few will reach the high levels. The report always sho
 - There are no rules for traps, so empty rooms are safe apart from wandering monsters.
 - Artifact prices differ: Item Prices has 150,000 to 600,000 gp, while Loot Tables v10 is fitted to 140,000 to 560,000 gp. The simulator uses the second set.
 - There are no rules for monster morale, or for monsters chasing a party that runs.
-- In the handbook, a light source ruins any chance of surprise, so a Thief in a party with a light can never backstab. The simulator uses David's simpler surprise rule instead. The handbook still has the old one.
+- In the handbook, a light source ruins any chance of surprise, so a Thief in a party with a light can never backstab. The simulator ignores that and uses David's simpler rule. The handbook stays as it is (David).
 - The Lance is for mounted use only (David). The handbook and the weapons sheet do not say so yet. The character sheet records the decision but still offers the Lance.
 
 ## Results so far

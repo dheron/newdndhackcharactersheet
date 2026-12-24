@@ -104,5 +104,7 @@ async function main(): Promise<void> {
   console.log(`Report: ${out}/report.html`);
 }
 
+// Quiet exit when the output is cut short, for example by "head".
+if (isMainThread) process.stdout.on("error", () => process.exit());
 if (isMainThread) main().catch((e: Error) => { console.error(e.message); process.exit(1); });
 else parentPort!.postMessage(work(workerData as Job));

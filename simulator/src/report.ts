@@ -153,7 +153,7 @@ ${MONSTERS.filter((m) => m.note).map((m) => `<li>${esc(m.name)}: ${esc(m.note)}.
 <li>Monsters choose by Intelligence (David). 1 or 2: the nearest. 3 to 5: whoever hurt them last. 6 to 8: the lowest AC. 9 or more: casters, then the most wounded.</li>
 <li>When more characters than monsters are standing, the party picks who takes the melee attacks (David): the front line character who can last longest.</li>
 <li>Hungry, Ravenous, Bloodthirsty and Cruel monsters finish off a character they dropped (David).</li>
-<li>One d6 for surprise: on a 1 the monsters are surprised, on a 6 the party is (David). Backstab works on the party's first turn against surprised monsters, whoever acts first.</li>
+<li>One d6 for surprise: on a 1 the monsters are surprised, on a 6 the party is (David). The side that surprises the other gets a bonus round before initiative counts. Backstab works only in the party's bonus round.</li>
 <li>Up to half of a group shoots from the back if its ranged attack is at least as good.</li>
 <li>Exploring a room takes ${Math.round(60 * SETTINGS.hoursPerRoom)} minutes.</li>
 <li>A party long rests when it can level up, when someone has died, or when it is hurt and out of Hit Dice.</li>

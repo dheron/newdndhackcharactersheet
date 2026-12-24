@@ -77,7 +77,9 @@ export class Fight {
       b = dice.d(6);
     }
     const partyFirst = a > b;
-    if (log) log(`  ${this.surprised ? "The party is surprised. " : this.ambush ? "The monsters are surprised. " : ""}${partyFirst ? "The party" : "The monsters"} act first.`);
+    // Losing a side's first turn is the same as a bonus round for the other side before initiative (David).
+    const first = partyFirst ? "the party" : "the monsters";
+    if (log) log(this.surprised ? `  The party is surprised: the monsters get a bonus round, then ${first} act first.` : this.ambush ? `  The party surprises the monsters and gets a bonus round, then ${first} act first.` : `  ${partyFirst ? "The party" : "The monsters"} act first.`);
     while (this.rounds < SETTINGS.maxRounds) {
       this.rounds++;
       if (log) log(`  Round ${this.rounds}`);
