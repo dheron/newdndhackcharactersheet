@@ -198,12 +198,15 @@ How a spell works in a fight, from the handbook:
 - A monster saves with d20 + the caster's potency + its Magic Resistance bonus against its save number.
 - Resistance, immunity, vulnerability, absorption and spell immunity come from the Monster Manual. Casters never pick a spell the target is immune to.
 
+David's rules:
+
+- A monster in an area that stays in place has a 50% chance each turn to leave.
+- A long rest restores all hit points, half the Hit Dice and all spell slots.
+- When the party runs, each character with free hands can carry out one dead ally, so that Raise Dead can be used later.
+
 Claude's assumptions, waiting for David:
 
-- An area that stays in place hurts each creature once, because it then walks out. Things the caster can move strike every turn.
 - A monster held by a spell spends its actions trying to get free. One with Intelligence 6 or more spends an action to put out a fire or wash off acid.
-- Everyone with free hands carries out a dead ally when the party runs, so that Raise Dead can be used later.
-- All slots come back after a long rest. The handbook does not say so.
 - The party spends its Hit Dice between fights before it spends healing spells.
 
 **Order of work.** Damage and healing are done: 97 of 104. The other seven are listed with a reason in `simulator/src/spells.ts`. Next control (77), then protection (45) and weapon spells (25), then summoning (12). Spells not modelled yet are listed in every report, and a caster never picks one until it is.
@@ -258,6 +261,6 @@ If most parties die early, few will reach the high levels. The report always sho
 | Weapons only, fight to the death | 15% | 0.3% | 0 | 0 |
 | Weapons only, retreat with opportunity attacks | 22% | 3% | 0.2% | 0 |
 | Weapons only, Disengage to retreat, 1 in 6 surprise, targeting rules | 61% | 31% | 8% | 0.5% |
-| The same, with damage and healing spells | 68% | 43% | 16% | 1.4% |
+| The same, with damage and healing spells | 68% | 43% | 15% | 1.2% |
 
-No party reached level 20. Groups of 3 to 5 monsters are still the main cause of failure. A party at full hit points loses 3% of those fights at dungeon level 1, 17% at level 10 and 39% at level 15. Without spells it was 3%, 19% and 43%.
+No party reached level 20. Groups of 3 to 5 monsters are still the main cause of failure. A party at full hit points loses 3% of those fights at dungeon level 1, 16% at level 10 and 39% at level 15. Without spells it was 3%, 19% and 43%.

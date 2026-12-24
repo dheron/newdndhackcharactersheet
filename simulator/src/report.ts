@@ -81,12 +81,12 @@ export function buildReport(d: ReportData): string {
     : "Chance the whole party dies in a fight it starts at full hit points.");
   parts.push(table(["Dungeon level", "Single monster", "Group of 3 to 5", "Boss and minions"], LEVELS.filter((l) => sum(fresh.freshFights.slice(l * 3, l * 3 + 3)) > 0).map((l) => [l, ...[0, 1, 2].map((k) => (fresh.freshFights[l * 3 + k]! < FEW ? "" : pct(fresh.freshWipes[l * 3 + k]!, fresh.freshFights[l * 3 + k]!)))])));
 
-  h("Level by level", "Per party that reached the level. A death includes the final wipe.");
-  parts.push(table(["Level", "Parties", "Rooms", "Days", "Fights in rooms", "Wandering", "Ran away", "Rounds per fight", "Short rests", "Long rests", "Deaths", "Ended here"],
+  h("Level by level", "Per party that reached the level. A death includes the final wipe. Hit Dice and hit points on a short rest are for the whole party together.");
+  parts.push(table(["Level", "Parties", "Rooms", "Days", "Fights in rooms", "Wandering", "Ran away", "Rounds per fight", "Short rests", "Hit Dice spent per short rest", "Hit points per short rest", "Long rests", "Deaths", "Ended here"],
     LEVELS.filter((l) => L.rooms[l]! > 0).map((l) => {
       const n = L.reached[l]!;
       const f = L.roomFights[l]! + L.wanderFights[l]!;
-      return [l, int(n), per(L.rooms[l]!, n), per(L.hours[l]! / 24, n), per(L.roomFights[l]!, n), per(L.wanderFights[l]!, n), per(L.fled[l]!, n), per(L.rounds[l]!, f), per(L.shortRests[l]!, n), per(L.longRests[l]!, n), per(L.deaths[l]!, n), pct(L.wipes[l]!, n)];
+      return [l, int(n), per(L.rooms[l]!, n), per(L.hours[l]! / 24, n), per(L.roomFights[l]!, n), per(L.wanderFights[l]!, n), per(L.fled[l]!, n), per(L.rounds[l]!, f), per(L.shortRests[l]!, n), per(L.restDice[l]!, L.shortRests[l]!), per(L.restHp[l]!, L.shortRests[l]!), per(L.longRests[l]!, n), per(L.deaths[l]!, n), pct(L.wipes[l]!, n)];
     })));
 
   h("Saving the fallen");
@@ -174,12 +174,12 @@ ${MONSTERS.filter((m) => m.note).map((m) => `<li>${esc(m.name)}: ${esc(m.note)}.
 <li>Each turn a caster heals an ally who is down or below ${100 * SETTINGS.healBelow}% of their hit points. Otherwise it casts an area spell if two or more enemies stand, then a single target spell, then attacks (David). It picks at random among the prepared spells that fit, and never casts at something the spell cannot hurt.</li>
 <li>It uses its highest slot when the party is outnumbered or below half its hit points, and its lowest otherwise (David). A cautious caster keeps its last slot for healing.</li>
 <li>Area spells hit the most dangerous enemy and have a 50% chance to hit each other enemy (David), whatever the size of the area.</li>
-<li>Areas that stay in place hurt each creature once, because it then walks out. Things the caster can move strike every turn.</li>
+<li>A monster in an area that stays in place has a 50% chance each turn to leave (David). It hurts at the start or the end of the turn, as the spell says. Once out, a monster stays out unless the caster moves the area.</li>
 <li>A monster held by a spell spends its actions on checks to get free. One with Intelligence 6 or more also spends an action to put out a fire or wash off acid.</li>
 <li>Touch spells reach the monsters' front line, even from the back. Heat Metal works on humanoids only. Call Lightning works underground.</li>
 <li>Between fights the party uses Hit Dice first, then healing spells. A cautious party takes a long rest once half its spell slots are gone.</li>
 <li>The party pays for diamonds that are used up. Components that are not used up are ignored.</li>
-<li>All spell slots come back after a long rest. The handbook does not say so.</li>
+<li>A long rest restores all hit points, half the Hit Dice and all spell slots (David). On a short rest each character spends Hit Dice until they are nearly full or have none left.</li>
 <li>The wisest free ally tries to stabilise each dying character before attacking: at once in a cautious party, after one failed check in a reckless one.</li>
 <li>Monsters fight to the death.</li>
 <li>Each standing front line character holds back ${SETTINGS.heldByEachFront} melee attackers. The rest reach the back line.</li>

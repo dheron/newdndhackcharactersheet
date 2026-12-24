@@ -36,7 +36,7 @@ for (const s of SPELLS)
       if (s.special !== "prismatic") expect(/half (on a success|damage)/.test(body!), "half").toBe(s.half);
     }
     if (s.burst) expect(body).toContain(SAVE[s.burst.save]);
-    const parts = [...s.parts, ...(s.burst?.parts ?? []), ...(s.after?.parts ?? []), ...(s.lasts?.parts ?? []), ...(s.again?.parts ?? [])];
+    const parts = [...s.parts, ...(s.burst?.parts ?? []), ...(s.after?.parts ?? []), ...(s.lasts?.parts ?? []), ...(s.again?.parts ?? []), ...(s.stays?.parts ?? [])];
     for (const p of parts) {
       if (s.name === "Spike Growth") expect(body).toContain("2d4 piercing for every 5 ft");
       else expect(body).toMatch(new RegExp(`(^|\\D)${p.n}d${p.s}(?!\\d)${p.flat ? ` \\+ ${p.flat}` : ""}`));
@@ -91,6 +91,13 @@ test("damage per cast matches the sum done by hand", () => {
   near(perCast("Scorching Ray", [m], { spellAttack: 0 }), 3 * 7 * (1 / 4 + 1 / 400), 0.09);
   near(perCast("Vitriolic Sphere", [m]), 25 + 12.5);
   near(perCast("Finger of Death", [m]), 61.5);
+  // Areas that stay: a 50% chance to leave each turn, so two helpings on average.
+  near(perCast("Cloudkill", [m]), 2 * 22.5); // start of each turn
+  near(perCast("Wall of Fire", [m]), 2 * 22.5); // on appearing, then at the end of each turn it stays
+  // Acid Storm: 9, 18, 27, then 36 a round, and the coat burns a clever monster once (9) before it can wash it off.
+  let storm = 0;
+  for (let seed = 1; seed <= 30; seed++) storm += perCast("Acid Storm", [{ ...m, int: 12 }], {}, seed) / 30;
+  near(storm, 9 + 18 / 2 + 27 / 4 + 36 / 4 + 9, 0.04);
 });
 
 test("resistance, vulnerability, immunity and magic traits change the damage", () => {

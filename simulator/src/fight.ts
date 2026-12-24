@@ -26,7 +26,7 @@ export class Foe {
   lasting: Lasting[] = [];
 }
 /** Spell damage still to come. once: at the end of its next turn. Otherwise as the spell says. */
-interface Lasting { by: Character; id: number; above: number; parts: Part[]; until: "once" | "save" | "action" | "never" }
+interface Lasting { by: Character; id: number; above: number; parts: Part[]; until: "once" | "save" | "action" | "never" | "leave"; round?: number; coated?: boolean }
 
 /** 0 anyone, 1 the front line, 2 the back line. */
 type Row = 0 | 1 | 2;
@@ -295,7 +295,7 @@ export class Fight {
       if (dead > 0 && (list = this.healChoices(c, true)).length) dead--;
       if (!list.length && low > 0) list = this.healChoices(c, false);
       if (!list.length) {
-        if (c.running.some((r) => SPELLS[r.id]!.again!.action && !SPELLS[r.id]!.heal)) continue; // already busy with a spell
+        if (c.running.some((r) => SPELLS[r.id]!.again!.action && !SPELLS[r.id]!.heal && !(SPELLS[r.id]!.stays && this.inside(r.id, c)))) continue; // already busy with a spell
         const left = c.slots.reduce((a, b) => a + b, 0);
         if (style.savesLastSlot && left === 1 && c.ready.some((id) => SPELLS[id]!.use === "heal" && !SPELLS[id]!.revive)) continue;
         if (foes >= 2) list = this.attackChoices(c, true, high);
@@ -324,6 +324,7 @@ export class Fight {
     return c.ready.filter((id) => {
       const s = SPELLS[id]!;
       if (s.use !== "attack" || (s.area || s.picks > 1) !== wide || c.running.some((r) => r.id === id)) return false;
+      if (s.stays && this.inside(id, null)) return false; // the same area twice would not add up
       const slot = slotFor(c, s, high);
       return slot > 0 && this.spellTarget(s, slot) !== null;
     });
@@ -360,6 +361,8 @@ export class Fight {
           continue;
         }
         if (!again.auto && !this.spellTarget(s, r.slot)) continue;
+        // No need to move an area while an enemy is still in it.
+        if (s.stays && !s.stays.ram && !s.burst && this.inside(r.id, c)) continue;
         this.launch(c, r.id, r.slot, stats, log, r);
       }
       stats.spell.uses[r.id]!++;
@@ -445,6 +448,13 @@ export class Fight {
       this.harm(c, again.target!, id, s.again!.parts ?? s.parts, s.again!.parts ? 0 : above, 1, false, stats, log);
       return;
     }
+    // The caster moves the area, so whoever was in it is out of it.
+    if (again && s.stays && !s.burst)
+      for (let i = 0; i < this.n; i++) {
+        const f = this.foes[i]!;
+        const k = f.lasting.findIndex((l) => l.id === id && l.by === c && l.until === "leave");
+        if (k >= 0) f.lasting.splice(k, 1);
+      }
     for (let ray = 0; ray < Math.max(1, s.rays + s.upRays * above); ray++) {
       const main = this.spellTarget(s, slot);
       if (!main) return;
@@ -461,10 +471,12 @@ export class Fight {
       for (const f of targets) {
         if (s.burst) {
           if (f === main) this.shoot(c, f, s, id, above, stats, log);
-          if (!again && f.hp > 0 && affects(s, slot, f) && !this.saves(c, f, s, s.burst.save)) this.harm(c, f, id, s.burst.parts, above, 1, false, stats, log);
+          if (again || f.hp <= 0 || !affects(s, slot, f)) continue;
+          if (s.stays) f.lasting.push({ by: c, id, above, parts: s.stays.parts, until: "leave" });
+          else if (!this.saves(c, f, s, s.burst.save)) this.harm(c, f, id, s.burst.parts, above, 1, false, stats, log);
         } else if (s.attack) {
           if (this.shoot(c, f, s, id, above, stats, log) && started && s.again?.auto) started.target = f;
-        } else this.afflict(c, f, s, id, slot, stats, log, started);
+        } else this.afflict(c, f, s, id, slot, stats, log, started, again !== null);
       }
     }
   }
@@ -491,7 +503,7 @@ export class Fight {
   }
 
   /** Everything that is not an attack roll: saves, automatic damage and the odd ones. */
-  private afflict(c: Character, f: Foe, s: Spell, id: number, slot: number, stats: Stats, log: Log, started: Running | null): void {
+  private afflict(c: Character, f: Foe, s: Spell, id: number, slot: number, stats: Stats, log: Log, started: Running | null, again: boolean): void {
     const above = slot - s.level;
     if (!affects(s, slot, f)) {
       if (log) log(`    ${f.label} is not affected`);
@@ -505,13 +517,19 @@ export class Fight {
       this.prismatic(c, f, s, id, stats, log, 8);
       return;
     }
+    if (s.stays) {
+      if (!f.lasting.some((l) => l.id === id && l.until === "leave")) f.lasting.push({ by: c, id, above, parts: s.stays.parts, until: "leave" });
+      if (!s.stays.now && !(s.stays.ram && again)) {
+        if (log) log(`    ${f.label} is caught in it`);
+        return;
+      }
+    }
     const saved = s.save !== null && this.saves(c, f, s, s.save);
     if (log && s.save) log(`    ${f.label} ${saved ? "saves" : "fails its save"}`);
-    const avoids = f.def.magic.avoids && s.half ? 0.5 : 1;
-    const share = saved ? (s.half && avoids === 1 ? 0.5 : 0) : avoids;
+    const share = shareTaken(f, s, saved);
     if (share > 0 && s.parts.length) this.harm(c, f, id, s.parts, above, share, false, stats, log, s.special === "spare" ? 1 : 0);
     if (f.hp <= 0) return;
-    if (s.after && (!saved || s.after.always)) f.lasting.push({ by: c, id, above, parts: s.after.parts, until: "once" });
+    if (s.after && !saved) f.lasting.push({ by: c, id, above, parts: s.after.parts, until: "once" });
     if (saved) return;
     if (s.lasts && !f.lasting.some((l) => l.id === id)) f.lasting.push({ by: c, id, above, parts: s.lasts.parts, until: s.lasts.until });
     if (s.holds && f.def.holdable) {
@@ -586,19 +604,60 @@ export class Fight {
       if (log) log(`    ${f.label} struggles${free ? " free" : ", still held"}`);
       return true;
     }
-    if (f.def.int >= 6 && f.lasting.some((l) => l.until === "action" && !SPELLS[l.id]!.holds)) {
+    if (f.def.int >= 6 && f.lasting.some((l) => l.until === "action")) {
       if (log) log(`    ${f.label} spends its action putting a stop to the damage`);
       return true;
     }
     return false;
   }
 
-  /** Spell damage at the end of a monster's turn. */
-  private linger(f: Foe, busy: boolean, stats: Stats, log: Log): void {
+  /** Whether anyone is still in an area this caster keeps in place. No caster: in any area of this spell. */
+  private inside(id: number, c: Character | null): boolean {
+    for (let i = 0; i < this.n; i++) {
+      const f = this.foes[i]!;
+      if (f.hp > 0 && f.lasting.some((l) => l.id === id && l.until === "leave" && (!c || l.by === c))) return true;
+    }
+    return false;
+  }
+
+  /** Areas that stay in place, at the start or the end of a monster's turn. It may walk out before the end. */
+  private inArea(f: Foe, when: "start" | "end", stats: Stats, log: Log): void {
     for (let k = 0; k < f.lasting.length && f.hp > 0; k++) {
       const l = f.lasting[k]!;
+      if (l.until !== "leave") continue;
       const s = SPELLS[l.id]!;
-      const over = l.until === "action" ? (s.holds ? !f.held : busy) : l.until === "save" ? this.saves(l.by, f, s, s.save!) : false;
+      const area = s.stays!;
+      if (when === "end" && !f.held && this.dice.next() < SETTINGS.leavesArea) {
+        if (log) log(`    ${f.label} leaves the area of ${s.name}`);
+        // Acid Storm goes on burning whoever it coated: once before it can be washed off.
+        if (l.coated) f.lasting[k] = { by: l.by, id: l.id, above: 0, parts: s.lasts!.parts, until: "action" };
+        else f.lasting.splice(k--, 1);
+        continue;
+      }
+      if (when !== area.when) continue;
+      // Already held (Black Tentacles): the damage comes without another save.
+      const saved = !f.held && area.save !== null && this.saves(l.by, f, s, area.save);
+      if (log && area.save && !f.held) log(`    ${f.label} ${saved ? "saves" : "fails its save"}`);
+      const share = shareTaken(f, s, saved);
+      l.round = (l.round ?? 0) + 1;
+      if (share > 0) {
+        const parts = area.grows ? [{ ...l.parts[0]!, n: 2 * Math.min(4, l.round) }] : l.parts;
+        this.harm(l.by, f, l.id, parts, l.above, share, false, stats, log);
+      }
+      if (saved || f.hp <= 0) continue;
+      if (s.lasts) l.coated = true;
+      if (s.holds && f.def.holdable) f.held = s.holds;
+    }
+  }
+
+  /** Spell damage at the end of a monster's turn. */
+  private linger(f: Foe, busy: boolean, stats: Stats, log: Log): void {
+    this.inArea(f, "end", stats, log);
+    for (let k = 0; k < f.lasting.length && f.hp > 0; k++) {
+      const l = f.lasting[k]!;
+      if (l.until === "leave") continue;
+      const s = SPELLS[l.id]!;
+      const over = l.until === "action" ? busy : l.until === "save" ? this.saves(l.by, f, s, s.save!) : false;
       if (!over) this.harm(l.by, f, l.id, l.parts, l.above, 1, false, stats, log);
       if (over || l.until === "once") f.lasting.splice(k--, 1);
     }
@@ -670,6 +729,8 @@ export class Fight {
     for (let i = 0; i < this.n; i++) {
       const f = this.foes[i]!;
       if (f.hp <= 0 || f.used) continue;
+      if (f.lasting.length) this.inArea(f, "start", stats, log);
+      if (f.hp <= 0) continue;
       const busy = this.struggle(f, log);
       if (busy) {
         this.linger(f, busy, stats, log);
@@ -831,6 +892,13 @@ export function slotFor(c: Character, s: Spell, high: boolean): number {
     for (let l = c.slots.length; l >= s.level; l--) if (c.slots[l - 1]! > 0) return l;
   } else for (let l = s.level; l <= c.slots.length; l++) if (c.slots[l - 1]! > 0) return l;
   return 0;
+}
+
+/** The share of spell damage taken. Avoidance turns half into none, and full into half. */
+function shareTaken(f: Foe, s: Spell, saved: boolean): number {
+  const avoids = f.def.magic.avoids && s.half;
+  if (saved) return s.half && !avoids ? 0.5 : 0;
+  return avoids ? 0.5 : 1;
 }
 
 function affects(s: Spell, slot: number, f: Foe): boolean {

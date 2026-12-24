@@ -28,10 +28,14 @@ export interface Spell {
   parts: Part[];
   /** A second effect on the same targets: Ice Knife's burst, Storm Sphere's winds. */
   burst: { save: SaveKind; parts: Part[] } | null;
-  /** Damage on the target's next turn, only if it was hit or failed its save (or always). */
-  after: { parts: Part[]; always: boolean } | null;
+  /** Damage on the target's next turn, only if it was hit or failed its save  */
+  after: { parts: Part[] } | null;
   /** Goes on hurting the target at the end of its turns: until a save, or until it spends an action, or neither. */
   lasts: { parts: Part[]; until: "save" | "action" | "never" } | null;
+  /** An area that stays in place. Each creature in it has a 50% chance a turn to leave (David).
+   * when: it hurts at the start or the end of a creature's turn. now: it also hurts on appearing. ram: moving it hurts too.
+   * parts and save: for later turns, where they differ from the first. grows: Acid Storm's damage by round. */
+  stays: { when: "start" | "end"; now: boolean; ram: boolean; save: SaveKind | null; parts: Part[]; grows: boolean } | null;
   /** Holds the target, which spends its actions on Strength (or Dexterity) checks to get free. */
   holds: "STR" | "STRDEX" | null;
   /** The caster can do it again on later turns, using its action or for free. */
@@ -47,17 +51,19 @@ export interface Spell {
   /** What the simulator leaves out. */
   missing: string;
 }
-type Over = Partial<Omit<Spell, "again" | "lasts" | "after">> & {
-  again?: Partial<NonNullable<Spell["again"]>>; lasts?: NonNullable<Spell["lasts"]>; after?: Part[]; always?: boolean;
+type Over = Partial<Omit<Spell, "again" | "lasts" | "after" | "stays">> & {
+  stays?: Partial<NonNullable<Spell["stays"]>>;
+  again?: Partial<NonNullable<Spell["again"]>>; lasts?: NonNullable<Spell["lasts"]>; after?: Part[];
 };
 export const SPELLS: Spell[] = [];
 function spell(name: string, level: number, o: Over): void {
-  const { again, after, always, ...rest } = o;
+  const { again, after, stays, ...rest } = o;
   SPELLS.push({
     name, level, use: "attack", area: false, picks: 0, upPicks: 0, attack: null, floats: false, rays: 0, upRays: 0, save: null, half: false,
     parts: [], burst: null, lasts: null, holds: null, slow: false, noEffect: [], weakTo: [], minInt: 0, special: null, heal: null, revive: null, missing: "",
     ...rest,
-    after: after ? { parts: after, always: always ?? false } : null,
+    after: after ? { parts: after } : null,
+    stays: stays ? { when: "start", now: false, ram: false, save: rest.burst?.save ?? rest.save ?? null, parts: rest.burst?.parts ?? rest.parts ?? [], grows: false, ...stays } : null,
     again: again ? { action: false, uses: 9, upUses: 0, auto: false, parts: null, ...again } : null,
   });
 }
@@ -82,16 +88,16 @@ area("Thunderwave", 1, "blast", [D(2, 8, "force", 1)], { missing: "the push" });
 hit("Witch Bolt", 1, "ranged", [D(1, 12, "lightning", 1)], { again: { action: true, auto: true, parts: [D(1, 12, "lightning")] } });
 // 2nd level
 area("Aganazzar's Scorcher", 2, "blast", [D(3, 8, "fire", 1)]);
-spell("Cloud of Daggers", 2, { parts: [D(4, 4, "slashing", 2)] });
+spell("Cloud of Daggers", 2, { parts: [D(4, 4, "slashing", 2)], stays: {} });
 area("Dragon's Breath", 2, "blast", [D(3, 6, "best", 1)], { slow: true, again: { action: true }, missing: "giving the breath to an ally" });
-one("Dust Devil", 2, "blast", [D(1, 8, "bludgeoning", 1)], { again: {}, missing: "the push" });
+one("Dust Devil", 2, "blast", [D(1, 8, "bludgeoning", 1)], { stays: { when: "end" }, again: {}, missing: "the push" });
 hit("Flame Blade", 2, "melee", [D(3, 6, "fire", 1, 0, 2)], { again: { action: true } });
-one("Flaming Sphere", 2, "blast", [D(2, 6, "fire", 1)], { again: {}, missing: "a second save in a round from ramming" });
+one("Flaming Sphere", 2, "blast", [D(2, 6, "fire", 1)], { stays: { when: "end", ram: true }, again: {} });
 one("Heat Metal", 2, "spell", [D(2, 8, "fire", 1)], { again: {}, missing: "dropping the object, and disadvantage" });
 one("Maximilian's Earthen Grasp", 2, "spell", [D(2, 6, "bludgeoning")], { ...none, holds: "STR", again: { action: true, auto: true } });
 hit("Melf's Acid Arrow", 2, "ranged", [D(4, 4, "acid", 1)], { half: true, after: [D(2, 4, "acid", 1)] });
 one("Mind Spike", 2, "spell", [D(3, 8, "psychic", 1)]);
-one("Moonbeam", 2, "spell", [D(2, 10, "radiant", 1)], { again: { action: true }, missing: "shapechangers' disadvantage" });
+one("Moonbeam", 2, "spell", [D(2, 10, "radiant", 1)], { stays: {}, again: { action: true }, missing: "shapechangers' disadvantage" });
 one("Phantasmal Force", 2, "spell", [], { ...none, lasts: { parts: [D(1, 6, "psychic")], until: "never" }, missing: "the target spending an action to see through it" });
 hit("Scorching Ray", 2, "ranged", [D(2, 6, "fire")], { rays: 3, upRays: 1 });
 area("Shatter", 2, "blast", [D(3, 8, "piercing", 1)], { weakTo: ["Construct"] });
@@ -104,36 +110,36 @@ area("Erupting Earth", 3, "blast", [D(3, 12, "bludgeoning", 1)]);
 area("Fireball", 3, "blast", [D(8, 6, "fire", 1)]);
 area("Lightning Bolt", 3, "blast", [D(8, 6, "lightning", 1)]);
 area("Melf's Minute Meteors", 3, "blast", [D(2, 6, "fire")], { rays: 2, again: { uses: 2, upUses: 1 } });
-area("Spike Growth", 3, null, [D(4, 4, "piercing")], { missing: "damage by distance: 10 ft of movement (4d4) is assumed" });
+area("Spike Growth", 3, null, [D(4, 4, "piercing")], { missing: "damage by distance: 10 ft of movement (4d4), once, is assumed" });
 area("Thunder Step", 3, "blast", [D(3, 10, "force", 1)], { missing: "the teleport" });
 area("Tidal Wave", 3, "blast", [D(4, 8, "bludgeoning")], { missing: "knocking prone" });
 hit("Vampiric Touch", 3, "melee", [D(3, 6, "necrotic", 1)], { special: "drain", again: { action: true } });
 area("Wind Wall", 3, "blast", [D(3, 8, "bludgeoning")], { missing: "blocking missiles" });
 // 4th level
 one("Blight", 4, "spell", [D(8, 8, "necrotic", 1)], { noEffect: ["Undead", "Construct"], weakTo: ["Plant"], missing: "maximum damage to plants" });
-area("Evard's Black Tentacles", 4, "spell", [D(3, 6, "bludgeoning", 1)], { ...none, holds: "STRDEX", lasts: { parts: [D(3, 6, "bludgeoning", 1)], until: "action" } });
+area("Evard's Black Tentacles", 4, "spell", [D(3, 6, "bludgeoning", 1)], { ...none, holds: "STRDEX", stays: {} });
 area("Ice Storm", 4, "blast", [D(2, 8, "bludgeoning", 1), D(4, 6, "cold")]);
 hit("Mordenkainen's Faithful Hound", 4, "melee", [D(4, 8, "piercing")], { floats: true, slow: true, again: { uses: 99 } });
 one("Phantasmal Killer", 4, "spell", [D(4, 10, "psychic", 1)], { ...none, lasts: { parts: [D(4, 10, "psychic", 1)], until: "save" }, missing: "fear" });
-area("Sickening Radiance", 4, "spell", [D(4, 10, "radiant")], { ...none, missing: "exhaustion" });
-hit("Storm Sphere", 4, "ranged", [D(4, 6, "lightning", 1)], { area: true, burst: { save: "blast", parts: [D(2, 6, "bludgeoning", 1)] }, again: {} });
+area("Sickening Radiance", 4, "spell", [D(4, 10, "radiant")], { ...none, stays: {}, missing: "exhaustion" });
+hit("Storm Sphere", 4, "ranged", [D(4, 6, "lightning", 1)], { area: true, burst: { save: "blast", parts: [D(2, 6, "bludgeoning", 1)] }, stays: { when: "end" }, again: {} });
 area("Vitriolic Sphere", 4, "blast", [D(10, 4, "acid", 2)], { after: [D(5, 4, "acid")] });
-area("Wall of Fire", 4, "blast", [D(5, 8, "fire", 1)], { after: [D(5, 8, "fire", 1)], always: true });
+area("Wall of Fire", 4, "blast", [D(5, 8, "fire", 1)], { stays: { when: "end", now: true, save: null } });
 // 5th level
 hit("Bigby's Hand", 5, "melee", [D(4, 8, "force", 2)], { floats: true, again: {}, missing: "every use but Clenched Fist" });
-area("Cloudkill", 5, "spell", [D(5, 8, "poison", 1)]);
+area("Cloudkill", 5, "spell", [D(5, 8, "poison", 1)], { stays: {} });
 area("Cone of Cold", 5, "blast", [D(8, 8, "cold", 1)]);
 area("Conjure Volley", 5, "blast", [D(8, 8, "piercing")]);
-area("Dawn", 5, "spell", [D(4, 10, "radiant")], { weakTo: ["Undead", "Ooze"], again: { action: true } });
+area("Dawn", 5, "spell", [D(4, 10, "radiant")], { weakTo: ["Undead", "Ooze"], stays: {}, again: { action: true } });
 area("Destructive Wave", 5, "blast", [D(5, 6, "bludgeoning"), D(5, 6, "radiant")], { missing: "knocking prone" });
 area("Flame Strike", 5, "blast", [D(4, 6, "fire", 1), D(4, 6, "radiant")]);
 one("Immolation", 5, "blast", [D(8, 6, "fire")], { lasts: { parts: [D(4, 6, "fire")], until: "action" } });
-area("Insect Plague", 5, "spell", [D(4, 10, "piercing", 1)]);
+area("Insect Plague", 5, "spell", [D(4, 10, "piercing", 1)], { stays: {} });
 hit("Steel Wind Strike", 5, "melee", [D(6, 10, "force")], { picks: 5, floats: true });
 area("Synaptic Static", 5, "spell", [D(8, 6, "psychic")], { minInt: 3, missing: "muddling" });
 one("Wrath of Nature", 5, "blast", [D(3, 8, "bludgeoning")], { ...none, again: {}, missing: "every use but Rocks" });
 // 6th level
-area("Blade Barrier", 6, "blast", [D(6, 10, "slashing")], { missing: "cover" });
+area("Blade Barrier", 6, "blast", [D(6, 10, "slashing")], { stays: {}, missing: "cover" });
 one("Chain Lightning", 6, "spell", [D(10, 8, "lightning")], { picks: 4, upPicks: 1 });
 area("Circle of Death", 6, "death", [D(8, 6, "necrotic", 2)]);
 one("Disintegrate", 6, "death", [D(10, 6, "force", 3, 40)]);
@@ -142,9 +148,9 @@ one("Mental Prison", 6, "spell", [D(5, 10, "psychic")], { ...none, noEffect: ["U
 area("Otiluke's Freezing Sphere", 6, "blast", [D(10, 6, "cold", 1)]);
 area("Sunbeam", 6, "spell", [D(6, 8, "radiant")], { weakTo: ["Undead", "Ooze"], again: { action: true }, missing: "blinding" });
 area("Wall of Ice", 6, "blast", [D(10, 6, "cold", 2)], { missing: "the wall itself" });
-area("Wall of Thorns", 6, "spell", [D(7, 8, "piercing", 1)], { missing: "the wall itself" });
+area("Wall of Thorns", 6, "spell", [D(7, 8, "piercing", 1)], { stays: { when: "end", now: true, parts: [D(7, 8, "slashing", 1)] }, missing: "the wall itself" });
 // 7th level
-area("Acid Storm", 7, "spell", [D(2, 8, "acid", 1)], { lasts: { parts: [D(2, 8, "acid")], until: "action" }, missing: "the growing damage of later rounds" });
+area("Acid Storm", 7, "spell", [D(2, 8, "acid", 1)], { lasts: { parts: [D(2, 8, "acid")], until: "action" }, stays: { grows: true } });
 hit("Crown of Stars", 7, "ranged", [D(4, 12, "radiant")], { again: { uses: 6, upUses: 2 } });
 one("Finger of Death", 7, "death", [D(7, 8, "necrotic", 0, 30)], { missing: "raising a zombie" });
 area("Fire Storm", 7, "blast", [D(7, 10, "fire")]);
@@ -155,7 +161,7 @@ area("Whirlwind", 7, "spell", [D(10, 6, "bludgeoning")], { holds: "STRDEX", agai
 // 8th and 9th level
 area("Abi-Dalzim's Horrid Wilting", 8, "spell", [D(12, 8, "necrotic", 2)], { noEffect: ["Undead", "Construct"], weakTo: ["Plant"] });
 spell("Feeblemind", 8, { parts: [D(4, 6, "psychic")], missing: "the loss of Intelligence and Charisma" });
-area("Incendiary Cloud", 8, "spell", [D(10, 8, "fire")]);
+area("Incendiary Cloud", 8, "spell", [D(10, 8, "fire")], { stays: { when: "end", now: true } });
 area("Meteor Swarm", 9, "blast", [D(20, 6, "fire"), D(20, 6, "bludgeoning")]);
 spell("Power Word Kill", 9, { special: "kill" });
 area("Weird", 9, "spell", [], { ...none, lasts: { parts: [D(4, 10, "psychic")], until: "save" }, missing: "fear" });

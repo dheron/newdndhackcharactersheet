@@ -449,7 +449,10 @@ export class Campaign {
     for (const c of this.party)
       while (c.hitDice > 0 && c.maxHp - c.hp >= (c.hitDie + 1) / 2 + c.conPerDie) {
         c.hitDice--;
+        const before = c.hp;
         c.hp = Math.min(c.maxHp, c.hp + Math.max(0, this.dice.d(c.hitDie) + c.conPerDie));
+        this.stats.level.restDice[this.averageLevel()]!++;
+        this.stats.level.restHp[this.averageLevel()]! += c.hp - before;
       }
     return true;
   }

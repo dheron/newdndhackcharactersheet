@@ -21,6 +21,8 @@ export const SETTINGS = {
   randomSpells: 0.5,
   /** Casters heal an ally below this share of hit points in a fight (approved by David). */
   healBelow: 0.25,
+  /** Chance each turn that a monster leaves an area spell that stays in place (David). */
+  leavesArea: 0.5,
   /** Stop a campaign that goes nowhere. */
   maxRooms: 5000,
   maxRounds: 500,
