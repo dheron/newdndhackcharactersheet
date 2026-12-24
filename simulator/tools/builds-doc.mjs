@@ -17,7 +17,7 @@ Two builds for each class, and three for the Fighter. Weapons and armour are the
 
 **Preparing spells.** The character prepares the first choice at every spell level it can cast, highest level first. Then it prepares the second choice at every level, and so on until it reaches its limit.
 
-**Casting.** Which prepared spell to cast in a given fight needs its own rules. A proposal is in \`docs/simulator-plan.md\`. The simulator does not cast spells yet.
+**Casting.** The rules for which prepared spell to cast in a fight are in \`docs/simulator-plan.md\`. The simulator casts damage and healing spells so far.
 
 **Small races.** Gnomes and Halflings have disadvantage with Heavy weapons, so builds with a great weapon switch to a Long Sword in two hands. The Enchanter Bard keeps the Heavy Crossbow and takes the disadvantage, because the Bard's starting options offer no other ranged weapon except thrown ones.
 `];

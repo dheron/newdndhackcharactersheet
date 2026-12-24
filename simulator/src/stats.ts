@@ -3,16 +3,20 @@ import { BUILDS } from "./character";
 import { ITEMS } from "./dungeon";
 import { MONSTERS } from "./monsters";
 import { COMBAT_SPELLS } from "./spellbook";
+import { SPELLS } from "./spells";
 
 export const LEVEL_FIELDS = [
   "reached", "ended", "rooms", "hours", "shortRests", "longRests", "roomFights", "wanderFights", "fled", "rounds",
-  "downs", "deaths", "wipes", "monsterXp", "treasureXp", "coins", "itemValue", "armourSpend", "items", "unspent",
+  "downs", "deaths", "wipes", "monsterXp", "treasureXp", "coins", "itemValue", "armourSpend", "raiseSpend", "items", "unspent",
 ] as const;
 export type LevelField = (typeof LEVEL_FIELDS)[number];
 export const MONSTER_FIELDS = ["fights", "count", "killed", "damage", "downs", "deaths", "wipes"] as const;
 export type MonsterField = (typeof MONSTER_FIELDS)[number];
 export const BUILD_FIELDS = ["made", "fights", "downs", "deaths", "damage", "taken", "kills"] as const;
 export type BuildField = (typeof BUILD_FIELDS)[number];
+
+export const SPELL_FIELDS = ["casts", "spoiled", "uses", "slots", "damage", "enemies", "kills", "healed", "revived", "castsAtLevel"] as const;
+export type SpellField = (typeof SPELL_FIELDS)[number];
 
 // A cell is one like-for-like situation: dungeon level, kind of fight, and where the DL fell on the worksheet row.
 export const CELLS = 20 * 3 * 7;
@@ -50,6 +54,9 @@ export class Stats {
   fell = 0;
   fellDied = 0;
   finishedOff = 0;
+  /** By spell: times cast, casts lost to a failed Constitution check, later uses, slot levels spent, and what it did. */
+  spell = Object.fromEntries(SPELL_FIELDS.map((f) => [f, new Array<number>(SPELLS.length).fill(0)])) as Record<SpellField, number[]>;
+  revived = 0;
   surprisedWipes = 0;
   /** Fights where the monsters were surprised, and Backstab's part in them. */
   ambushFights = 0;

@@ -19,6 +19,8 @@ export const SETTINGS = {
   surpriseDie: 6,
   /** Share of spell picks that are random combat spells instead of the build's next priority. */
   randomSpells: 0.5,
+  /** Casters heal an ally below this share of hit points in a fight (approved by David). */
+  healBelow: 0.25,
   /** Stop a campaign that goes nowhere. */
   maxRooms: 5000,
   maxRounds: 500,
@@ -32,10 +34,14 @@ export interface Style {
   longRestBelow: number;
   /** Use Reckless Attack only above this share of hit points. */
   recklessAbove: number;
+  /** Long rest once the party has used this share of its spell slots, or never. */
+  longRestAtSlotsUsed: number;
+  /** Keeps its last slot for healing. */
+  savesLastSlot: boolean;
   /** An ally tends a dying character once it has this many failures. */
   tendAtFailures: number;
 }
 export const STYLES: Style[] = [
-  { name: "cautious", shortRestBelow: 0.5, longRestBelow: 0.5, recklessAbove: 0.5, tendAtFailures: 0 },
-  { name: "reckless", shortRestBelow: 0.25, longRestBelow: 0.25, recklessAbove: 0, tendAtFailures: 1 },
+  { name: "cautious", shortRestBelow: 0.5, longRestBelow: 0.5, recklessAbove: 0.5, longRestAtSlotsUsed: 0.5, savesLastSlot: true, tendAtFailures: 0 },
+  { name: "reckless", shortRestBelow: 0.25, longRestBelow: 0.25, recklessAbove: 0, longRestAtSlotsUsed: Infinity, savesLastSlot: false, tendAtFailures: 1 },
 ];

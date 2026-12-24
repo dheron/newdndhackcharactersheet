@@ -5,6 +5,7 @@ import { BUILDS } from "./character";
 import { ITEMS, RARITIES } from "./dungeon";
 import { MONSTERS } from "./monsters";
 import { COMBAT_SPELLS } from "./spellbook";
+import { NOT_MODELLED, SPELLS, type Spell } from "./spells";
 import { SETTINGS, STYLES } from "./settings";
 import { CELLS, Stats, add } from "./stats";
 
@@ -70,7 +71,7 @@ export function buildReport(d: ReportData): string {
   const first = L.wipes.findIndex((_, i) => i > 0 && sum(L.wipes.slice(0, i + 1)) >= wipes / 2);
   parts.push(`<h1>Dungeon simulator</h1><p>${int(d.total)} campaigns, seeds ${d.seed} to ${d.seed + d.total - 1}, in ${d.seconds.toFixed(1)} seconds on ${d.cores} cores.${d.options.startLevel ? ` Every party started at level ${d.options.startLevel}.` : ""}</p>
 <p class="key">${pct(all.finished, all.campaigns, 1)} of parties reached level 20. Half of the failures came by level ${first}.</p>
-<p class="warn">Weapon attacks only. Spells, monster abilities, resistances and magic items in use are not modelled yet.${d.options.noRetreat ? " Retreat is turned off." : ""} These are not balance findings.</p>`);
+<p class="warn">Weapon attacks, damage spells and healing spells. Monster abilities and spells, magic items in use, and control, protection and summoning spells are not modelled yet.${d.options.noRetreat ? " Retreat is turned off." : ""} These are not balance findings.</p>`);
 
   h("How far parties get", "Share of parties that reached each level.");
   parts.push(table(["Level", ...shown.map((x) => x.name)], Array.from({ length: 20 }, (_, i) => i + 1).filter((l) => l === 1 || l === 20 || L.reached[l]! > 0).map((l) => [l, ...shown.map((x) => pct(x.s.level.reached[l]!, x.s.campaigns, 1))])));
@@ -113,19 +114,41 @@ export function buildReport(d: ReportData): string {
   h("Monsters that stand out", "Each monster (as the group or the boss) against other monsters in the same place on the worksheet's row, at the same dungeon level and in the same kind of fight. Includes the level check. The peer figure includes the monster itself. Traits not modelled counts abilities and defences the simulator ignores, so a weak monster with many of them may not be weak.");
   parts.push(`<h3>Deadlier than its peers</h3>${table(OUTLIER_HEAD, outlierRows(ranked.slice(0, 15)))}<h3>Weaker than its peers</h3>${table(OUTLIER_HEAD, outlierRows(ranked.slice(-15).reverse()))}`);
 
-  h("Base characters", "From the campaigns, not the level check. Casters have no spells yet, so they are weaker here than they will be.");
+  h("Base characters", "From the campaigns, not the level check. Damage includes spells. Control, protection and summoning spells are not in yet, so builds that lean on them look weak.");
   const b = all.build;
   parts.push(table(["Build", "Made", "Fights each", "Deaths per 100 fights", "Damage dealt per fight", "Damage taken per fight", "Kills per fight"],
     BUILDS.map((x, i) => [x.name, int(b.made[i]!), per(b.fights[i]!, b.made[i]!), per(100 * b.deaths[i]!, b.fights[i]!), per(b.damage[i]!, b.fights[i]!), per(b.taken[i]!, b.fights[i]!), per(b.kills[i]!, b.fights[i]!, 2)])));
 
-  h("Spells ready", `Casters are now given spells, but do not cast them yet. Half the picks follow the build's priority and half are random. This shows that every combat spell will be tested. ${COMBAT_SPELLS.length} spells count as combat spells. Includes the level check.`);
+  // Spells: the campaigns and the level check together, so high level spells have enough casts.
+  const X = compare.spell;
+  const casts = (i: number) => X.casts[i]!;
+  const ths = ["", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th"];
+  const wide = (s: Spell) => s.area || s.picks > 1;
+  const spellRows = (many: boolean) => SPELLS.flatMap((s, i) => {
+    if (s.use !== "attack" || wide(s) !== many) return [];
+    const n = casts(i);
+    const peers = SPELLS.flatMap((p, j) => (p.use === "attack" && wide(p) === many && p.level === s.level && casts(j) >= FEW ? [X.damage[j]! / casts(j)] : [])).sort((a, b) => a - b);
+    const mid = peers.length ? (peers[(peers.length - 1) >> 1]! + peers[peers.length >> 1]!) / 2 : 0;
+    const each = n ? X.damage[i]! / n : 0;
+    return [[s.name, ths[s.level]!, int(n), per(X.slots[i]!, n), per(X.damage[i]!, n), n >= FEW && peers.length > 2 ? `${(each / mid).toFixed(1)}x` : "", per(100 * X.kills[i]!, n, 0), pct(X.spoiled[i]!, n + X.spoiled[i]!), s.missing] as Cell[]];
+  });
+  const spellTable = (head: string[], rows: Cell[][]) => table(head, rows).replaceAll(/<td>([^<]*)<\/td><\/tr>/g, '<td class="l w">$1</td></tr>').replace(/<th>([^<]*)<\/th><\/tr>/, '<th class="l">$1</th></tr>');
+  const HEAD = ["Spell", "Level", "Casts", "Average slot", "Damage per cast", "Against its level", "Kills per 100 casts", "Lost when hurt", "Not modelled"];
+  h("Area damage spells", `Includes the level check. Damage per cast is what enemies actually lost, over the whole fight, including later turns. Against its level compares it with the middle area spell of the same level: 2.0x is twice as much. Lost when hurt is how often the caster failed the Constitution check. Fewer than ${FEW} casts are not compared.`);
+  parts.push(spellTable(HEAD, spellRows(true)));
+  h("Single target damage spells", "Casters prefer an area spell while two or more enemies stand, so these are often cast at the last enemy, which may have few hit points left. Compare them with each other, not with area spells.");
+  parts.push(spellTable(HEAD, spellRows(false)));
+  h("Healing spells", "In fights and between them.");
+  parts.push(spellTable(["Spell", "Level", "Casts", "Average slot", "Hit points per cast", "Raised", "Not modelled"], SPELLS.flatMap((s, i) => (s.use === "attack" ? [] : [[s.name, ths[s.level]!, int(casts(i)), per(X.slots[i]!, casts(i)), s.revive ? "" : per(X.healed[i]!, casts(i)), s.revive ? int(X.revived[i]!) : "", s.missing]]))));
+
+  h("Spells ready", `Half the picks follow the build's priority and half are random. ${COMBAT_SPELLS.length} spells count as combat spells, and ${SPELLS.length} of them can be cast so far. Includes the level check.`);
   const ready = COMBAT_SPELLS.map((s, i) => ({ s, n: compare.spellReady[i]! })).sort((x, y) => x.n - y.n);
   const few = ready.filter((x) => x.n < 200);
   parts.push(`<p>${int(ready.filter((x) => x.n > 0).length)} of ${COMBAT_SPELLS.length} were ready in at least one fight. ${few.length ? `Ready in fewer than 200 fights: ${esc(few.map((x) => `${x.s} (${x.n})`).join(", "))}.` : "Every one was ready in at least 200 fights."}</p>`);
 
-  h("Gold and treasure", "Per party that reached the level. Gold earned is coins, gems and art. Only armour can be bought. Gold in hand is after the last long rest of the level, averaged over long rests.");
-  parts.push(table(["Level", "Gold earned", "Spent on armour", "Gold in hand", "Magic items found", "Their value (gp)", "XP from monsters", "XP from treasure"],
-    LEVELS.filter((l) => L.rooms[l]! > 0).map((l) => { const n = L.reached[l]!; return [l, int(L.coins[l]! / n), int(L.armourSpend[l]! / n), L.longRests[l] ? int(L.unspent[l]! / L.longRests[l]!) : "", per(L.items[l]!, n), int(L.itemValue[l]! / n), int(L.monsterXp[l]! / n), int(L.treasureXp[l]! / n)]; })));
+  h("Gold and treasure", "Per party that reached the level. Gold earned is coins, gems and art. It can be spent only on armour and on diamonds to raise the dead. Gold in hand is after the last long rest of the level, averaged over long rests.");
+  parts.push(table(["Level", "Gold earned", "Spent on armour", "Spent on raising the dead", "Gold in hand", "Magic items found", "Their value (gp)", "XP from monsters", "XP from treasure"],
+    LEVELS.filter((l) => L.rooms[l]! > 0).map((l) => { const n = L.reached[l]!; return [l, int(L.coins[l]! / n), int(L.armourSpend[l]! / n), int(L.raiseSpend[l]! / n), L.longRests[l] ? int(L.unspent[l]! / L.longRests[l]!) : "", per(L.items[l]!, n), int(L.itemValue[l]! / n), int(L.monsterXp[l]! / n), int(L.treasureXp[l]! / n)]; })));
   parts.push(table(["Magic items found", "Number"], RARITIES.map((r, i) => [r, int(ITEMS.reduce((t, x) => t + (x.rarity === i ? all.itemsFound[x.id]! : 0), 0))])));
 
   h("Sample failures", "The campaigns that got furthest before failing. Replay any seed to read its full log. All failures are in failures.jsonl.");
@@ -136,16 +159,27 @@ export function buildReport(d: ReportData): string {
   const abilities = new Map<string, number>();
   for (const m of MONSTERS) for (const a of m.abilities) { const k = a.replace(/ \(.*/, ""); abilities.set(k, (abilities.get(k) ?? 0) + 1); }
   const common = [...abilities].sort((x, y) => y[1] - x[1]).slice(0, 20);
-  parts.push(`<ul><li>All spells, scrolls, potions and magic items. Items found are counted and their value gives XP.</li>
+  parts.push(`<ul><li>Scrolls, potions and magic items. Items found are counted and their value gives XP.</li>
+<li>Control, protection, weapon and summoning spells. Casters carry them but never cast them.</li>
+${Object.entries(NOT_MODELLED).map(([s, why]) => `<li>${esc(s)}: ${esc(why)}.</li>`).join("\n")}
 <li>Monster abilities: ${abilities.size} different ones on ${MONSTERS.filter((m) => m.abilities.length).length} of ${MONSTERS.length} monsters. The most common are ${esc(common.map(([k, n]) => `${k} (${n})`).join(", "))}.</li>
-<li>Monster defences (resistances and immunities) on ${MONSTERS.filter((m) => m.defences.length).length} monsters.</li>
+<li>Monster defences against weapons and conditions. Resistance, immunity and vulnerability to spell damage are modelled, and so is Magic Resistance.</li>
 <li>Turn Undead, Wild Shape, Bardic Inspiration, Aura of Protection, Dragonborn breath and other racial powers.</li>
-<li>Saving throws, because nothing modelled so far calls for one.</li>
+<li>Characters' saving throws, because no monster ability is modelled yet.</li>
 ${MONSTERS.filter((m) => m.note).map((m) => `<li>${esc(m.name)}: ${esc(m.note)}.</li>`).join("")}</ul>`);
 
   h("Choices that are not in the docs");
   parts.push(`<ul>${d.options.noRetreat ? "<li>Nobody retreats.</li>" : `<li>The party runs once it is below ${100 * SETTINGS.retreatBelow}% of its total hit points or a character is dead (David). Everyone Disengages, so nobody is attacked on the way out (David). The party gets no XP or treasure from that fight, and is not chased.</li>
-<li>Nobody is left behind alive. Each standing character can carry one fallen ally, so the party cannot leave while more are down than standing. The dead are left behind with their armour.</li>`}
+<li>Nobody is left behind alive. Each standing character can carry one fallen ally, so the party cannot leave while more are down than standing. Anyone with free hands carries a body out. The other dead are left behind with their armour.</li>`}
+<li>Each turn a caster heals an ally who is down or below ${100 * SETTINGS.healBelow}% of their hit points. Otherwise it casts an area spell if two or more enemies stand, then a single target spell, then attacks (David). It picks at random among the prepared spells that fit, and never casts at something the spell cannot hurt.</li>
+<li>It uses its highest slot when the party is outnumbered or below half its hit points, and its lowest otherwise (David). A cautious caster keeps its last slot for healing.</li>
+<li>Area spells hit the most dangerous enemy and have a 50% chance to hit each other enemy (David), whatever the size of the area.</li>
+<li>Areas that stay in place hurt each creature once, because it then walks out. Things the caster can move strike every turn.</li>
+<li>A monster held by a spell spends its actions on checks to get free. One with Intelligence 6 or more also spends an action to put out a fire or wash off acid.</li>
+<li>Touch spells reach the monsters' front line, even from the back. Heat Metal works on humanoids only. Call Lightning works underground.</li>
+<li>Between fights the party uses Hit Dice first, then healing spells. A cautious party takes a long rest once half its spell slots are gone.</li>
+<li>The party pays for diamonds that are used up. Components that are not used up are ignored.</li>
+<li>All spell slots come back after a long rest. The handbook does not say so.</li>
 <li>The wisest free ally tries to stabilise each dying character before attacking: at once in a cautious party, after one failed check in a reckless one.</li>
 <li>Monsters fight to the death.</li>
 <li>Each standing front line character holds back ${SETTINGS.heldByEachFront} melee attackers. The rest reach the back line.</li>
@@ -168,7 +202,7 @@ h1{font-size:1.7rem;margin:0}h2{font-size:1.25rem;margin:2.5rem 0 .25rem}h3{font
 p{margin:.25rem 0 .75rem;max-width:44rem}h2+p{color:var(--mute)}.key{font-size:1.15rem;font-weight:600}.warn{border-left:4px solid var(--fg);padding-left:.75rem}
 .scroll{overflow-x:auto;margin:.5rem 0 1rem}table{border-collapse:collapse;font-size:.9rem;font-variant-numeric:tabular-nums}
 th,td{padding:.3rem .7rem;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}th{background:var(--soft);font-weight:600;vertical-align:bottom}.l{text-align:left}
-li{margin:.3rem 0;max-width:44rem}</style></head><body>${parts.join("\n")}</body></html>\n`;
+.w{min-width:12rem}li{margin:.3rem 0;max-width:44rem}</style></head><body>${parts.join("\n")}</body></html>\n`;
 }
 export function writeReport(path: string, d: ReportData): void {
   writeFileSync(path, buildReport(d));

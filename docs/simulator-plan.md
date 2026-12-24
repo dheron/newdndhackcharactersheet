@@ -175,7 +175,7 @@ A party that surprises the monsters gets a bonus round, and then initiative coun
 
 **Picking spells (built).** Half the picks follow the build's priority list. The other half are random combat spells from the class list, so every combat spell gets tested. There are 263 combat spells, sorted by Claude in `simulator/data/combat-spells.json`.
 
-**Casting spells (proposal, not built).** Each turn a caster takes the first of these that fits:
+**Casting spells (approved; damage and healing built, steps 1, 2, 5 and 6).** Each turn a caster takes the first of these that fits:
 
 1. **Heal** an ally who is down, or below a quarter of their hit points.
 2. **Area damage or area control,** if two or more enemies are standing.
@@ -189,9 +189,24 @@ How much to spend:
 - The caster picks at random among its prepared spells that fit, so no spell is left out.
 - It uses the highest slot it has when the party is outnumbered or below half hit points. Otherwise it uses the lowest slot that works.
 - It keeps no slots back in a reckless party. In a cautious one, it keeps its last slot for healing if it has a healing spell ready.
-- Only one concentration spell at a time, if the spell needs it.
+- Spells do not need concentration in this game, so several can run at once.
 
-**Order of work.** Damage (88 spells) and healing (16) first, because they are quick to model and matter most. Then control (77), then protection (45) and weapon spells (25), then summoning (12). Spells not modelled yet are listed in every report, and a caster never picks one until it is.
+How a spell works in a fight, from the handbook:
+
+- The caster announces it at the start of the party's turn. It takes effect after everyone who is not casting has acted, monsters included.
+- A caster hurt in that round must pass a Constitution check or lose the spell. The slot is not spent.
+- A monster saves with d20 + the caster's potency + its Magic Resistance bonus against its save number.
+- Resistance, immunity, vulnerability, absorption and spell immunity come from the Monster Manual. Casters never pick a spell the target is immune to.
+
+Claude's assumptions, waiting for David:
+
+- An area that stays in place hurts each creature once, because it then walks out. Things the caster can move strike every turn.
+- A monster held by a spell spends its actions trying to get free. One with Intelligence 6 or more spends an action to put out a fire or wash off acid.
+- Everyone with free hands carries out a dead ally when the party runs, so that Raise Dead can be used later.
+- All slots come back after a long rest. The handbook does not say so.
+- The party spends its Hit Dice between fights before it spends healing spells.
+
+**Order of work.** Damage and healing are done: 97 of 104. The other seven are listed with a reason in `simulator/src/spells.ts`. Next control (77), then protection (45) and weapon spells (25), then summoning (12). Spells not modelled yet are listed in every report, and a caster never picks one until it is.
 
 ## Base characters (draft for review)
 
@@ -236,12 +251,13 @@ If most parties die early, few will reach the high levels. The report always sho
 
 ## Results so far
 
-10,000 campaigns each, run on 2026-12-24. Weapon attacks only, with no spells, monster abilities or magic items in use, so these are not balance findings.
+10,000 campaigns each, run on 2026-12-24. No monster abilities or magic items in use, so these are not balance findings.
 
 | Rules | Reached level 2 | Level 5 | Level 8 | Level 10 |
 |---|---|---|---|---|
-| Fight to the death | 15% | 0.3% | 0 | 0 |
-| Retreat, with opportunity attacks | 22% | 3% | 0.2% | 0 |
-| Disengage to retreat, 1 in 6 surprise, targeting rules | 61% | 31% | 8% | 0.5% |
+| Weapons only, fight to the death | 15% | 0.3% | 0 | 0 |
+| Weapons only, retreat with opportunity attacks | 22% | 3% | 0.2% | 0 |
+| Weapons only, Disengage to retreat, 1 in 6 surprise, targeting rules | 61% | 31% | 8% | 0.5% |
+| The same, with damage and healing spells | 68% | 43% | 16% | 1.4% |
 
-No party reached level 20. Groups of 3 to 5 monsters are still the main cause of failure. A party at full hit points loses 3% of those fights at dungeon level 1, 19% at level 10 and 43% at level 15.
+No party reached level 20. Groups of 3 to 5 monsters are still the main cause of failure. A party at full hit points loses 3% of those fights at dungeon level 1, 17% at level 10 and 39% at level 15. Without spells it was 3%, 19% and 43%.

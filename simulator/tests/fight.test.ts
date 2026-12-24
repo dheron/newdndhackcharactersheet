@@ -62,7 +62,7 @@ test("a dying character is saved about as often as the stabilize rules say", () 
   let alive = 0;
   const n = 40000;
   for (let i = 0; i < n; i++) {
-    const c = { dying: true, dead: false, hp: 0, successes: 0, failures: 0, downedBy: -1, buildId: 0 } as unknown as Character;
+    const c = { dying: true, weak: 0, dead: false, hp: 0, successes: 0, failures: 0, downedBy: -1, buildId: 0 } as unknown as Character;
     while (c.dying) fight.stabilise(c, stats, null);
     if (!c.dead) alive++;
   }

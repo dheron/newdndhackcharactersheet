@@ -1,7 +1,8 @@
 // One campaign: a random party from level 1 until everyone reaches level 20 or everyone is dead.
 import { CLASS_TABLES, bestArmour, levelUp, newCharacter, refresh, type Character } from "./character";
 import { COIN_SETS, MAX_DUNGEON_LEVEL, emptyRoomDl, rollCoins, rollEncounter, rollItems, rollRoom, rollWandering, type Encounter, type FightKind, type Item } from "./dungeon";
-import { Fight, type Log } from "./fight";
+import { Fight, slotFor, type Log } from "./fight";
+import { SPELLS, spellByName } from "./spells";
 import { Dice } from "./rng";
 import { combatSpellId } from "./spellbook";
 import { SETTINGS, STYLES, type Style } from "./settings";
@@ -44,6 +45,9 @@ export class Campaign {
   private hours = 0;
   private restedAt = -999;
   private missing = 0;
+  /** The dead whose bodies the party has, until the next long rest. */
+  private bodies: Character[] = [];
+  private carried: Character[] = [];
   private fled = false;
   private roomsSince = 0;
   private failure: Failure | null = null;
@@ -60,7 +64,7 @@ export class Campaign {
   run(seed: number, style: Style, log: Log = null): Result {
     const { dice, stats } = this;
     dice.seed(seed);
-    Object.assign(this, { party: [], gold: 0, spent: 0, hoard: 0, hours: 0, restedAt: -999, missing: 0, roomsSince: 0, failure: null, seed, rooms: 0, style, log });
+    Object.assign(this, { party: [], gold: 0, spent: 0, hoard: 0, hours: 0, restedAt: -999, missing: 0, bodies: [], roomsSince: 0, failure: null, seed, rooms: 0, style, log });
     this.spareArmour.clear();
     for (let i = 0; i < SETTINGS.partySize; i++) this.join(this.options.party?.[i]);
     if (this.options.startLevel) this.raise(this.options.startLevel);
@@ -124,6 +128,7 @@ export class Campaign {
         refresh(c);
       }
       if (c.build.cls === "Paladin") c.layOnHands = 5 * c.level;
+      c.slots = [...c.slotsMax];
     }
   }
 
@@ -193,8 +198,12 @@ export class Campaign {
       if (m.id !== last) stats.monster.fights[m.id]!++;
       last = m.id;
     }
+    fight.gold = this.gold;
     const outcome = fight.run(party, e.monsters, this.style, stats, this.log);
     const won = outcome !== "lost";
+    S.raiseSpend[level]! += this.gold - fight.gold;
+    this.spent += this.gold - fight.gold;
+    this.gold = fight.gold;
     this.fled = outcome === "fled";
     if (this.fled) S.fled[level]!++;
     if (fight.surprised) stats.surprisedFights++;
@@ -222,7 +231,16 @@ export class Campaign {
       }
       if (this.log) this.log("  The whole party is dead. The campaign has failed.");
     }
-    const out = won && fight.aftermath(party, stats, this.log);
+    let out = won && fight.aftermath(party, stats, this.log);
+    if (this.fled) {
+      // Whoever has a free pair of hands carries a body out. The other dead are lost.
+      let hands = 0;
+      for (const c of party) if (!c.dead) hands += c.hp > 0 ? 1 : -1;
+      this.carried.length = 0;
+      for (const c of party) if (c.dead && hands-- > 0) this.carried.push(c);
+    }
+    if (won) this.revive("Revivify", this.fled ? this.carried : party);
+    if (out) out = !this.castHealing(() => party.some((c) => !c.dead && c.hp <= 0));
     stats.fell += fight.downs;
     if (won) stats.fellDied += fight.deaths;
     S.downs[level]! += fight.downs;
@@ -251,13 +269,13 @@ export class Campaign {
     return true;
   }
 
-  /** Removes the dead. The party keeps their armour if it won, and leaves them behind if it ran. */
+  /** Removes the dead. The party keeps the bodies if it won, or as many as it can carry if it ran. */
   private bury(): void {
     let n = 0;
     for (const c of this.party) {
       if (c.dead) {
-        this.missing++;
-        if (c.armour && !this.fled) this.spareArmour.set(c.armour, (this.spareArmour.get(c.armour) ?? 0) + 1);
+        if (this.fled && !this.carried.includes(c)) this.missing++;
+        else this.bodies.push(c);
       } else this.party[n++] = c;
     }
     this.party.length = n;
@@ -329,10 +347,84 @@ export class Campaign {
     const { style } = this;
     this.layHands();
     for (;;) {
-      if (this.party.length < SETTINGS.partySize || this.below(style.longRestBelow, true) || this.levelWaiting()) return this.longRest();
+      if (this.party.length < SETTINGS.partySize || this.below(style.longRestBelow, true) || this.slotsUsed() >= style.longRestAtSlotsUsed || this.levelWaiting()) return this.longRest();
       if (!this.below(style.shortRestBelow, false)) return true;
+      // Hit Dice first, then healing spells. With neither, the loop goes round to a long rest.
       if (!this.shortRest()) return false;
+      if (this.below(style.shortRestBelow, true)) this.castHealing(() => this.below(style.shortRestBelow, false));
+      if (this.below(style.shortRestBelow, true) && style.shortRestBelow <= style.longRestBelow) return this.longRest();
     }
+  }
+
+  /** The share of the party's spell slots already spent. */
+  private slotsUsed(): number {
+    let left = 0;
+    let max = 0;
+    for (const c of this.party) {
+      for (const n of c.slots) left += n;
+      for (const n of c.slotsMax) max += n;
+    }
+    return max === 0 ? 0 : 1 - left / max;
+  }
+
+  /** Healing spells between fights, lowest slots first, until nobody needs one. True if the need is met. */
+  private castHealing(needed: () => boolean): boolean {
+    while (needed()) {
+      const choices: [Character, number, number][] = [];
+      for (const c of this.party) {
+        if (c.hp <= 0) continue;
+        for (const id of c.ready) {
+          const s = SPELLS[id]!;
+          const slot = s.heal && s.name !== "Life Transference" ? slotFor(c, s, false) : 0;
+          if (slot) choices.push([c, id, slot]);
+        }
+      }
+      if (!choices.length) return false;
+      const [c, id, slot] = this.dice.pick(choices);
+      const s = SPELLS[id]!;
+      if (this.log) this.log(`  ${c.build.name} casts ${s.name}`);
+      this.fight.spend(c, id, slot, this.stats);
+      // Aura of Vitality heals once a round for a minute.
+      for (let i = s.again ? 10 : 1; i > 0; i--) this.fight.healOne(c, this.party, id, slot, this.stats, this.log);
+    }
+    return true;
+  }
+
+  /** Brings back the dead with one spell, if someone can cast it and the party can pay for it. */
+  private revive(name: string, group: Character[]): void {
+    const id = spellByName.get(name)!;
+    const s = SPELLS[id]!;
+    for (const c of this.party) {
+      if (c.hp <= 0 || !c.ready.includes(id)) continue;
+      for (let slot = slotFor(c, s, false); slot && this.gold >= s.revive!.gold && group.some((t) => t.dead); slot = slotFor(c, s, false)) {
+        if (this.log) this.log(`  ${c.build.name} casts ${name}`);
+        this.fight.spend(c, id, slot, this.stats);
+        this.fight.gold = this.gold;
+        this.fight.healOne(c, group, id, slot, this.stats, this.log);
+        this.gold -= s.revive!.gold;
+        this.spent += s.revive!.gold;
+        this.stats.level.raiseSpend[this.averageLevel()]! += s.revive!.gold;
+      }
+    }
+  }
+
+  /** After a long rest: Resurrection or Raise Dead for the bodies the party has. The rest give up their armour. */
+  private raiseBodies(): void {
+    if (!this.bodies.length) return;
+    this.revive("Resurrection", this.bodies);
+    const whole = this.bodies.filter((c) => !c.dead);
+    this.revive("Raise Dead", this.bodies);
+    for (const c of this.bodies) {
+      if (c.dead) {
+        this.missing++;
+        if (c.armour) this.spareArmour.set(c.armour, (this.spareArmour.get(c.armour) ?? 0) + 1);
+        continue;
+      }
+      c.weak = 4;
+      if (whole.includes(c)) c.hp = c.maxHp;
+      this.party.push(c);
+    }
+    this.bodies = [];
   }
 
   private layHands(): void {
@@ -390,7 +482,10 @@ export class Campaign {
       c.hp = c.maxHp;
       c.hitDice = Math.min(c.hitDiceMax, c.hitDice + Math.max(1, c.hitDiceMax >> 1));
       if (c.build.cls === "Paladin") c.layOnHands = 5 * c.level;
+      c.slots = [...c.slotsMax];
+      if (c.weak > 0) c.weak--;
     }
+    this.raiseBodies();
     this.replace();
     this.shop(Math.min(level, 20));
     this.stats.level.unspent[level]! += this.gold;
@@ -407,6 +502,7 @@ export class Campaign {
       c.xp = Math.floor(least * SETTINGS.replacementXp);
       levelUp(c, this.dice);
       if (c.build.cls === "Paladin") c.layOnHands = 5 * c.level;
+      c.slots = [...c.slotsMax];
       for (const [name, n] of this.spareArmour) {
         if (n < 1 || !upgrade(c, name)) continue;
         this.spareArmour.set(name, n - 1);

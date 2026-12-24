@@ -1,4 +1,5 @@
 import data from "../data/monsters.json";
+import type { Damage, SaveKind } from "./spells";
 
 export interface Attack { count: number; name: string; hit: number; ranged: boolean; dice: number[][]; flat: number }
 export interface Option { attacks: Attack[]; ranged: boolean; average: number }
@@ -13,6 +14,14 @@ export interface Monster {
   melee: Option | null;
   ranged: Option | null;
   int: number;
+  str: number;
+  dex: number;
+  saves: Record<SaveKind, number>;
+  /** Damage multiplier by type, where it is not 1. */
+  takes: Partial<Record<Damage, number>>;
+  holdable: boolean;
+  /** bonus: on saves against spells. immuneTo: spells of this level or lower. avoids: half damage becomes none. */
+  magic: { bonus?: number; immuneTo?: number; except?: string; avoids?: boolean; absorbs?: Partial<Record<Damage, string>> };
   /** Average damage a round if everything hits: how dangerous the party thinks it is. */
   danger: number;
   /** Finishes off a character it dropped. */
@@ -32,7 +41,7 @@ export const MONSTERS: Monster[] = data.monsters.map((m, id) => {
   const best = (ranged: boolean) => options.filter((o) => o.ranged === ranged).sort((a, b) => b.average - a.average)[0] ?? null;
   return {
     id, name: m.name, type: m.type, dl: m.dl, xp: m.xp, ac: m.ac, hp: m.hp,
-    melee: best(false), ranged: best(true), int: m.int, danger: Math.max(0, ...options.map((o) => o.average)), finishes: (m as { finishes?: boolean }).finishes ?? false, once: m.name === "Piercer",
+    melee: best(false), ranged: best(true), int: m.int, str: m.str, dex: m.dex, saves: m.saves, takes: m.takes as Monster["takes"], holdable: !("holdable" in m), magic: (m as unknown as { magic?: Monster["magic"] }).magic ?? {}, danger: Math.max(0, ...options.map((o) => o.average)), finishes: (m as { finishes?: boolean }).finishes ?? false, once: m.name === "Piercer",
     note: (m as { note?: string }).note ?? null, abilities: m.abilities, defences: m.defences,
   };
 });

@@ -5,6 +5,7 @@ import { hasSpellbook, spellSlots, spells, spellsPrepared } from "../../src/rule
 import type { Character } from "./character";
 import type { Dice } from "./rng";
 import { SETTINGS } from "./settings";
+import { spellByName } from "./spells";
 
 export const COMBAT_SPELLS: string[] = Object.values(data.groups).flat();
 const combatId = new Map(COMBAT_SPELLS.map((s, i) => [s, i]));
@@ -56,6 +57,10 @@ export function learn(c: Character, level: number, dice: Dice): void {
 
 /** Prepares one spell of each level the character can cast, highest first, then a second of each, up to the limit. */
 export function prepare(c: Character, dice: Dice): void {
+  fill(c, dice);
+  c.ready = c.prepared.flatMap((s) => spellByName.get(s) ?? []);
+}
+function fill(c: Character, dice: Dice): void {
   c.prepared.length = 0;
   const limit = spellsPrepared(c.build.cls, c.level);
   const top = slotLevels(c, c.level);

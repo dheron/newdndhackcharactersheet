@@ -7,6 +7,7 @@ const path = process.argv[2];
 if (!path) throw new Error("Give the path to monster-manual.md");
 const text = readFileSync(path, "utf8").replaceAll("\u2212", "-");
 const num = (s) => Number(String(s).replaceAll(",", ""));
+const DAMAGE = ["acid", "cold", "fire", "lightning", "poison", "force", "psychic", "necrotic", "radiant", "bludgeoning", "piercing", "slashing"];
 const DL = { "1/4": 0.25, "1/2": 0.5 };
 
 // Attack lines the pattern cannot say on its own. Each is listed in the report.
@@ -64,8 +65,27 @@ for (const block of text.split(/\n### /).slice(1)) {
   const int = Number(/\*\*INT\*\* (\d+)/.exec(block)[1]);
   // Monsters described this way finish off a character they dropped (David).
   const finishes = /\b(Hungry|Ravenous|Bloodthirsty|Cruel)\b/.test(italic);
+  const score = (s) => Number(new RegExp(`\\*\\*${s}\\*\\* (\\d+)`).exec(block)[1]);
+  // Resist, Immune and Vulnerable against each kind of damage. Weapon rules (Mundane Weapons and so on) stay in the text only.
+  const takes = {};
+  let holdable = true;
+  for (const [, word, list] of italic.replaceAll("*", "").matchAll(/(Resist|Immune|Vulnerable) ([^;]+?)(?=, (?:Resist|Immune|Vulnerable) |;|$)/g))
+    for (const w of list.split(", ").map((x) => x.trim().toLowerCase())) {
+      if (DAMAGE.includes(w)) takes[w] = { Resist: 0.5, Immune: 0, Vulnerable: 2 }[word];
+      if (word === "Immune" && w === "restrained") holdable = false;
+    }
+  const magic = {};
+  const resist = /\*\*Magic Resistance:\*\* .*? \+(\d+) bonus/.exec(block);
+  if (resist) magic.bonus = Number(resist[1]);
+  if (/\*\*Limited Magic Immunity:\*\*.*6th level or lower/.test(block)) magic.immuneTo = 6;
+  if (/\*\*Spell Immunity:\*\* Spells (don't affect|and other magical effects)/.test(block)) magic.immuneTo = 9;
+  const except = /\*\*Spell Immunity:\*\* Spells don't affect the wisp, except magic missile/.test(block);
+  if (except) magic.except = "Magic Missile";
+  if (/\*\*Avoidance:\*\*/.test(block)) magic.avoids = true;
+  // "4d6": regains that much. "all": regains what it would have taken.
+  for (const [, type, d] of block.matchAll(/\*\*(Lightning|Fire) Absorption:\*\*.*?regains (4d6|that many)/g)) (magic.absorbs ??= {})[type.toLowerCase()] = d === "4d6" ? "4d6" : "all";
   monsters.push({
-    name, int, ...(finishes ? { finishes } : {}), type: r[1], dl: DL[r[2]] ?? Number(r[2]), xp: num(r[3]), ac: Number(def[1]), hp: num(def[2]),
+    name, str: score("STR"), dex: score("DEX"), saves: { death: score("DEATH"), petri: score("PETRI"), blast: score("BLAST"), spell: score("SPELL") }, takes, ...(holdable ? {} : { holdable }), ...(Object.keys(magic).length ? { magic } : {}), int, ...(finishes ? { finishes } : {}), type: r[1], dl: DL[r[2]] ?? Number(r[2]), xp: num(r[3]), ac: Number(def[1]), hp: num(def[2]),
     options, ...(SPECIAL[name] ? { note: SPECIAL[name].note } : {}), defences, abilities,
   });
 }
