@@ -1,6 +1,7 @@
 // One campaign: a random party from level 1 until everyone reaches level 20 or everyone is dead.
-import { CLASS_TABLES, bestArmour, levelUp, newCharacter, refresh, type Character } from "./character";
+import { CLASS_TABLES, bestArmour, drainStrength, levelUp, newCharacter, refresh, wear, type Character } from "./character";
 import { COIN_SETS, MAX_DUNGEON_LEVEL, emptyRoomDl, rollCoins, rollEncounter, rollItems, rollRoom, rollWandering, type Encounter, type FightKind, type Item } from "./dungeon";
+import { mends, save } from "./conditions";
 import { Fight, slotFor, type Log } from "./fight";
 import { SPELLS, spellByName } from "./spells";
 import { Dice } from "./rng";
@@ -123,10 +124,7 @@ export class Campaign {
       c.xp = CLASS_TABLES[c.build.cls].xp[level - 1]!;
       levelUp(c, this.dice);
       const a = bestArmour(c, Infinity);
-      if (a) {
-        c.armour = a.name;
-        refresh(c);
-      }
+      if (a) wear(c, a.name);
       if (c.build.cls === "Paladin") c.layOnHands = 5 * c.level;
       c.slots = [...c.slotsMax];
     }
@@ -235,12 +233,15 @@ export class Campaign {
     if (this.fled) {
       // Whoever has a free pair of hands carries a body out. The other dead are lost.
       let hands = 0;
-      for (const c of party) if (!c.dead) hands += c.hp > 0 ? 1 : -1;
+      for (const c of party) if (!c.dead && !c.stone) hands += c.hp > 0 ? 1 : -1;
       this.carried.length = 0;
       for (const c of party) if (c.dead && hands-- > 0) this.carried.push(c);
     }
     if (won) this.revive("Revivify", this.fled ? this.carried : party);
-    if (out) out = !this.castHealing(() => party.some((c) => !c.dead && c.hp <= 0));
+    if (won && !this.fled) this.restore(party);
+    // Corroded weapons are cheap to replace; the cost is ignored.
+    if (won) for (const c of party) if (c.main.worn || c.melee?.worn || c.off?.worn) refresh(c);
+    if (out) out = !this.castHealing(() => party.some((c) => !c.dead && !c.stone && c.hp <= 0));
     stats.fell += fight.downs;
     if (won) stats.fellDied += fight.deaths;
     S.downs[level]! += fight.downs;
@@ -273,12 +274,73 @@ export class Campaign {
   private bury(): void {
     let n = 0;
     for (const c of this.party) {
-      if (c.dead) {
+      if (c.stone) {
+        // A statue is too heavy to carry off in a hurry.
+        if (this.fled) this.lose(c);
+        else this.bodies.push(c);
+      } else if (c.dead) {
         if (this.fled && !this.carried.includes(c)) this.missing++;
         else this.bodies.push(c);
       } else this.party[n++] = c;
     }
     this.party.length = n;
+  }
+
+  private lose(c: Character): void {
+    this.missing++;
+    this.stats.stoneLost++;
+    if (this.log) this.log(`  ${c.build.name} is lost as a statue`);
+  }
+  /** Greater Restoration for anyone turned to stone. */
+  private restore(group: Character[]): void {
+    const id = spellByName.get("Greater Restoration")!;
+    const s = SPELLS[id]!;
+    for (const c of this.party) {
+      if (c.hp <= 0 || !c.ready.includes(id)) continue;
+      for (let slot = slotFor(c, s, false); slot && this.gold >= s.cure!.gold && group.some((t) => t.stone); slot = slotFor(c, s, false)) {
+        this.fight.spend(c, id, slot, this.stats);
+        this.fight.gold = this.gold;
+        this.fight.cureOne(c, group, id, this.stats, this.log);
+        this.gold -= s.cure!.gold;
+        this.spent += s.cure!.gold;
+        this.stats.level.raiseSpend[this.averageLevel()]! += s.cure!.gold;
+      }
+    }
+  }
+
+  /** What a rest gives back: Strength and hit point maximum, unless a curse or a disease keeps them down. */
+  private refreshed(c: Character): void {
+    if (c.strLost) drainStrength(c, -c.strLost);
+    if (c.maxLost && !c.cursed && !c.rot) {
+      c.maxHp += c.maxLost;
+      c.maxLost = 0;
+    }
+  }
+  /** Curses and diseases, once a day at the long rest. A Cleric or Paladin with a 3rd level slot casts Remove Curse. */
+  private sicken(): void {
+    for (const c of this.party) {
+      if (c.cursed) {
+        const h = this.party.find((x) => (x.build.cls === "Cleric" || x.build.cls === "Paladin") && x.slots.some((n, i) => i >= 2 && n > 0));
+        if (h) {
+          h.slots[h.slots.findIndex((n, i) => i >= 2 && n > 0)]!--;
+          c.cursed = false;
+          this.stats.uncursed++;
+          if (this.log) this.log(`  ${h.build.name} lifts the curse on ${c.build.name}`);
+        }
+      }
+      if (c.rot && save(c, "spell", 0, {}, this.dice) >= 0) c.rot = false;
+      if (!c.cursed && !c.rot) continue;
+      const n = c.cursed ? this.dice.roll(3, 6) : this.dice.d(10);
+      c.maxHp -= n;
+      c.maxLost += n;
+      c.hp = Math.min(c.hp, c.maxHp);
+      if (this.log) this.log(`  ${c.build.name} wastes away: ${c.maxHp} hit points at most`);
+      if (c.maxHp > 0) continue;
+      this.fight.die(c, this.stats, MONSTERS[c.downedBy] ?? null, this.log);
+      this.stats.level.deaths[this.averageLevel()]!++;
+      this.missing++;
+    }
+    this.party = this.party.filter((c) => !c.dead);
   }
 
   /** Equal shares; Humans add their bonus. */
@@ -317,8 +379,7 @@ export class Campaign {
         this.gold -= a.cost;
         this.spent += a.cost;
         this.stats.level.armourSpend[level]! += a.cost;
-        c.armour = a.name;
-        refresh(c);
+        wear(c, a.name);
       }
   }
 
@@ -338,7 +399,7 @@ export class Campaign {
   }
 
   private below(share: number, onlyIfNoDice: boolean): boolean {
-    for (const c of this.party) if (c.hp < c.maxHp * share && (!onlyIfNoDice || c.hitDice === 0)) return true;
+    for (const c of this.party) if (!c.cursed && c.hp < c.maxHp * share && (!onlyIfNoDice || c.hitDice === 0)) return true;
     return false;
   }
 
@@ -414,7 +475,18 @@ export class Campaign {
     this.revive("Resurrection", this.bodies);
     const whole = this.bodies.filter((c) => !c.dead);
     this.revive("Raise Dead", this.bodies);
+    this.restore(this.bodies);
     for (const c of this.bodies) {
+      if (c.stone) {
+        this.lose(c);
+        continue;
+      }
+      if (c.stoneHp > 0) {
+        c.stoneHp = 0;
+        c.hp = c.maxHp;
+        this.party.push(c);
+        continue;
+      }
       if (c.dead) {
         this.missing++;
         if (c.armour) this.spareArmour.set(c.armour, (this.spareArmour.get(c.armour) ?? 0) + 1);
@@ -431,7 +503,7 @@ export class Campaign {
     for (const p of this.party) {
       while (p.layOnHands > 0) {
         let worst: Character | null = null;
-        for (const c of this.party) if (c.hp < c.maxHp / 2 && (!worst || c.hp / c.maxHp < worst.hp / worst.maxHp)) worst = c;
+        for (const c of this.party) if (mends(c) && c.hp < c.maxHp / 2 && (!worst || c.hp / c.maxHp < worst.hp / worst.maxHp)) worst = c;
         if (!worst) break;
         const heal = Math.min(p.layOnHands, Math.ceil(worst.maxHp / 2) - worst.hp + 1);
         p.layOnHands -= heal;
@@ -446,14 +518,16 @@ export class Campaign {
     if (this.log) this.log("Short rest.");
     this.pass(1);
     if (!this.wander(SETTINGS.shortRestChecks)) return false;
-    for (const c of this.party)
-      while (c.hitDice > 0 && c.maxHp - c.hp >= (c.hitDie + 1) / 2 + c.conPerDie) {
+    for (const c of this.party) {
+      this.refreshed(c);
+      while (c.hitDice > 0 && !c.cursed && c.maxHp - c.hp >= (c.hitDie + 1) / 2 + c.conPerDie) {
         c.hitDice--;
         const before = c.hp;
         c.hp = Math.min(c.maxHp, c.hp + Math.max(0, this.dice.d(c.hitDie) + c.conPerDie));
         this.stats.level.restDice[this.averageLevel()]!++;
         this.stats.level.restHp[this.averageLevel()]! += c.hp - before;
       }
+    }
     return true;
   }
 
@@ -480,14 +554,17 @@ export class Campaign {
     this.share(this.hoard);
     this.hoard = 0;
     for (const c of this.party) {
+      this.refreshed(c);
       const n = levelUp(c, this.dice);
       if (n > 0 && this.log) this.log(`  ${describe(c)} (level up)`);
-      c.hp = c.maxHp;
+      if (!c.cursed) c.hp = c.maxHp;
       c.hitDice = Math.min(c.hitDiceMax, c.hitDice + Math.max(1, c.hitDiceMax >> 1));
       if (c.build.cls === "Paladin") c.layOnHands = 5 * c.level;
       c.slots = [...c.slotsMax];
       if (c.weak > 0) c.weak--;
     }
+    this.sicken();
+    if (this.party.length === 0) return false;
     this.raiseBodies();
     this.replace();
     this.shop(Math.min(level, 20));
@@ -518,8 +595,7 @@ export class Campaign {
 function upgrade(c: Character, name: string): boolean {
   const a = bestArmour(c, Infinity);
   if (!a || a.name !== name) return false;
-  c.armour = name;
-  refresh(c);
+  wear(c, name);
   return true;
 }
 

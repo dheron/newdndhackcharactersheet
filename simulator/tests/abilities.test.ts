@@ -1,0 +1,250 @@
+import { expect, test } from "vitest";
+import { C, HEXES, KITS, NOT_CAST, PLAIN, abilityId, counted, covered, type Loaded } from "../src/abilities";
+import { Campaign } from "../src/campaign";
+import { BUILDS, newCharacter, type Character } from "../src/character";
+import { afflict, check, clear, save } from "../src/conditions";
+import { Fight } from "../src/fight";
+import { MONSTERS, type Monster } from "../src/monsters";
+import { Dice } from "../src/rng";
+import { STYLES } from "../src/settings";
+import { SPELLS, spellByName } from "../src/spells";
+import { Stats } from "../src/stats";
+
+const cautious = STYLES[0]!;
+const by = (name: string) => MONSTERS.find((m) => m.name === name)!;
+/** A Human with the given build, tough enough to watch for a long time. */
+function hero(dice: Dice, id: string, over: Partial<Character> = {}): Character {
+  let c: Character;
+  do c = newCharacter(dice, BUILDS.findIndex((b) => b.id === id)); while (!c.race.name.startsWith("Human"));
+  return Object.assign(c, { hp: 1e6, maxHp: 1e6 }, over);
+}
+const near = (got: number, want: number, off = 0.015) => expect(Math.abs(got - want), `${got} against ${want}`).toBeLessThan(off);
+const idle = (over: Partial<Monster>): Monster => ({ ...by("Goblin"), ac: 99, hp: 1e6, melee: null, ranged: null, ...over });
+
+test("every monster ability is modelled or has a reason", () => {
+  for (const m of MONSTERS) for (const a of m.abilities) expect(covered(m.name, a), `${m.name}: ${a}`).not.toBeNull();
+  for (const [name, kit] of Object.entries(KITS)) {
+    const names = new Set(by(name).abilities.map((a) => a.replace(/ \(.*/, "")));
+    // The Legendary Knight's is in its attack line.
+    for (const k of Object.keys(kit)) if (k !== "Above half HP") expect(names, `${name}: ${k}`).toContain(k);
+  }
+});
+
+test("every spell on a monster's list is known, and every rider names one of its attacks", () => {
+  const unused: string[] = [];
+  for (const m of MONSTERS) {
+    for (const g of m.kit.magic) for (const s of g.spells) expect(s in HEXES || spellByName.has(s) || s in NOT_CAST, `${m.name}: ${s}`).toBe(true);
+    const attacks = new Set([m.melee, m.ranged, m.meleeToo, m.rangedToo].flatMap((o) => o?.attacks.map((a) => a.name) ?? []));
+    for (const r of m.kit.hit) if (!attacks.has(r.on.replace("#1", ""))) unused.push(`${m.name}: ${r.on}`);
+  }
+  // It bites or slams; the bite does more.
+  expect(unused).toEqual(["Mimic: pseudopod"]);
+});
+
+test("saves use the class target, the bonus and the penalty", () => {
+  const dice = new Dice();
+  dice.seed(1);
+  const c = hero(dice, "fighter-great");
+  c.saves.death = { base: 14, bonus: 2 };
+  const n = 40000;
+  const rate = (mod: number, x = {}) => { let ok = 0; for (let i = 0; i < n; i++) if (save(c, "death", mod, x, dice) >= 0) ok++; return ok / n; };
+  near(rate(0), 9 / 20);
+  near(rate(-3), 6 / 20);
+  near(rate(0, { edge: "all" }), 1 - (11 / 20) ** 2);
+  c.ward = { poison: 2 };
+  near(rate(0, { tag: "poison" }), 11 / 20);
+});
+
+test("Strength checks roll under the score, and the helpless fail them", () => {
+  const dice = new Dice();
+  dice.seed(2);
+  const c = hero(dice, "fighter-great");
+  c.scores.STR = 16;
+  const n = 40000;
+  const rate = () => { let ok = 0; for (let i = 0; i < n; i++) if (check(c, "STR", dice)) ok++; return ok / n; };
+  near(rate(), 15 / 20);
+  afflict(c, { state: C.POISONED }, null, 0, 0, undefined, dice);
+  near(rate(), (15 / 20) ** 2);
+  clear(c);
+  afflict(c, { state: C.PARALYZED }, null, 0, 0, undefined, dice);
+  expect(rate()).toBe(0);
+});
+
+test("a ghoul's paralysis lasts as long as the saves say, and never takes an elf", () => {
+  const dice = new Dice();
+  dice.seed(3);
+  const c = hero(dice, "fighter-great");
+  c.saves.death = { base: 11, bonus: 0 };
+  const stats = new Stats();
+  const kit: Loaded = by("Ghoul").kit;
+  const claw = { count: 1, name: "claw", hit: 1000, ranged: false, dice: [], flat: 1 };
+  const ghoul = idle({ kit, melee: { ranged: false, average: 1, attacks: [claw] } });
+  const id = abilityId("Ghoul", "Paralyzing Claw");
+  const fight = new Fight(dice, false);
+  for (let i = 0; i < 40; i++) fight.run([c], [ghoul], cautious, stats, null);
+  near(stats.trick.failed[id]! / stats.trick.tries[id]!, 0.5, 0.02);
+  // Hit every round while free. A failed save costs the next turns until one is made at the end of a turn:
+  // lost turns follow a coin toss, two on average, so half to two thirds of all turns are lost.
+  expect(stats.trick.turns[id]!).toBeGreaterThan(stats.trick.failed[id]! * 0.8);
+  const elf = hero(dice, "fighter-great", { elf: true });
+  const other = new Stats();
+  fight.run([elf], [ghoul], cautious, other, null);
+  expect([other.trick.tries[id], other.trick.turns[id]]).toEqual([0, 0]);
+});
+
+test("a hit against someone paralyzed is a critical", () => {
+  const dice = new Dice();
+  dice.seed(4);
+  const c = hero(dice, "fighter-great");
+  c.saves.death = { base: 99, bonus: 0 };
+  c.ac = 1;
+  const stats = new Stats();
+  const m = idle({ kit: by("Ghoul").kit, melee: { ranged: false, average: 1, attacks: [{ count: 1, name: "claw", hit: 0, ranged: false, dice: [[1, 1]], flat: 0 }] } });
+  const fight = new Fight(dice, false);
+  fight.run([c], [m], cautious, stats, null);
+  // One hit to paralyze for ten turns, then two points a hit, unless both dice of the advantage show 1.
+  const id = m.id;
+  near(stats.monster.damage[id]! / 499, 2 - 1 / 11, 0.05);
+});
+
+test("a gaze or a cockatrice's bite turns a character to stone, and only Greater Restoration brings it back", () => {
+  const dice = new Dice();
+  dice.seed(5);
+  const c = hero(dice, "fighter-great", { hp: 30, maxHp: 30 });
+  c.saves.petri = { base: 99, bonus: 0 };
+  const stats = new Stats();
+  const fight = new Fight(dice);
+  const m = idle({ kit: by("Cockatrice").kit, melee: { ranged: false, average: 1, attacks: [{ count: 1, name: "bite", hit: 1000, ranged: false, dice: [], flat: 1 }] } });
+  expect(fight.run([c], [m], cautious, stats, null)).toBe("lost");
+  expect([c.stone, c.dead, c.dying, stats.stoned]).toEqual([true, false, false, 1]);
+  const druid = hero(dice, "druid-caster", { level: 9, ready: [spellByName.get("Greater Restoration")!], slots: [0, 0, 0, 0, 1] });
+  fight.gold = 100;
+  fight.run([druid, c], [idle({ kit: PLAIN, hp: 100000 })], cautious, stats, null);
+  expect([c.stone, c.hp, fight.gold, druid.slots[4]]).toEqual([false, 29, 0, 0]);
+});
+
+test("someone swallowed cannot be attacked or left behind, and gets out by hurting it enough", () => {
+  const dice = new Dice();
+  dice.seed(6);
+  const c = hero(dice, "fighter-great");
+  c.main.hit = 1000;
+  c.main.bonus = 28;
+  const stats = new Stats();
+  const log: string[] = [];
+  const fight = new Fight(dice);
+  fight.run([c], [idle({ kit: by("Remorhaz").kit, ac: 10, hp: 1500, melee: { ranged: false, average: 1, attacks: [{ count: 1, name: "bite", hit: 1000, ranged: false, dice: [], flat: 1 }] } })], cautious, stats, (l) => log.push(l));
+  expect(log.some((l) => l.includes("is spat out"))).toBe(true);
+  const id = abilityId("Remorhaz", "Swallow");
+  expect(stats.trick.damage[id]!).toBeGreaterThan(0);
+});
+
+test("legendary actions come after the party's turn, as many as the monster has", () => {
+  const dice = new Dice();
+  dice.seed(7);
+  const c = hero(dice, "fighter-great");
+  c.main.hit = -99;
+  const stats = new Stats();
+  const m = { ...by("Fire Giant Warmaster"), hp: 1e6 };
+  const fight = new Fight(dice, false);
+  fight.run([c], [m], cautious, stats, null);
+  const used = stats.trick.uses[abilityId(m.name, "Legendary Actions")]!;
+  // Two a round for 500 rounds, less a round if the party was surprised.
+  expect(used).toBeGreaterThanOrEqual(998);
+  expect(used).toBeLessThanOrEqual(1000);
+});
+
+test("a troll gets up again unless it was burnt, and a hydra dies with its last head", () => {
+  const dice = new Dice();
+  dice.seed(8);
+  const stats = new Stats();
+  const fight = new Fight(dice, false);
+  const c = hero(dice, "fighter-great");
+  c.main.hit = 1000;
+  c.main.bonus = 5;
+  const log: string[] = [];
+  fight.run([c], [{ ...by("Troll"), ac: 1 }, idle({ hp: 60, ac: 1 })], cautious, stats, (l) => log.push(l));
+  expect(stats.trick.uses[abilityId("Troll", "Regeneration")]!).toBeGreaterThan(0);
+  c.main.bonus = 60;
+  c.attacks = 1;
+  log.length = 0;
+  fight.run([c], [{ ...by("Hydra"), ac: 1, hp: 1e5 }], cautious, stats, (l) => log.push(l));
+  expect(log.some((l) => l.includes("loses a head: 8 left"))).toBe(true);
+  expect(log.some((l) => l.includes("grows 1 head:"))).toBe(true);
+});
+
+test("Strength drained by a shadow comes back with a rest, and at 0 it kills and makes another", () => {
+  const dice = new Dice();
+  dice.seed(9);
+  const c = hero(dice, "fighter-great");
+  const stats = new Stats();
+  const log: string[] = [];
+  const m = idle({ name: "Shadow", kit: by("Shadow").kit, melee: { ranged: false, average: 1, attacks: [{ count: 1, name: "touch", hit: 1000, ranged: false, dice: [], flat: 1 }] } });
+  expect(new Fight(dice).run([c], [m], cautious, stats, (l) => log.push(l))).toBe("lost");
+  expect([c.dead, c.scores.STR <= 0]).toEqual([true, true]);
+  expect(log.some((l) => l.includes("Shadow 2 appears"))).toBe(true);
+});
+
+test("a death knight turns a spell back when it saves by 5 or more", () => {
+  const dice = new Dice();
+  dice.seed(12);
+  const stats = new Stats();
+  const m = idle({ name: "Death Knight", kit: { ...PLAIN, reflects: true, owner: by("Death Knight").kit.owner }, saves: { death: 6, petri: 6, blast: 6, spell: 6 }, magic: {} });
+  const id = spellByName.get("Blight")!;
+  const s = SPELLS[id]!;
+  expect([s.area, s.picks <= 1, s.save !== null]).toEqual([false, true, true]);
+  let cast = 0;
+  for (let i = 0; i < 400; i++) {
+    const c = hero(dice, "druid-caster", { level: 9, ready: [id], slots: [0, 0, 0, 1], potency: 0 });
+    new Fight(dice, false).run([c], [m], cautious, stats, null);
+    cast += 1 - c.slots[3]!;
+  }
+  // Saves on 6 or more, turns the spell back on 11 or more.
+  near(stats.trick.uses[abilityId("Death Knight", "Reflect Spell")]! / cast, 0.5, 0.08);
+});
+
+test("monsters cast from their slots until they run out", () => {
+  const dice = new Dice();
+  dice.seed(10);
+  const party = [hero(dice, "fighter-great"), hero(dice, "fighter-great")];
+  for (const c of party) c.main.hit = -99;
+  const stats = new Stats();
+  const m = { ...by("Archmage"), hp: 1e6, ac: 99 };
+  new Fight(dice, false).run(party, [m], cautious, stats, null);
+  const at = (n: string) => stats.trick.uses[abilityId("Archmage", "Spells")]! && n;
+  expect(at("x")).toBe("x");
+  // Cone of Cold and Chain Lightning only: two 5th level slots and one 6th.
+  expect(stats.trick.uses[abilityId("Archmage", "Spells")]).toBe(3);
+});
+
+test("every ability that is modelled comes up, and long campaigns leave nobody in an impossible state", () => {
+  const stats = new Stats();
+  const dice = new Dice();
+  dice.seed(11);
+  const level = new Campaign(new Stats(), { startLevel: 12 });
+  for (let round = 0; round < 25; round++)
+    for (const m of MONSTERS) {
+      level.run(round * 1000 + m.id, STYLES[round % 2]!);
+      if (level.party.length < 4) continue;
+      for (const c of level.party) {
+        c.maxHp = 300;
+        // Some fights begin with everyone nearly down, for what monsters do to the fallen.
+        c.hp = round % 5 === 0 ? 20 : 300;
+        c.dead = c.stone = c.dying = false;
+        c.ac = 10;
+        c.main.hit = 0;
+      }
+      const fight = new Fight(dice, round % 3 > 0);
+      const end = fight.run(level.party, round % 2 ? [round % 4 === 1 ? m : { ...m, hp: Math.min(m.hp, 40) }] : [m, { ...m }, by("Bandit"), by("Goblin"), by("Hill Giant")], STYLES[round % 2]!, stats, null);
+      if (end !== "lost") fight.aftermath(level.party, stats, null);
+      if (end !== "lost") for (const c of level.party) {
+        expect(c.state === 0 && c.ails.length === 0, `${m.name}: ${c.state}`).toBe(true);
+        expect(Number.isFinite(c.hp) && c.hp <= c.maxHp, m.name).toBe(true);
+        expect(c.stone && c.dead).toBe(false);
+      }
+    }
+  const quiet = MONSTERS.flatMap((m) => Object.entries(KITS[m.name] ?? {}).filter(([k]) => counted(m.name, k) && stats.trick.uses[abilityId(m.name, k)] === 0).map(([k]) => `${m.name}: ${k}`));
+  // Two claws and a tail are always better than one thrown flame. The others are too rare to count on here.
+  const rare = ["Death Knight: Reflect Spell", "Carrion Ghast: Feast", "Goblin Boss: Redirect Attack", "Spirit Naga: Poison", "Drow Priestess: Sleep Dart", "Will-o'-Wisp: Consume Life"];
+  expect(quiet.filter((x) => !rare.includes(x))).toEqual(["Barbed Devil: Hurl Flame"]);
+  expect(SPELLS.length).toBeGreaterThan(0);
+});

@@ -2,7 +2,7 @@
 
 A separate app from the character sheet. It plays parties through dungeons from level 1, thousands of times, using the character sheet's own rules code. Plan and decisions: [`docs/simulator-plan.md`](../docs/simulator-plan.md). Base characters: [`docs/simulator-base-characters.md`](../docs/simulator-base-characters.md).
 
-**Built so far:** weapon attacks, damage spells and healing spells (97 of the 263 combat spells), and monster defences against spells. Control, protection, weapon and summoning spells, monster abilities and magic items in use are not modelled yet, so results are not balance findings.
+**Built so far:** weapon attacks, damage and healing spells (99 of the 263 combat spells), and the monsters' abilities, spells, legendary actions and defences against spells. Magic items in use, and the party's control, protection, weapon and summoning spells, are not modelled yet, so results are not balance findings.
 
 ## Use
 
@@ -27,5 +27,6 @@ Other options: `--seed` (first seed), `--cores`, `--out` (folder), `--retreat of
 - `data/tables.json`: copied from the DM SIM Worksheet and the Item Prices tab. The tests check the averages against the worksheet's own figures.
 - `data/builds.json`: the base characters. Run `node simulator/tools/builds-doc.mjs` after a change.
 - `data/combat-spells.json`: which spells count as combat spells, sorted by kind.
+- `src/abilities.ts`: what each monster ability does, or why it is left out. Numbers and names only. `node simulator/tools/check-abilities.mjs <monster-manual.md>` lists numbers that differ from the manual; run it after the manual changes. The tests fail if a monster has an ability that is in neither list.
 - `src/spells.ts`: what each modelled spell does, with what is left out. The tests check it against the Spell Compendium.
 - `src/settings.ts`: the choices that are not in the docs.

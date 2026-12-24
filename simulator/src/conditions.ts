@@ -1,0 +1,99 @@
+// Conditions on characters, by Player's Handbook v3: what they are, how they end, and the saves and checks they affect.
+import { C, type Ail, type Effect, type Tag } from "./abilities";
+import type { Character } from "./character";
+import type { Foe } from "./foes";
+import type { Dice } from "./rng";
+import type { SaveKind } from "./spells";
+
+export interface Ailment {
+  state: number;
+  ail: Ail;
+  by: Foe | null;
+  /** The ability or spell it came from, for the totals. */
+  src: number;
+  left: number;
+  mod: number;
+  tag: Tag | undefined;
+  /** Damage the swallowed character has dealt this turn. */
+  dealt: number;
+}
+
+/** Cannot act at all. */
+export const OUT = C.PARALYZED | C.STUNNED | C.ASLEEP | C.GONE | C.TRANCE | C.SONG | C.FLEEING;
+/** Fails Strength and Dexterity checks and Blast saves. */
+export const LIMP = C.PARALYZED | C.STUNNED | C.ASLEEP;
+/** Attacks against it have advantage. */
+export const EXPOSED = LIMP | C.RESTRAINED | C.BLINDED | C.OUTLINED;
+/** Any melee hit is a critical. */
+export const HELPLESS = C.PARALYZED | C.ASLEEP;
+/** Its own attacks have disadvantage. */
+export const SHAKY = C.POISONED | C.FRIGHTENED | C.RESTRAINED | C.BLINDED | C.HAMPERED;
+/** Out of reach of the monsters, or fighting for them. */
+export const HIDDEN = C.GONE | C.SWALLOWED | C.FLEEING | C.DOMINATED;
+/** The party will not leave someone in this state behind. */
+export const PINNED = C.HELD | C.SWALLOWED | C.RESTRAINED | C.GONE | C.DOMINATED;
+/** Ends when the monster that caused it dies. */
+const BOUND = C.HELD | C.SWALLOWED | C.SONG | C.FRIGHTENED | C.FLEEING | C.CHARMED | C.DOMINATED | C.WRAPPED | C.HAMPERED;
+
+export const reachable = (c: Character) => c.hp > 0 && (c.state & HIDDEN) === 0;
+/** Can this character regain hit points? */
+export const mends = (c: Character) => !c.dead && !c.stone && !c.cursed && (c.state & (C.NOHEAL | C.SWALLOWED | C.GONE)) === 0;
+
+function settle(c: Character): void {
+  c.state = 0;
+  for (const a of c.ails) c.state |= a.state;
+}
+
+export function afflict(c: Character, ail: Ail, by: Foe | null, src: number, mod: number, tag: Tag | undefined, dice: Dice): boolean {
+  // The same condition twice does not add up, unless two monsters are both hurting the character.
+  for (const a of c.ails) if (a.state === ail.state && (a.by === by || !ail.dot)) return false;
+  const left = ail.rounds === undefined ? Infinity : typeof ail.rounds === "number" ? ail.rounds : dice.roll(ail.rounds[0], ail.rounds[1]);
+  c.ails.push({ state: ail.state, ail, by, src, left, mod, tag, dealt: 0 });
+  c.state |= ail.state;
+  if (ail.state & OUT) c.casting = -1;
+  return true;
+}
+export function cure(c: Character, which: (a: Ailment) => boolean): boolean {
+  if (!c.ails.length) return false;
+  let n = 0;
+  for (const a of c.ails) if (!which(a)) c.ails[n++] = a;
+  const some = n < c.ails.length;
+  c.ails.length = n;
+  if (some) settle(c);
+  return some;
+}
+export function clear(c: Character): void {
+  c.ails.length = 0;
+  c.state = 0;
+}
+/** A dead monster lets go of everyone. */
+export const release = (party: Character[], f: Foe) => {
+  for (const c of party) if (c.ails.length) cure(c, (a) => a.by === f && (a.state & BOUND) !== 0);
+};
+
+/** An ability check: roll under the score. */
+export function check(c: Character, stat: "STR" | "CON" | "WIS" | "INT", dice: Dice, o: { evenLimp?: boolean; hard?: boolean; plus?: number } = {}): boolean {
+  if (stat === "STR" && c.state & LIMP && !o.evenLimp) return false;
+  let r = dice.d(20);
+  if (r === 20 && c.lucky) r = dice.d(20);
+  if (o.hard || c.state & (C.POISONED | C.FRIGHTENED) || (stat === "STR" && c.state & C.RESTRAINED)) r = Math.max(r, dice.d(20));
+  return r + (o.plus ?? 0) < c.scores[stat] - c.weak;
+}
+
+/** How far a save beats its target, or falls short (below 0). */
+export function save(c: Character, kind: SaveKind | "item", mod: number, x: Pick<Effect, "tag" | "edge" | "metal">, dice: Dice): number {
+  if (kind === "blast" && c.state & LIMP) return -20;
+  const t = c.saves[kind];
+  let n = t.bonus + mod - c.weak;
+  if (x.tag) {
+    n += c.ward[x.tag] ?? 0;
+    if (kind === "spell" && (x.tag === "mind" || x.tag === "charm" || x.tag === "fear" || x.tag === "sleep")) n += c.bonuses.mindSpellSave;
+  }
+  if (c.state & C.BANED) n -= dice.d(4);
+  if (kind === "blast" && c.state & C.SLOWED) n -= 2;
+  const edge = (x.edge === "all" || (x.edge === "elf" && c.elf) ? 1 : 0) - ((kind === "blast" && c.state & C.RESTRAINED) || (x.metal && c.metal) ? 1 : 0);
+  let r = dice.d(20);
+  if (r === 1 && c.lucky) r = dice.d(20);
+  if (edge) r = edge > 0 ? Math.max(r, dice.d(20)) : Math.min(r, dice.d(20));
+  return r + n - t.base;
+}

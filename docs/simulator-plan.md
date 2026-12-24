@@ -1,6 +1,6 @@
 # Dungeon simulator: plan
 
-Status: milestone 1 is built, with retreat, surprise and targeting (`simulator/README.md`). The base characters are waiting for David's review (`docs/simulator-base-characters.md`).
+Status: the campaign loop, damage and healing spells and monster abilities are built (`simulator/README.md`). Next: magic weapons and armour, then control spells (David). The base characters are waiting for David's review (`docs/simulator-base-characters.md`).
 
 ## Goal
 
@@ -209,7 +209,22 @@ Claude's assumptions, waiting for David:
 - A monster held by a spell spends its actions trying to get free. One with Intelligence 6 or more spends an action to put out a fire or wash off acid.
 - The party spends its Hit Dice between fights before it spends healing spells.
 
-**Order of work.** Damage and healing are done: 97 of 104. The other seven are listed with a reason in `simulator/src/spells.ts`. Next control (77), then protection (45) and weapon spells (25), then summoning (12). Spells not modelled yet are listed in every report, and a caster never picks one until it is.
+**Order of work.** Damage and healing are done: 99 of 104. The other five are listed with a reason in `simulator/src/spells.ts`. Magic weapons and armour come next (David), then control (77), then protection (45) and weapon spells (25), then summoning (12). Spells not modelled yet are listed in every report, and a caster never picks one until it is.
+
+## Monster abilities (built)
+
+Every ability of all 250 monsters is in `simulator/src/abilities.ts`: either modelled or listed with a reason. Conditions follow the handbook.
+
+Claude's assumptions, waiting for David:
+
+- **When they use them:** abilities with a recharge or a daily limit as soon as they can do something. Abilities they can use every turn are picked at random against their attacks.
+- **Spells:** from the highest slot down, picking at random among spells that would do something. Monsters announce spells and can lose them, like characters.
+- **Legendary actions:** all taken after the party's turn, picked at random.
+- **Reach:** a breath or blast hits two random characters (David). Auras of 30 feet or more reach everyone, and smaller ones the front line.
+- **Getting free of a hold** costs no action unless the manual says so.
+- **Gazes:** characters look away. Their attacks have disadvantage and the monster's have advantage. Characters who are surprised cannot look away.
+- **Running away:** the party does not leave while someone alive is held, swallowed, restrained, banished or dominated.
+- **Stone:** a petrified character is not dead, but is lost if the party runs. After a win, only Greater Restoration brings them back.
 
 ## Base characters (draft for review)
 
@@ -250,11 +265,15 @@ If most parties die early, few will reach the high levels. The report always sho
 - Artifact prices differ: Item Prices has 150,000 to 600,000 gp, while Loot Tables v10 is fitted to 140,000 to 560,000 gp. The simulator uses the second set.
 - There are no rules for monster morale, or for monsters chasing a party that runs.
 - In the handbook, a light source ruins any chance of surprise, so a Thief in a party with a light can never backstab. The simulator ignores that and uses David's simpler rule. The handbook stays as it is (David).
+- Constrictor Snake, Giant Constrictor Snake and Water Elemental ask for a "STR save", which the game does not have. The simulator uses a Strength check.
+- Power Word Blind is on the Death Knight's list but not in the Spell Compendium.
+- Only Druids and Rangers get Greater Restoration, a 5th level spell, but petrification starts at DL 1 (Cockatrice).
+- Hold Person lets nobody save again, while the paralysis of ghouls allows a save every turn.
 - The Lance is for mounted use only (David). The handbook and the weapons sheet do not say so yet. The character sheet records the decision but still offers the Lance.
 
 ## Results so far
 
-10,000 campaigns each, run on 2026-12-24. No monster abilities or magic items in use, so these are not balance findings.
+10,000 campaigns each, run on 2026-12-24. No magic items in use and no control spells, so these are not balance findings.
 
 | Rules | Reached level 2 | Level 5 | Level 8 | Level 10 |
 |---|---|---|---|---|
@@ -262,5 +281,6 @@ If most parties die early, few will reach the high levels. The report always sho
 | Weapons only, retreat with opportunity attacks | 22% | 3% | 0.2% | 0 |
 | Weapons only, Disengage to retreat, 1 in 6 surprise, targeting rules | 61% | 31% | 8% | 0.5% |
 | The same, with damage and healing spells | 68% | 43% | 15% | 1.2% |
+| The same, with monster abilities | 56% | 13% | 0.5% | 0.01% |
 
-No party reached level 20. Groups of 3 to 5 monsters are still the main cause of failure. A party at full hit points loses 3% of those fights at dungeon level 1, 16% at level 10 and 39% at level 15. Without spells it was 3%, 19% and 43%.
+No party reached level 20. Groups of 3 to 5 monsters are still the main cause of failure. A party at full hit points loses 3% of those fights at dungeon level 1, 32% at level 10 and 66% at level 15. Before monster abilities it was 3%, 16% and 39%.

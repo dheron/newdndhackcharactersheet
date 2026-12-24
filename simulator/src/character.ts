@@ -1,13 +1,16 @@
 // Party members: built with the character sheet's own rules, then boiled down to the numbers a fight needs.
 import buildData from "../data/builds.json";
 import { finalScores, racialModifiers, rollForPick } from "../../src/engine/abilities";
-import { armourClass, conHp, hpForClassLevel, level1Hp, statBonuses, type StatBonuses } from "../../src/engine/derive";
+import { armourClass, conHp, hpForClassLevel, level1Hp, saves, statBonuses, type StatBonuses } from "../../src/engine/derive";
 import { armourByName, canWear, isRangedWeapon, optionAvailable, weaponByName } from "../../src/engine/equipment";
 import { hpStep, type HpStep } from "../../src/engine/levels";
 import { CLASS_NAMES, armour, attackBonus, classes, decisions, races, spellSlots, type ClassName, type RaceRules, type Stat } from "../../src/rules";
-import type { Foe } from "./fight";
+import type { Tag } from "./abilities";
+import type { Ailment } from "./conditions";
+import type { Foe } from "./foes";
 import type { Dice } from "./rng";
 import { learn, prepare } from "./spellbook";
+import type { SaveKind } from "./spells";
 
 export interface Build {
   id: string;
@@ -80,6 +83,9 @@ export class Weapon {
   bonus = 0;
   loading = false;
   heavyPenalty = false;
+  slashing = false;
+  /** Lost to corrosion in this fight. */
+  worn = 0;
 }
 
 const FAVOURED = classes.Ranger as { favouredEnemyTypes?: string[] };
@@ -135,7 +141,33 @@ export class Character {
   potency = 0;
   /** Penalty after being raised from the dead: 4, less 1 for each long rest. */
   weak = 0;
+  saves!: Record<SaveKind | "item", { base: number; bonus: number }>;
+  /** Racial bonuses to saves: against poison, fear and so on. */
+  ward: Partial<Record<Tag, number>> = {};
+  small = false;
+  elf = false;
+  evasion = false;
+  /** Wears metal armour. */
+  metal = false;
+  /** AC the armour has lost to acid. */
+  armourWorn = 0;
+  /** Hit point maximum and Strength lost until a rest. */
+  maxLost = 0;
+  strLost = 0;
+  /** A mummy's curse, and an otyugh's disease. */
+  cursed = false;
+  rot = false;
+  /** Turned to stone, or mindless. Has no hit points left to fight with, but is not dead. */
+  stone = false;
+  /** Hit points it had then, for when it is restored. */
+  stoneHp = 0;
   // During a fight.
+  state = 0;
+  ails: Ailment[] = [];
+  /** Abilities it has already resisted for this fight. */
+  immune: number[] = [];
+  /** What this turn is lost to: 0 nothing, 1 the whole action, 2 a wild attack, 3 attacks on allies. */
+  lost = 0;
   dying = false;
   dead = false;
   successes = 0;
@@ -154,6 +186,8 @@ export class Character {
   downedBy = -1;
   /** The ally trying to stabilise this character this turn. */
   helper: Character | null = null;
+  /** The ally shaking this character awake. */
+  waker: Character | null = null;
 }
 
 function dieOf(text: string, twoHands: boolean): [number, number] {
@@ -172,6 +206,8 @@ function setWeapon(w: Weapon, name: string, c: Character, twoHands: boolean): We
   w.hit = CLASS_TABLES[c.build.cls].attack[c.level - 1]! + (w.ranged ? c.bonuses.rangedHit : c.bonuses.meleeHit);
   w.bonus = (w.ranged ? 0 : c.bonuses.damage) + (c.build.specialization === (w.ranged ? "ranged" : "melee") ? 2 : 0);
   w.average = (n * (s + 1)) / 2 + w.bonus;
+  w.slashing = rule.type === "S";
+  w.worn = 0;
   w.loading = rule.traits.includes("Loading");
   w.heavyPenalty = isSmall(c.race.name) && rule.traits.includes("Heavy");
   return w;
@@ -187,7 +223,13 @@ export function refresh(c: Character): void {
   setWeapon(c.main, small ? small.weapon : c.build.weapon, c, !c.shield && !c.build.offHand);
   c.melee = c.build.meleeWeapon ? setWeapon(c.melee ?? new Weapon(), c.build.meleeWeapon, c, true) : null;
   c.off = c.build.offHand ? setWeapon(c.off ?? new Weapon(), c.build.offHand, c, false) : null;
-  c.ac = armourClass([cls], c.armour, c.shield, c.bonuses.ac).total;
+  c.ac = armourClass([cls], c.armour, c.shield, c.bonuses.ac).total - c.armourWorn;
+  c.metal = c.armour !== null && !/Padded|Leather|Hide/.test(c.armour);
+  const s = saves(c.race.name, [{ cls, level: c.level }], c.bonuses);
+  // Danger Sense doubles the Dexterity bonus.
+  const danger = cls === "Barbarian" && c.level >= 3 ? c.bonuses.blastSave : 0;
+  c.saves = { death: s.deathParalyze, item: s.magicItem, petri: s.petrificationPolymorph, blast: { base: s.blastBarrage.base, bonus: s.blastBarrage.bonus + danger }, spell: s.spell };
+  c.evasion = cls === "Thief" && c.level >= 7;
   c.backstab = cls === "Thief" ? t.backstab[c.level - 1]! : 1;
   c.barbarian = cls === "Barbarian";
   c.explode = c.barbarian && c.level >= 9;
@@ -218,6 +260,12 @@ export function newCharacter(dice: Dice, buildId = dice.pick(dice.pick(BY_CLASS)
   c.caster = ["Wizard", "Cleric", "Druid", "Bard"].includes(build.cls);
   c.lucky = c.race.name.startsWith("Halfling");
   c.front = build.row === "front";
+  c.small = isSmall(c.race.name);
+  c.elf = c.race.name.startsWith("Elf");
+  for (const x of c.race.situational) {
+    const m = /^\+(\d+) vs (.+)$/.exec(x.text);
+    if (m) for (const w of m[2]!.split(" and ")) c.ward[w as Tag] = Number(m[1]);
+  }
   c.hitDie = Number(/d(\d+)/.exec(classes[build.cls].hp[0]!)![1]);
   c.conPerDie = conHp(build.cls, c.bonuses);
   c.maxHp = level1Hp([build.cls], c.bonuses);
@@ -280,4 +328,55 @@ export function bestArmour(c: Character, gold: number): { name: string; cost: nu
   }
   if (c.ac >= top) c.armourDone = true;
   return best;
+}
+
+/** Puts on new or other armour. */
+export function wear(c: Character, name: string): void {
+  c.armour = name;
+  c.armourWorn = 0;
+  refresh(c);
+}
+/** Acid takes 1 AC off worn armour. Armour whose own AC falls to 10 is destroyed. */
+export function corrode(c: Character): boolean {
+  if (!c.armour) return false;
+  c.armourWorn++;
+  c.armourDone = false;
+  if (armourByName(c.armour).baseAC! - c.armourWorn <= 10) {
+    c.armour = null;
+    c.armourWorn = 0;
+  }
+  refresh(c);
+  return true;
+}
+/** Rust: metal armour, or else the weapon in hand. Destroyed at -5. */
+export function rust(c: Character): boolean {
+  if (c.metal) {
+    c.armourWorn++;
+    c.armourDone = false;
+    if (c.armourWorn >= 5) {
+      c.armour = null;
+      c.armourWorn = 0;
+    }
+    refresh(c);
+    return true;
+  }
+  return wearWeapon(c.main);
+}
+/** A point of damage off a corroded weapon, for the rest of this fight. */
+export function wearWeapon(w: Weapon): boolean {
+  if (w.worn >= 5) return false;
+  w.worn++;
+  w.bonus--;
+  w.average--;
+  return true;
+}
+/** Strength lost or regained. */
+export function drainStrength(c: Character, n: number): void {
+  c.strLost += n;
+  c.scores.STR -= n;
+  if (c.scores.STR > 0) {
+    // The tables start at 3, so 1 and 2 count as 3.
+    c.bonuses = statBonuses({ ...c.scores, STR: Math.max(3, c.scores.STR) });
+    refresh(c);
+  }
 }

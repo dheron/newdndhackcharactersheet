@@ -1,4 +1,5 @@
 import data from "../data/monsters.json";
+import { KIT, PLAIN, type Loaded } from "./abilities";
 import type { Damage, SaveKind } from "./spells";
 
 export interface Attack { count: number; name: string; hit: number; ranged: boolean; dice: number[][]; flat: number }
@@ -13,9 +14,14 @@ export interface Monster {
   hp: number;
   melee: Option | null;
   ranged: Option | null;
+  /** Weaker attacks that do something more: used half the time. */
+  meleeToo: Option | null;
+  rangedToo: Option | null;
   int: number;
   str: number;
   dex: number;
+  con: number;
+  kit: Loaded;
   saves: Record<SaveKind, number>;
   /** Damage multiplier by type, where it is not 1. */
   takes: Partial<Record<Damage, number>>;
@@ -39,9 +45,12 @@ const averageOf = (attacks: Attack[]) =>
 export const MONSTERS: Monster[] = data.monsters.map((m, id) => {
   const options = (m.options as Attack[][]).map((attacks) => ({ attacks, ranged: attacks.every((a) => a.ranged), average: averageOf(attacks) }));
   const best = (ranged: boolean) => options.filter((o) => o.ranged === ranged).sort((a, b) => b.average - a.average)[0] ?? null;
+  const kit = KIT.get(m.name) ?? PLAIN;
+  const special = (o: Option | null) => o !== null && o.attacks.some((a) => kit.hit.some((r) => r.on === a.name));
+  const other = (ranged: boolean) => (special(best(ranged)) ? null : (options.find((o) => o.ranged === ranged && special(o)) ?? null));
   return {
     id, name: m.name, type: m.type, dl: m.dl, xp: m.xp, ac: m.ac, hp: m.hp,
-    melee: best(false), ranged: best(true), int: m.int, str: m.str, dex: m.dex, saves: m.saves, takes: m.takes as Monster["takes"], holdable: !("holdable" in m), magic: (m as unknown as { magic?: Monster["magic"] }).magic ?? {}, danger: Math.max(0, ...options.map((o) => o.average)), finishes: (m as { finishes?: boolean }).finishes ?? false, once: m.name === "Piercer",
+    melee: best(false), ranged: best(true), meleeToo: other(false), rangedToo: other(true), int: m.int, str: m.str, dex: m.dex, con: m.con, kit, saves: m.saves, takes: m.takes as Monster["takes"], holdable: !("holdable" in m), magic: (m as unknown as { magic?: Monster["magic"] }).magic ?? {}, danger: Math.max(0, ...options.map((o) => o.average)), finishes: (m as { finishes?: boolean }).finishes ?? false, once: m.name === "Piercer",
     note: (m as { note?: string }).note ?? null, abilities: m.abilities, defences: m.defences,
   };
 });

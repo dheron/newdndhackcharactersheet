@@ -1,4 +1,5 @@
 // Running totals. Everything is a plain array of numbers so results from several cores can be added together.
+import { ABILITIES, HEX_NAMES } from "./abilities";
 import { BUILDS } from "./character";
 import { ITEMS } from "./dungeon";
 import { MONSTERS } from "./monsters";
@@ -15,8 +16,14 @@ export type MonsterField = (typeof MONSTER_FIELDS)[number];
 export const BUILD_FIELDS = ["made", "fights", "downs", "deaths", "damage", "taken", "kills"] as const;
 export type BuildField = (typeof BUILD_FIELDS)[number];
 
-export const SPELL_FIELDS = ["casts", "spoiled", "uses", "slots", "damage", "enemies", "kills", "healed", "revived", "castsAtLevel"] as const;
+export const SPELL_FIELDS = ["casts", "spoiled", "uses", "slots", "damage", "enemies", "kills", "healed", "revived", "cured", "castsAtLevel"] as const;
 export type SpellField = (typeof SPELL_FIELDS)[number];
+
+/** What monsters do to characters. One line for each ability, then each damage spell, then each condition spell.
+ * tries and failed: saves and checks. turns: actions characters lost. spoiled: spells lost to a failed Constitution check. */
+export const TRICK_FIELDS = ["uses", "tries", "failed", "damage", "downs", "turns", "stoned", "spoiled"] as const;
+export type TrickField = (typeof TRICK_FIELDS)[number];
+export const TRICKS = ABILITIES.length + SPELLS.length + HEX_NAMES.length;
 
 // A cell is one like-for-like situation: dungeon level, kind of fight, and where the DL fell on the worksheet row.
 export const CELLS = 20 * 3 * 7;
@@ -56,7 +63,14 @@ export class Stats {
   finishedOff = 0;
   /** By spell: times cast, casts lost to a failed Constitution check, later uses, slot levels spent, and what it did. */
   spell = Object.fromEntries(SPELL_FIELDS.map((f) => [f, new Array<number>(SPELLS.length).fill(0)])) as Record<SpellField, number[]>;
+  trick = Object.fromEntries(TRICK_FIELDS.map((f) => [f, new Array<number>(TRICKS).fill(0)])) as Record<TrickField, number[]>;
   revived = 0;
+  /** Turned to stone or left mindless, and how many never came back. Cursed, and cured. */
+  stoned = 0;
+  stoneLost = 0;
+  cursed = 0;
+  uncursed = 0;
+  armourLost = 0;
   surprisedWipes = 0;
   /** Fights where the monsters were surprised, and Backstab's part in them. */
   ambushFights = 0;

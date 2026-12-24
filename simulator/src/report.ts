@@ -1,6 +1,7 @@
 // The report: one self-contained HTML page.
 import { writeFileSync } from "node:fs";
 import type { Failure, Options } from "./campaign";
+import { ABILITIES, HEX_NAMES, NOT_CAST, PARTLY, counted, covered } from "./abilities";
 import { BUILDS } from "./character";
 import { ITEMS, RARITIES } from "./dungeon";
 import { MONSTERS } from "./monsters";
@@ -30,6 +31,9 @@ const LEVELS = Array.from({ length: 19 }, (_, i) => i + 1);
 /** Too few fights to say anything. */
 const FEW = 50;
 
+/** Reasons that leave nothing out of a fight. */
+const HARMLESS = /^(moving about|modelled with|not in a fight|after the fight|surprise is|darkness|its statistics|needs sunlight|holding someone)/;
+
 interface Outlier { name: string; dl: number; fights: number; wiped: number; expected: number; z: number; missing: number }
 /** Each monster against others met in the same situation: dungeon level, kind of fight, and place on the worksheet row. */
 export function outliers(s: Stats): Outlier[] {
@@ -50,7 +54,7 @@ export function outliers(s: Stats): Outlier[] {
     }
     // A DL with a single monster has nothing to be compared with.
     if (compared < fights / 2 || variance === 0) continue;
-    out.push({ name: m.name, dl: m.dl, fights, wiped: s.mainWipes[m.id]! / fights, expected: expected / fights, z: (s.mainWipes[m.id]! - expected) / Math.sqrt(variance), missing: m.abilities.length + m.defences.length });
+    out.push({ name: m.name, dl: m.dl, fights, wiped: s.mainWipes[m.id]! / fights, expected: expected / fights, z: (s.mainWipes[m.id]! - expected) / Math.sqrt(variance), missing: m.abilities.filter((a) => typeof covered(m.name, a) === "string" && !HARMLESS.test(covered(m.name, a) as string)).length + m.defences.length });
   }
   return out.sort((a, b) => b.z - a.z);
 }
@@ -71,7 +75,7 @@ export function buildReport(d: ReportData): string {
   const first = L.wipes.findIndex((_, i) => i > 0 && sum(L.wipes.slice(0, i + 1)) >= wipes / 2);
   parts.push(`<h1>Dungeon simulator</h1><p>${int(d.total)} campaigns, seeds ${d.seed} to ${d.seed + d.total - 1}, in ${d.seconds.toFixed(1)} seconds on ${d.cores} cores.${d.options.startLevel ? ` Every party started at level ${d.options.startLevel}.` : ""}</p>
 <p class="key">${pct(all.finished, all.campaigns, 1)} of parties reached level 20. Half of the failures came by level ${first}.</p>
-<p class="warn">Weapon attacks, damage spells and healing spells. Monster abilities and spells, magic items in use, and control, protection and summoning spells are not modelled yet.${d.options.noRetreat ? " Retreat is turned off." : ""} These are not balance findings.</p>`);
+<p class="warn">Weapon attacks, damage spells, healing spells, and monsters' abilities and spells. Magic items in use, and the party's control, protection and summoning spells, are not modelled yet, so high levels are harder than they should be.${d.options.noRetreat ? " Retreat is turned off." : ""} These are not balance findings.</p>`);
 
   h("How far parties get", "Share of parties that reached each level.");
   parts.push(table(["Level", ...shown.map((x) => x.name)], Array.from({ length: 20 }, (_, i) => i + 1).filter((l) => l === 1 || l === 20 || L.reached[l]! > 0).map((l) => [l, ...shown.map((x) => pct(x.s.level.reached[l]!, x.s.campaigns, 1))])));
@@ -114,6 +118,26 @@ export function buildReport(d: ReportData): string {
   h("Monsters that stand out", "Each monster (as the group or the boss) against other monsters in the same place on the worksheet's row, at the same dungeon level and in the same kind of fight. Includes the level check. The peer figure includes the monster itself. Traits not modelled counts abilities and defences the simulator ignores, so a weak monster with many of them may not be weak.");
   parts.push(`<h3>Deadlier than its peers</h3>${table(OUTLIER_HEAD, outlierRows(ranked.slice(0, 15)))}<h3>Weaker than its peers</h3>${table(OUTLIER_HEAD, outlierRows(ranked.slice(-15).reverse()))}`);
 
+  // Monsters' abilities and spells, from the campaigns and the level check.
+  const T = compare.trick;
+  const label = (i: number): [string, string, string] => {
+    const a = ABILITIES[i];
+    if (a) return [a.monster, dlText(MONSTERS.find((m) => m.name === a.monster)!.dl), a.name];
+    return ["", "", SPELLS[i - ABILITIES.length]?.name ?? HEX_NAMES[i - ABILITIES.length - SPELLS.length]!];
+  };
+  const TRICK_HEAD = ["Used", "Failed the save", "Damage per use", "Fell per 100 uses", "Turns lost per 100 uses", "Turned to stone per 100 uses"];
+  const trickCells = (i: number): Cell[] => { const n = T.uses[i]!; return [int(n), pct(T.failed[i]!, T.tries[i]!), per(T.damage[i]!, n), per(100 * T.downs[i]!, n), per(100 * T.turns[i]!, n, 0), T.stoned[i] ? per(100 * T.stoned[i]!, n) : ""]; };
+  const known = ABILITIES.map((_, i) => i).filter((i) => T.uses[i]! >= FEW);
+  const top = (score: (i: number) => number) => known.filter((i) => score(i) > 0).sort((x, y) => score(y) - score(x)).slice(0, 25).map((i) => [label(i)[2], label(i)[0], label(i)[1], ...trickCells(i)]);
+  const ABILITY_HEAD = ["Ability", "Monster", "DL", ...TRICK_HEAD];
+  h("Monster abilities", `Includes the level check. A use is one breath, one hit that carries an effect, or one turn next to an aura. Fell counts characters brought to 0 hit points by the ability itself. A turn is lost when a character can do nothing with it. Abilities used fewer than ${FEW} times are left out.`);
+  parts.push(`<h3>What brings characters down</h3>${table(ABILITY_HEAD, top((i) => (T.downs[i]! + T.stoned[i]!) / T.uses[i]!), 2)}<h3>What costs the most turns</h3>${table(ABILITY_HEAD, top((i) => T.turns[i]! / T.uses[i]!), 2)}`);
+  parts.push(`<p>${int(compare.stoned)} characters were turned to stone or lost their minds, and ${int(compare.stoneLost)} of them were never restored in a party that went on. ${int(compare.cursed)} were cursed, and ${int(compare.uncursed)} curses were lifted. Acid and rust destroyed ${int(compare.armourLost)} suits of armour.</p>`);
+  const silent = ABILITIES.flatMap((a, i) => (T.uses[i] === 0 && counted(a.monster, a.name) && compare.monster.fights[MONSTERS.findIndex((m) => m.name === a.monster)]! >= FEW ? [`${a.monster}: ${a.name}`] : []));
+  parts.push(`<p>Never used, because the monster always had something better to do: ${esc(silent.join(", "))}.</p>`);
+  h("Monsters' spells", "Cast by monsters at characters. Turns lost and damage run over the whole fight. Lost when hurt is how often the monster failed its Constitution check.");
+  parts.push(table(["Spell", ...TRICK_HEAD, "Lost when hurt"], T.uses.map((_, i) => i).filter((i) => i >= ABILITIES.length && T.uses[i]! + T.spoiled[i]! > 0).sort((x, y) => T.uses[y]! - T.uses[x]!).map((i) => [label(i)[2], ...trickCells(i), pct(T.spoiled[i]!, T.uses[i]! + T.spoiled[i]!)])));
+
   h("Base characters", "From the campaigns, not the level check. Damage includes spells. Control, protection and summoning spells are not in yet, so builds that lean on them look weak.");
   const b = all.build;
   parts.push(table(["Build", "Made", "Fights each", "Deaths per 100 fights", "Damage dealt per fight", "Damage taken per fight", "Kills per fight"],
@@ -139,7 +163,7 @@ export function buildReport(d: ReportData): string {
   h("Single target damage spells", "Casters prefer an area spell while two or more enemies stand, so these are often cast at the last enemy, which may have few hit points left. Compare them with each other, not with area spells.");
   parts.push(spellTable(HEAD, spellRows(false)));
   h("Healing spells", "In fights and between them.");
-  parts.push(spellTable(["Spell", "Level", "Casts", "Average slot", "Hit points per cast", "Raised", "Not modelled"], SPELLS.flatMap((s, i) => (s.use === "attack" ? [] : [[s.name, ths[s.level]!, int(casts(i)), per(X.slots[i]!, casts(i)), s.revive ? "" : per(X.healed[i]!, casts(i)), s.revive ? int(X.revived[i]!) : "", s.missing]]))));
+  parts.push(spellTable(["Spell", "Level", "Casts", "Average slot", "Hit points per cast", "Raised or cured", "Not modelled"], SPELLS.flatMap((s, i) => (s.use === "attack" ? [] : [[s.name, ths[s.level]!, int(casts(i)), per(X.slots[i]!, casts(i)), s.revive || s.cure ? "" : per(X.healed[i]!, casts(i)), s.revive ? int(X.revived[i]!) : s.cure ? int(X.cured[i]!) : "", s.missing]]))));
 
   h("Spells ready", `Half the picks follow the build's priority and half are random. ${COMBAT_SPELLS.length} spells count as combat spells, and ${SPELLS.length} of them can be cast so far. Includes the level check.`);
   const ready = COMBAT_SPELLS.map((s, i) => ({ s, n: compare.spellReady[i]! })).sort((x, y) => x.n - y.n);
@@ -156,17 +180,21 @@ export function buildReport(d: ReportData): string {
     [...d.failures].sort((x, y) => y.level - x.level || y.room - x.room).slice(0, 15).map((f) => [f.seed, f.style, f.level, f.room, `${f.monsters}${f.where === "wandering" ? " (wandering)" : ""}`, f.surprised ? "yes" : "no", f.party.map((c) => `${c.build} ${c.level} (${c.hp}/${c.maxHp})`).join(", ")]), 7));
 
   h("Not modelled yet");
-  const abilities = new Map<string, number>();
-  for (const m of MONSTERS) for (const a of m.abilities) { const k = a.replace(/ \(.*/, ""); abilities.set(k, (abilities.get(k) ?? 0) + 1); }
-  const common = [...abilities].sort((x, y) => y[1] - x[1]).slice(0, 20);
+  const reasons = new Map<string, Set<string>>();
+  for (const m of MONSTERS) for (const a of m.abilities) {
+    const why = covered(m.name, a);
+    if (typeof why === "string") reasons.set(why, (reasons.get(why) ?? new Set()).add(a.replace(/ \(.*/, "")));
+  }
   parts.push(`<ul><li>Scrolls, potions and magic items. Items found are counted and their value gives XP.</li>
 <li>Control, protection, weapon and summoning spells. Casters carry them but never cast them.</li>
 ${Object.entries(NOT_MODELLED).map(([s, why]) => `<li>${esc(s)}: ${esc(why)}.</li>`).join("\n")}
-<li>Monster abilities: ${abilities.size} different ones on ${MONSTERS.filter((m) => m.abilities.length).length} of ${MONSTERS.length} monsters. The most common are ${esc(common.map(([k, n]) => `${k} (${n})`).join(", "))}.</li>
-<li>Monster defences against weapons and conditions. Resistance, immunity and vulnerability to spell damage are modelled, and so is Magic Resistance.</li>
+<li>Magic weapons, so monsters' resistance to ordinary weapons is ignored too.</li>
 <li>Turn Undead, Wild Shape, Bardic Inspiration, Aura of Protection, Dragonborn breath and other racial powers.</li>
-<li>Characters' saving throws, because no monster ability is modelled yet.</li>
+${PARTLY.map((x) => `<li>${esc(x)}.</li>`).join("")}
 ${MONSTERS.filter((m) => m.note).map((m) => `<li>${esc(m.name)}: ${esc(m.note)}.</li>`).join("")}</ul>`);
+
+  parts.push(`<h3>Monster abilities that are left out</h3><ul>${[...reasons].map(([why, names]) => `<li>${esc([...names].join(", "))}: ${esc(why)}.</li>`).join("")}</ul>
+<h3>Spells on monsters' lists that they do not cast</h3><ul>${[...new Set(Object.values(NOT_CAST))].map((why) => `<li>${esc(Object.keys(NOT_CAST).filter((n) => NOT_CAST[n] === why).join(", "))}: ${esc(why)}.</li>`).join("")}</ul>`);
 
   h("Choices that are not in the docs");
   parts.push(`<ul>${d.options.noRetreat ? "<li>Nobody retreats.</li>" : `<li>The party runs once it is below ${100 * SETTINGS.retreatBelow}% of its total hit points or a character is dead (David). Everyone Disengages, so nobody is attacked on the way out (David). The party gets no XP or treasure from that fight, and is not chased.</li>
@@ -182,6 +210,20 @@ ${MONSTERS.filter((m) => m.note).map((m) => `<li>${esc(m.name)}: ${esc(m.note)}.
 <li>A long rest restores all hit points, half the Hit Dice and all spell slots (David). On a short rest each character spends Hit Dice until they are nearly full or have none left.</li>
 <li>The wisest free ally tries to stabilise each dying character before attacking: at once in a cautious party, after one failed check in a reckless one.</li>
 <li>Monsters fight to the death.</li>
+<li>A monster's area hits two characters at random (David). Auras of 30 feet or more reach everyone, and smaller ones reach the front line.</li>
+<li>Monsters use abilities with a recharge or a daily limit as soon as they can do something. An ability they can use every turn is picked at random against their attacks, by how much it is worth.</li>
+<li>Monsters cast from their highest slot down, picking at random among spells that would do something. They announce and can lose a spell to a Constitution check, like characters. Legendary actions come after the party's turn, picked at random.</li>
+<li>Areas of a monster's spell that stay in place hurt once: characters step out.</li>
+<li>Getting out of a hold is free on the character's turn unless the manual says it takes an action.</li>
+<li>Constrictor Snake, Giant Constrictor Snake and Water Elemental ask for a "STR save", which does not exist. They use a Strength check.</li>
+<li>Characters look away from a gaze, which gives disadvantage on their attacks and the monster advantage. The surprised cannot.</li>
+<li>An ally uses its action to shake someone awake.</li>
+<li>The party does not run while someone alive is held, swallowed, restrained, banished or dominated. A paralyzed or sleeping ally is carried.</li>
+<li>Someone turned to stone is not dead, but too heavy to carry when the party runs. After a win, Greater Restoration (100 gp) brings them back at once or at the next long rest. Otherwise they are replaced.</li>
+<li>Hit point maximum and Strength lost come back with any rest, unless a mummy's curse or an otyugh's disease keeps them down. A Cleric or Paladin with a 3rd level slot lifts a curse at a long rest.</li>
+<li>Strength tables start at 3, so a drained score of 1 or 2 counts as 3.</li>
+<li>A corroded weapon is replaced after the fight for free. Destroyed armour is bought again at the normal price.</li>
+<li>Monsters that are called up, or split off from an ooze, give no XP.</li>
 <li>Each standing front line character holds back ${SETTINGS.heldByEachFront} melee attackers. The rest reach the back line.</li>
 <li>The party attacks an enemy in reach that a normal hit will kill. If there is none, it attacks the one that deals the most damage (David).</li>
 <li>Monsters choose by Intelligence (David). 1 or 2: the nearest. 3 to 5: whoever hurt them last. 6 to 8: the lowest AC. 9 or more: casters, then the most wounded.</li>

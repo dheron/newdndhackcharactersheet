@@ -1,0 +1,1472 @@
+// The monsters' side of a fight: whom they attack, what their abilities do, the spells they cast, and legendary actions.
+import { C, EYE_RAYS, HEXES, HEX_NAMES, ABILITIES, riderId, type Act, type Ail, type Dmg, type Effect, type Loaded, type Magic, type Pick } from "./abilities";
+import { corrode, drainStrength, rust, type Character } from "./character";
+import { EXPOSED, HELPLESS, LIMP, OUT, afflict, check, clear, cure, reachable, release, save, type Ailment } from "./conditions";
+import { MONSTERS, type Attack, type Monster, type Option } from "./monsters";
+import type { Dice } from "./rng";
+import { SETTINGS } from "./settings";
+import { SPELLS, rollPart, spellByName, type Damage, type Part, type Spell } from "./spells";
+import type { Stats } from "./stats";
+
+export type Log = ((line: string) => void) | null;
+
+/** Spell damage still to come. once: at the end of its next turn. Otherwise as the spell says. */
+export interface Lasting { by: Character; id: number; above: number; parts: Part[]; until: "once" | "save" | "action" | "never" | "leave"; round?: number; coated?: boolean }
+interface Cast { name: string; slot: number; from: Magic }
+
+/** A monster in the current fight. These are reused from fight to fight. */
+export class Foe {
+  def!: Monster;
+  kit!: Loaded;
+  hp = 0;
+  back = false;
+  used = false;
+  label = "";
+  /** The character this monster is set on, the last one to hurt it, and one it dropped and means to finish. */
+  mark: Character | null = null;
+  hurtBy: Character | null = null;
+  prey: Character | null = null;
+  /** Must spend its actions getting free of a spell. */
+  held: Spell["holds"] = null;
+  lasting: Lasting[] = [];
+  /** Uses left of its limited abilities and innate spells, and slots left. */
+  uses: Record<string, number> = {};
+  slots: number[][] = [];
+  casting: Cast | null = null;
+  /** An ability that takes effect at the start of its next turn. */
+  pending: string | null = null;
+  running: { id: number; slot: number; uses: number; from: Magic }[] = [];
+  /** Took damage this round, so its own casting needs a Constitution check. */
+  hurt = false;
+  /** Has had its first turn of attacks. */
+  charged = false;
+  rushed = false;
+  /** Uses a reaction, a once a turn bonus. */
+  reacted = false;
+  bonused = false;
+  /** Damage it does after splitting. */
+  share = 1;
+  splits = 0;
+  heads = 0;
+  headsLost = 0;
+  turnDamage = 0;
+  /** Took damage that stops its regeneration. */
+  seared = false;
+  /** Displacement stops once it is hit, until the end of its next turn. */
+  seen = false;
+  slowed = 0;
+  haste = 0;
+  /** Its own once a fight tricks. */
+  spared = false;
+  winded = false;
+  cried = 0;
+  latched: Character | null = null;
+  drank = 0;
+  fed = 0;
+  raised = 0;
+  /** Called during the fight, so worth no XP. */
+  called = false;
+  /** Turns it has taken. */
+  turns = 0;
+}
+
+/** 0 anyone, 1 the front line, 2 the back line. */
+type Row = 0 | 1 | 2;
+const inRow = (c: Character, row: Row) => row === 0 || c.front === (row === 1);
+const average = ([n, s, flat]: Dmg) => (n * (s + 1)) / 2 + flat;
+export const FOES = 24;
+const HEX = ABILITIES.length + SPELLS.length;
+const hexId = new Map(HEX_NAMES.map((n, i) => [n, HEX + i]));
+/** The line in the totals for a spell cast by a monster. */
+export const sourceOf = (spell: string) => hexId.get(spell) ?? ABILITIES.length + spellByName.get(spell)!;
+const byName = new Map(MONSTERS.map((m) => [m.name, m]));
+/** Disadvantage: attacks against a monster whose eyes the party avoids. */
+const gazes = (f: Foe) => { for (const k in f.kit.auras) if (f.kit.auras[k]!.gaze) return true; return false; };
+
+export abstract class MonsterSide {
+  readonly foes = Array.from({ length: FOES }, () => new Foe());
+  n = 0;
+  rounds = 0;
+  downs = 0;
+  deaths = 0;
+  /** The party is surprised, or the monsters are. */
+  surprised = false;
+  ambush = false;
+  protected party: Character[] = [];
+  protected S!: Stats;
+  protected L: Log = null;
+  /** Melee attackers so far this turn. */
+  private pressing = 0;
+  constructor(readonly dice: Dice) {}
+
+  protected enter(f: Foe, def: Monster, i: number): void {
+    f.def = def;
+    f.kit = def.kit;
+    f.hp = def.hp;
+    f.used = f.back = f.hurt = f.charged = f.rushed = f.reacted = f.bonused = f.seared = f.seen = f.spared = f.winded = f.called = false;
+    f.mark = f.hurtBy = f.prey = f.latched = null;
+    f.held = f.casting = f.pending = null;
+    f.lasting.length = f.running.length = 0;
+    f.share = 1;
+    f.splits = f.kit.splits ?? 0;
+    f.heads = f.kit.heads ?? 0;
+    f.headsLost = f.turnDamage = f.slowed = f.haste = f.cried = f.drank = f.fed = f.raised = f.turns = 0;
+    f.uses = {};
+    for (const k in f.kit.acts) f.uses[k] = f.kit.acts[k]!.uses ?? 1;
+    f.slots = f.kit.magic.map((m) => [...m.slots]);
+    for (const m of f.kit.magic) for (const s in m.uses) f.uses[m.group?.includes(s) ? "group" : s] = m.uses[s]!;
+    if (this.L) f.label = `${def.name} ${i + 1}`;
+  }
+
+  protected standingFoes(back: boolean): number {
+    let n = 0;
+    for (let i = 0; i < this.n; i++) if (this.foes[i]!.hp > 0 && this.foes[i]!.back === back) n++;
+    return n;
+  }
+  /** Anyone left who can go on fighting for the party? */
+  protected lost(): boolean {
+    for (const c of this.party) if (c.hp > 0 && !(c.state & C.DOMINATED)) return false;
+    return true;
+  }
+  private say(line: string): void {
+    if (this.L) this.L(`    ${line}`);
+  }
+
+  // ---- Harm to characters ----
+
+  die(c: Character, stats: Stats, by: Monster | null, log: Log): void {
+    c.dead = true;
+    c.dying = false;
+    c.hp = 0;
+    clear(c);
+    this.deaths++;
+    stats.build.deaths[c.buildId]!++;
+    if (by) stats.monster.deaths[by.id]!++;
+    else if (c.downedBy >= 0) stats.monster.deaths[c.downedBy]!++;
+    if (log) log(`    ${c.build.name} (${c.race.name}, level ${c.level}) DIES`);
+  }
+  protected fail(c: Character, n: number, stats: Stats, by: Monster | null, log: Log): void {
+    c.failures += n;
+    if (c.failures >= 3) this.die(c, stats, by, log);
+  }
+
+  /** Damage to a character. src is its line in the totals, or -1 for a plain attack. */
+  protected injure(f: Foe, c: Character, dmg: number, src: number, what: string): void {
+    const { S } = this;
+    if (c.hp <= 0) {
+      // Damage while dying is a failed check.
+      if (dmg > 0 && c.dying) this.fail(c, 1, S, f.def, this.L);
+      return;
+    }
+    if (dmg <= 0) return;
+    c.hurt = true;
+    const dealt = Math.min(dmg, c.hp);
+    S.monster.damage[f.def.id]! += dealt;
+    S.build.taken[c.buildId]! += dealt;
+    if (src >= 0) S.trick.damage[src]! += dealt;
+    c.hp -= dmg;
+    this.say(`${c.build.name} takes ${dmg} (${what}), ${Math.max(0, c.hp)} hp left`);
+    if (c.hp > 0) {
+      if (c.state) this.jolt(f, c);
+      return;
+    }
+    this.drop(f, c, src, -c.hp);
+  }
+
+  protected drop(f: Foe, c: Character, src: number, over: number): void {
+    const { S } = this;
+    this.downs++;
+    S.monster.downs[f.def.id]!++;
+    S.build.downs[c.buildId]!++;
+    if (src >= 0) S.trick.downs[src]!++;
+    c.downedBy = f.def.id;
+    c.casting = -1; // the announced spell is lost
+    if (f.def.finishes) f.prey = c;
+    c.hp = 0;
+    cure(c, (a) => !(a.state & C.SWALLOWED));
+    if (over >= c.maxHp) this.die(c, S, f.def, this.L);
+    else {
+      c.dying = true;
+      c.successes = c.failures = 0;
+      this.say(`${c.build.name} falls`);
+    }
+  }
+
+  /** Damage wakes sleepers, and gives a new save against a song or a vampire. */
+  private jolt(f: Foe, c: Character): void {
+    cure(c, (a) => {
+      if (a.ail.fragile) return true;
+      if (a.state & C.SONG) return a.by!.def !== f.def && save(c, "spell", 0, { tag: "charm" }, this.dice) >= 0;
+      return (a.state & C.CHARMED) !== 0 && a.by === f && save(c, "spell", a.mod, { tag: "charm" }, this.dice) >= 0;
+    });
+  }
+
+  /** What an ability does to one character. Returns true unless the character resisted it. dealt: the damage of the hit it came with. */
+  protected suffer(f: Foe, c: Character, x: Effect, src: number, dealt = 0, extraMod = 0): boolean {
+    const { dice, S } = this;
+    if (x.holding && !c.ails.some((a) => a.by === f && a.state & C.HELD)) return false;
+    if (c.dead || c.stone || c.hp <= 0 || (x.small && !c.small) || (x.noElf && c.elf)) return false;
+    if (c.elf && (x.tag === "charm" || x.tag === "sleep") && x.edge !== "elf") return false;
+    let failed = true;
+    let by = 99;
+    const mod = (x.mod ?? 0) + extraMod;
+    if (x.save) {
+      if (x.save === "STR") failed = !check(c, "STR", dice);
+      else {
+        by = -save(c, x.save, mod, x, dice);
+        failed = by > 0;
+      }
+      S.trick.tries[src]!++;
+      if (failed) S.trick.failed[src]!++;
+      this.say(`${c.build.name} ${failed ? "fails" : "makes"} ${x.save === "STR" ? "a Strength check" : `a ${x.save} save`}`);
+    }
+    const worse = failed && x.worse !== undefined && by >= x.by!;
+    if (x.odd === "banshee") {
+      if (failed && c.hp <= 25) this.injure(f, c, c.hp, src, "keening");
+      else if (failed) this.injure(f, c, dice.roll(x.dmg![0], x.dmg![1]), src, "keening");
+      return failed;
+    }
+    if (x.dmg && (failed || x.half)) {
+      const cat = c.evasion && x.save === "blast" && x.half;
+      const full = dice.roll(x.dmg[0], x.dmg[1]) + x.dmg[2];
+      this.injure(f, c, failed ? full : cat ? 0 : full >> 1, src, x.dmg[3]);
+      if (c.hp <= 0) {
+        if (x.odd === "stable" && c.dying) c.dying = false;
+        if (x.odd === "devour" && !c.dead) this.die(c, S, f.def, this.L);
+        return failed;
+      }
+    }
+    if (!failed) return false;
+    switch (x.odd) {
+      case "drain":
+      case "feed": {
+        // The vampire's bite drains only its necrotic part: 4d6 of the damage dealt.
+        const n = x.odd === "feed" ? Math.min(dealt, dice.roll(4, 6)) : dealt;
+        c.maxHp -= n;
+        c.maxLost += n;
+        c.hp = Math.min(c.hp, c.maxHp);
+        if (x.odd === "feed") f.hp = Math.min(f.def.hp, f.hp + n);
+        this.say(`${c.build.name}'s hit point maximum drops by ${n}`);
+        if (c.maxHp <= 0) this.wither(f, c, src);
+        break;
+      }
+      case "str":
+        drainStrength(c, dice.d(4));
+        this.say(`${c.build.name} has ${c.scores.STR} Strength left`);
+        if (c.scores.STR <= 0) {
+          this.wither(f, c, src);
+          this.call(f, "Shadow");
+        }
+        break;
+      case "curse":
+        if (!c.cursed) S.cursed++;
+        c.cursed = true;
+        break;
+      case "rot":
+        c.rot = true;
+        break;
+      case "armour":
+        this.eat(c);
+        break;
+      case "rust":
+        this.eat(c, true);
+        break;
+      case "die":
+        this.wither(f, c, src);
+        break;
+      case "mindless":
+        if (dice.roll(3, 6) >= c.scores.INT) this.petrify(f, c, src, "loses its mind");
+        break;
+    }
+    if (c.dead || c.stone || c.hp <= 0) return true;
+    if (worse) {
+      if (x.worse === "stone") this.petrify(f, c, src, "turns to stone");
+      else if (x.worse === "drop") this.injure(f, c, c.hp, src, "death gaze");
+      else this.put(f, c, x.worse as Ail, src, mod, x);
+      return true;
+    }
+    if (x.ail) this.put(f, c, x.ail, src, mod, x);
+    if (x.also) this.put(f, c, x.also, src, mod, x);
+    if (x.then) this.suffer(f, c, x.then, src);
+    return true;
+  }
+  /** Acid or rust. */
+  private eat(c: Character, rusts = false): void {
+    const had = c.armour;
+    if (!(rusts ? rust(c) : corrode(c))) return;
+    if (had && !c.armour) this.S.armourLost++;
+    this.say(`${c.build.name}'s gear ${rusts ? "rusts" : "corrodes"}: AC ${c.ac}${had && !c.armour ? `, the ${had} is destroyed` : ""}`);
+  }
+  private put(f: Foe, c: Character, ail: Ail, src: number, mod: number, x: Effect): void {
+    if (ail.limit && this.party.filter((t) => t.ails.some((a) => a.by === f && a.state === ail.state)).length >= ail.limit) return;
+    if (afflict(c, ail, f, src, mod, x.tag, this.dice) && this.L) this.say(`${c.build.name} is ${statesOf(ail.state)}`);
+  }
+  /** Killed outright. */
+  private wither(f: Foe, c: Character, src: number): void {
+    const { S } = this;
+    this.downs++;
+    S.monster.downs[f.def.id]!++;
+    S.build.downs[c.buildId]!++;
+    S.trick.downs[src]!++;
+    c.downedBy = f.def.id;
+    this.die(c, S, f.def, this.L);
+  }
+  protected petrify(f: Foe | null, c: Character, src: number, how: string): void {
+    c.stone = true;
+    c.stoneHp = c.hp;
+    c.hp = 0;
+    c.dying = false;
+    c.casting = -1;
+    if (f) c.downedBy = f.def.id;
+    clear(c);
+    this.S.stoned++;
+    if (src >= 0) this.S.trick.stoned[src]!++;
+    this.say(`${c.build.name} ${how}`);
+  }
+
+  // ---- The party's side of conditions ----
+
+  /** The start of every character's turn: auras, damage, checks to get free, and turns lost. */
+  protected upkeep(asleep: boolean): void {
+    const { S } = this;
+    let auras = false;
+    for (let i = 0; i < this.n; i++) if (this.foes[i]!.hp > 0 && hasAny(this.foes[i]!.kit.auras)) auras = true;
+    for (const c of this.party) {
+      c.lost = 0;
+      if (c.dead || c.stone) continue;
+      if (c.state & C.PRONE && !(c.state & LIMP)) cure(c, (a) => a.state === C.PRONE);
+      if (auras && reachable(c)) this.auras(c, asleep, "start");
+      if (!c.state) continue;
+      for (const a of [...c.ails]) {
+        if (!c.ails.includes(a)) continue;
+        if (a.ail.dot?.on === "own") {
+          this.tick(a, c);
+          if (c.dead) break;
+        }
+        a.dealt = 0;
+        if (c.hp <= 0 || asleep) continue;
+        this.escape(a, c);
+      }
+      if (c.hp <= 0 || asleep) continue;
+      this.dither(c);
+      if (c.lost === 0) continue;
+      const a = c.ails.find((x) => x.state & (OUT | C.STALLED | C.CONFUSED | C.GIBBERED | C.CURSED | C.DOMINATED | C.WRAPPED | C.RESTRAINED));
+      if (a) S.trick.turns[a.src]!++;
+    }
+  }
+  private auras(c: Character, asleep: boolean, at: "start" | "end"): void {
+    for (let i = 0; i < this.n; i++) {
+      const f = this.foes[i]!;
+      if (f.hp <= 0) continue;
+      for (const name in f.kit.auras) {
+        const a = f.kit.auras[name]!;
+        if ((a.at === "end") !== (at === "end")) continue;
+        // Everyone who can looks away from a gaze, and pays for it when attacking. The surprised cannot.
+        if (a.gaze && !asleep) continue;
+        if (a.reach === "front" && !(c.front || c.crowded)) continue;
+        const key = i * 1000 + f.kit.owner[name]!;
+        if (a.immune && c.immune.includes(key)) continue;
+        this.S.trick.uses[f.kit.owner[name]!]!++;
+        if (!this.suffer(f, c, a.effect, f.kit.owner[name]!) && a.immune) c.immune.push(key);
+        if (c.hp <= 0) return;
+      }
+    }
+  }
+  private tick(a: Ailment, c: Character): void {
+    const [n, s, flat, type] = a.ail.dot!.dmg;
+    this.injure(a.by!, c, this.dice.roll(n, s) + flat, a.src, type);
+    if (a.ail.corrodes) this.eat(c);
+  }
+  /** A Strength check to get free. Casters who can still cast do not spend their action on it. */
+  private escape(a: Ailment, c: Character): void {
+    const how = a.ail.escape;
+    if (!how || c.lost) return;
+    const maze = (a.state & C.GONE) !== 0;
+    if (c.state & LIMP & ~a.state) return;
+    if (how === "action") {
+      if (a.state === C.RESTRAINED && c.caster) return;
+      c.lost = 1;
+    }
+    // A creature stunned by being held can still try, or it could never get free.
+    const free = maze ? check(c, "INT", this.dice, { plus: 5 }) : check(c, "STR", this.dice, { evenLimp: true, hard: !!a.ail.stuck });
+    if (free) cure(c, (x) => x === a);
+    if (this.L) this.say(`${c.build.name} ${free ? "gets free" : "tries to get free and fails"}`);
+  }
+  /** What becomes of this character's turn. */
+  private dither(c: Character): void {
+    const { dice } = this;
+    const s = c.state;
+    if (s & C.DOMINATED) c.lost = 3;
+    else if (s & (OUT | C.STALLED | C.WRAPPED)) c.lost = 1;
+    else if (s & C.CONFUSED) {
+      const r = dice.d(10);
+      if (r <= 8) c.lost = r <= 6 ? 1 : 2;
+    } else if (s & C.GIBBERED) c.lost = dice.d(8) <= 6 ? 1 : 2;
+    else if (s & C.CURSED && save(c, "spell", 0, {}, dice) < 0) c.lost = 1;
+  }
+  /** The end of a character's turn: saves to shake things off, and time running out. */
+  protected endTurn(c: Character): void {
+    if (c.hp > 0 && c.state & C.SWALLOWED) {
+      const a = c.ails.find((x) => x.state & C.SWALLOWED)!;
+      if (a.ail.expel && a.dealt >= a.ail.expel) {
+        cure(c, (x) => x === a);
+        afflict(c, { state: C.PRONE }, null, a.src, 0, undefined, this.dice);
+        this.say(`${c.build.name} is spat out`);
+      }
+    }
+    if (c.hp > 0 && c.state)
+      for (const a of [...c.ails]) {
+        a.left--;
+        let over = a.left <= 0;
+        if (a.ail.repeat) {
+          const ok = save(c, a.ail.repeat, a.mod, a.tag ? { tag: a.tag } : {}, this.dice) >= 0;
+          if (!ok && a.ail.stone) {
+            this.petrify(a.by, c, a.src, "turns to stone");
+            return;
+          }
+          over ||= ok;
+          this.say(`${c.build.name} ${ok ? "shakes off being" : "is still"} ${statesOf(a.state)}`);
+        }
+        if (over) cure(c, (x) => x === a);
+      }
+    if (reachable(c)) this.auras(c, false, "end");
+  }
+
+  // ---- Harm to monsters ----
+
+  /** Damage to a monster by a character. Returns what it lost. */
+  protected hitFoe(c: Character, f: Foe, dmg: number, type: Damage | "weapon", crit: boolean): number {
+    if (dmg <= 0 || f.hp <= 0) return 0;
+    const { kit } = f;
+    // A blow to the caster may bring back the banished.
+    for (const t of this.party) if (t.state & C.GONE) cure(t, (a) => a.by === f && !!a.ail.shaken && save(t, a.ail.shaken, a.mod, {}, this.dice) >= 0);
+    f.hurt = true;
+    f.hurtBy = c;
+    f.seen = true;
+    if (kit.transfers) {
+      // Whoever the cloaker has wrapped takes half.
+      const t = this.party.find((x) => x.hp > 0 && x.ails.some((a) => a.by === f && a.state & C.WRAPPED));
+      if (t) {
+        this.injure(f, t, dmg >> 1, kit.owner["Damage Transfer"]!, "damage transfer");
+        dmg -= dmg >> 1;
+      }
+    }
+    if (kit.regen && type !== "weapon" && kit.regen.stops.includes(type)) f.seared = true;
+    if (kit.heads && type === "fire") f.seared = true;
+    if (kit.slowed && type !== "weapon" && kit.slowed.by.includes(type)) f.slowed = this.dice.roll(kit.slowed.rounds[0], kit.slowed.rounds[1]);
+    const dealt = Math.min(dmg, f.hp);
+    f.hp -= dmg;
+    f.turnDamage += dealt;
+    if (c.state & C.SWALLOWED) for (const a of c.ails) if (a.by === f && a.state & C.SWALLOWED) a.dealt += dealt;
+    if (f.hp <= 0) {
+      if (kit.relentless && !f.spared && dmg <= kit.relentless) {
+        f.spared = true;
+        f.hp = 1;
+        this.S.trick.uses[kit.owner.relentless!]!++;
+        this.say(`${f.label} refuses to fall`);
+      } else if (kit.hardToKill && !crit && type !== "radiant" && this.dice.d(20) >= f.def.saves.death) {
+        f.hp = 1;
+        this.S.trick.uses[kit.owner.hardToKill!]!++;
+        this.say(`${f.label} gets back up with 1 hp`);
+      } else this.slain(f, c);
+    }
+    return dealt;
+  }
+  protected slain(f: Foe, c: Character | null): void {
+    f.hp = 0;
+    if (!f.called) this.S.monster.killed[f.def.id]!++;
+    if (c) this.S.build.kills[c.buildId]!++;
+    f.casting = null;
+    release(this.party, f);
+    const boom = f.kit.dies;
+    if (!boom) return;
+    this.S.trick.uses[f.kit.owner.dies!]!++;
+    this.say(`${f.label} explodes`);
+    for (const t of this.someone(2)) this.suffer(f, t, boom, f.kit.owner.dies!);
+  }
+  /** Oozes: slashing and lightning split them, sharing out what hit points are left. */
+  protected split(f: Foe): void {
+    if (f.splits <= 0 || f.hp < 2) return;
+    const half = f.hp >> 1;
+    const other = this.call(f, f.def.name);
+    if (!other) return;
+    other.hp = f.hp = half;
+    other.share = f.share = f.share / 2;
+    other.splits = --f.splits;
+    this.S.trick.uses[f.kit.owner.splits!]!++;
+    this.say(`${f.label} splits in two, ${half} hp each`);
+  }
+  /** Another monster joins the fight. */
+  private call(f: Foe, name: string): Foe | null {
+    if (this.n >= FOES) return null;
+    const i = this.n++;
+    const g = this.foes[i]!;
+    this.enter(g, byName.get(name)!, i);
+    g.called = true;
+    if (name === f.def.name) for (const k in g.uses) g.uses[k] = f.uses[k]!;
+    this.say(`${g.label} appears`);
+    return g;
+  }
+  /** The end of one character's turn, for the hydra. */
+  protected countHeads(): void {
+    for (let i = 0; i < this.n; i++) {
+      const f = this.foes[i]!;
+      if (f.kit.heads && f.hp > 0 && f.turnDamage >= 20) {
+        f.heads--;
+        f.headsLost++;
+        this.say(`${f.label} loses a head: ${f.heads} left`);
+        if (f.heads <= 0) this.slain(f, f.hurtBy);
+      }
+      f.turnDamage = 0;
+    }
+  }
+  protected acOf(f: Foe): number {
+    let ac = f.def.ac;
+    if (f.slowed > 0) ac -= 2;
+    if (f.haste > 0) ac += 2;
+    if (f.kit.formation) for (let i = 0; i < this.n; i++) if (this.foes[i] !== f && this.foes[i]!.hp > 0 && this.foes[i]!.def === f.def && this.foes[i]!.back === f.back) return ac + 1;
+    return ac;
+  }
+  /** Advantage (1) or disadvantage (-1) on attacks against this monster. */
+  protected guard(f: Foe): number {
+    return (f.kit.edge.includes("reckless") && f.turns > 0 ? 1 : 0) - (f.kit.displaced && !f.seen ? 1 : 0) - (gazes(f) ? 1 : 0);
+  }
+  /** A bonus from leaders, for attacks and saves. */
+  protected boost(f: Foe, saving = false): number {
+    let n = 0;
+    for (let i = 0; i < this.n; i++) {
+      const l = this.foes[i]!.kit.leads;
+      if (!l || this.foes[i]!.hp <= 0) continue;
+      const own = this.foes[i] === f;
+      if (l.flat === 0) n += saving ? 1 : 0; // Aura of Faith: saves only, and itself too
+      else if (!own && (!l.who || l.who === f.def.name)) n += (saving && l.flat ? 0 : (l.flat ?? 0)) + (l.die ? this.dice.d(l.die) : 0);
+    }
+    return n;
+  }
+
+  // ---- The monsters' turn ----
+
+  /** Everyone, once, as the fight begins. */
+  protected terrify(): void {
+    for (let i = 0; i < this.n; i++) {
+      const f = this.foes[i]!;
+      const x = f.kit.presence;
+      if (!x) continue;
+      const src = f.kit.owner.presence!;
+      this.S.trick.uses[src]!++;
+      for (const c of this.party) if (reachable(c)) this.suffer(f, c, x, src);
+    }
+  }
+
+  protected abstract inArea(f: Foe, when: "start" | "end", stats: Stats, log: Log): void;
+  protected abstract linger(f: Foe, busy: boolean, stats: Stats, log: Log): void;
+  protected abstract struggle(f: Foe, log: Log): boolean;
+
+  /** Returns true when the party has lost. */
+  protected monsterTurn(bonusRound: boolean): boolean {
+    this.pressing = 0;
+    const count = this.n;
+    for (let i = 0; i < count; i++) {
+      const f = this.foes[i]!;
+      if (f.used) continue;
+      // A troll gets up again unless fire or acid stopped it.
+      if (f.hp <= 0 && !(f.kit.regen?.rises && !f.seared && !this.over())) continue;
+      this.foeTurn(f, bonusRound);
+      if (this.lost()) return true;
+    }
+    return false;
+  }
+  private over(): boolean {
+    return this.standingFoes(false) + this.standingFoes(true) === 0;
+  }
+
+  private foeTurn(f: Foe, bonusRound: boolean): void {
+    const { S, L, kit } = { S: this.S, L: this.L, kit: f.kit };
+    f.reacted = f.bonused = false;
+    f.turns++;
+    if (kit.regen) {
+      if (!f.seared && f.hp < f.def.hp) {
+        S.trick.uses[kit.owner.regen!]!++;
+        f.hp = Math.min(f.def.hp, f.hp + kit.regen.n);
+        this.say(`${f.label} regains hit points: ${f.hp}`);
+      }
+      f.seared = false;
+    }
+    if (f.hp <= 0) return;
+    if (f.lasting.length) this.inArea(f, "start", S, L);
+    if (f.hp <= 0) return;
+    if (f.pending) {
+      const name = f.pending;
+      f.pending = null;
+      this.perform(f, name, f.kit.acts[name]!, true);
+    }
+    // Whoever it holds, wraps or has swallowed.
+    for (const c of this.party)
+      if (c.ails.length) for (const a of [...c.ails]) if (a.by === f && a.ail.dot?.on === "foe" && !c.dead) this.tick(a, c);
+    for (const k in kit.acts) {
+      const r = kit.acts[k]!.recharge;
+      if (r && !f.uses[k] && this.dice.d(6) >= r) f.uses[k] = 1;
+    }
+    const busy = this.struggle(f, L);
+    this.runOn(f);
+    if (!busy) this.act(f, bonusRound);
+    if (f.hp <= 0) return;
+    if (f.lasting.length) this.linger(f, busy, S, L);
+    if (f.hp <= 0) return;
+    const fire = kit.acts["Fire Aura"];
+    if (fire) {
+      const near = this.someone(2, (c) => c.front || c.crowded);
+      if (near.length) S.trick.uses[kit.owner["Fire Aura"]!]!++;
+      for (const c of near) this.suffer(f, c, fire.effects[0]!, kit.owner["Fire Aura"]!);
+    }
+    if (kit.heads) {
+      if (f.headsLost > 0 && !f.seared) {
+        const n = Math.min(2 * f.headsLost, 9 - f.heads);
+        f.heads += n;
+        f.hp = Math.min(f.def.hp, f.hp + 20 * n);
+        S.trick.uses[kit.owner.heads!]! += n;
+        this.say(`${f.label} grows ${n} head${n === 1 ? "" : "s"}: ${f.heads}, ${f.hp} hp`);
+      }
+      f.headsLost = 0;
+      f.seared = false;
+    }
+    if (f.slowed > 0) f.slowed--;
+    if (f.haste > 0) f.haste--;
+    if (f.cried > 0) f.cried--;
+    f.seen = false;
+  }
+
+  /** Up to n different characters the monsters can reach, at random (David: a monster's area hits two). */
+  protected someone(n: number, fits: (c: Character) => boolean = () => true): Character[] {
+    const list = this.party.filter((c) => reachable(c) && fits(c));
+    while (list.length > n) list.splice((this.dice.next() * list.length) | 0, 1);
+    return list;
+  }
+
+  private melee(f: Foe): Option | null {
+    return f.back && this.standingFoes(false) > 0 ? f.def.ranged : (f.def.melee ?? f.def.ranged);
+  }
+
+  private act(f: Foe, bonusRound: boolean): void {
+    const { kit, uses } = f;
+    let option = this.melee(f);
+    const other = option?.ranged ? f.def.rangedToo : f.def.meleeToo;
+    if (other && this.dice.next() < 0.5) option = other;
+    if (!this.party.some(reachable)) return;
+    if (kit.latch && f.latched) {
+      this.drink(f);
+      return;
+    }
+    if (kit.battleCry && !f.cried && uses.cry !== 0 && this.n > 1) {
+      uses.cry = 0;
+      for (let i = 0; i < this.n; i++) if (this.foes[i] !== f) this.foes[i]!.cried = 1;
+      this.S.trick.uses[kit.owner.battleCry!]!++;
+      this.say(`${f.label} gives a battle cry`);
+      return;
+    }
+    if (kit.haste && this.rounds >= kit.haste && uses.haste !== 0) {
+      uses.haste = 0;
+      f.haste = 11;
+      this.S.trick.uses[kit.owner.haste!]!++;
+      this.say(`${f.label} casts Haste`);
+      return;
+    }
+    if (kit.wind && !f.winded && f.hp <= f.def.hp / 2) {
+      f.winded = true;
+      f.hp += kit.wind;
+      this.S.trick.uses[kit.owner.wind!]!++;
+      this.say(`${f.label} gets its second wind: ${f.hp} hp`);
+      return;
+    }
+    for (const k in kit.acts) {
+      const a = kit.acts[k]!;
+      if (a.free && uses[k]! > 0 && (!a.ambush || (bonusRound && !f.charged))) {
+        this.perform(f, k, a);
+        if (a.uses) uses[k]!--;
+      }
+    }
+    if (!this.party.some(reachable)) return;
+    if (this.bigAction(f, option)) return;
+    if (option) this.attack(f, option, bonusRound);
+  }
+
+  /** A breath weapon, a spell, a summons: anything that takes the place of its attacks. */
+  private bigAction(f: Foe, option: Option | null): boolean {
+    const { kit, uses, dice } = { kit: f.kit, uses: f.uses, dice: this.dice };
+    if (kit.summons && uses.summons !== 0 && this.summon(f)) return true;
+    if (kit.raises && this.party.filter((c) => c.dead).length > this.foes.slice(0, this.n).reduce((t, g) => t + g.raised, 0)) {
+      f.raised++;
+      this.S.trick.uses[kit.owner.raises!]!++;
+      this.call(f, kit.raises);
+      return true;
+    }
+    const worth = option ? option.average * 0.6 : 0;
+    // Limited abilities first, as soon as they can do something.
+    for (const k in kit.acts) {
+      const a = kit.acts[k]!;
+      if (a.free || a.uses === 0 || uses[k]! <= 0 || !this.useful(f, k, a)) continue;
+      const limited = a.uses !== undefined || a.recharge !== undefined;
+      if (!limited && a.reach !== "held") {
+        // Otherwise it weighs the ability against its attacks.
+        const value = this.value(a, worth);
+        if (value < worth / 2 || dice.next() >= value / (value + worth)) continue;
+      }
+      if (limited) uses[k]!--;
+      this.perform(f, k, a);
+      return true;
+    }
+    // A spell it can use again, or a new one.
+    const again = f.running.findIndex((r) => SPELLS[r.id]!.again!.action);
+    if (again >= 0 && dice.next() < 0.5) {
+      const r = f.running[again]!;
+      this.say(`${f.label} uses ${SPELLS[r.id]!.name} again`);
+      this.blast(f, SPELLS[r.id]!, r.slot, r.from, ABILITIES.length + r.id);
+      if (--r.uses <= 0) f.running.splice(again, 1);
+      return true;
+    }
+    if (kit.magic.length && this.prepareCast(f)) return true;
+    if (kit.consumes || kit.feasts) {
+      const t = this.party.find((c) => (kit.feasts ? c.dead && f.fed === 0 : c.hp <= 0 && !c.dead && !c.stone && !(c.state & C.SWALLOWED)));
+      if (t && (f.hp < f.def.hp || (kit.consumes && dice.next() < 0.5))) {
+        this.S.trick.uses[kit.owner[kit.feasts ? "feasts" : "consumes"]!]!++;
+        if (kit.feasts) {
+          f.fed++;
+          f.hp = Math.min(f.def.hp, f.hp + dice.d(8));
+          this.say(`${f.label} feeds on ${t.build.name}`);
+        } else if (save(t, "death", 0, {}, dice) < 0) {
+          this.die(t, this.S, f.def, this.L);
+          f.hp = Math.min(f.def.hp, f.hp + dice.roll(3, 6));
+        }
+        return true;
+      }
+    }
+    if (kit.blesses && (uses.bless ?? kit.blesses) > 0) {
+      let worst: Foe | null = null;
+      for (let i = 0; i < this.n; i++) if (this.foes[i] !== f && this.foes[i]!.hp > 0 && this.foes[i]!.hp < this.foes[i]!.def.hp / 2) worst = this.foes[i]!;
+      if (worst) {
+        uses.bless = (uses.bless ?? kit.blesses) - 1;
+        worst.hp += dice.d(8);
+        this.S.trick.uses[kit.owner.blesses!]!++;
+        return true;
+      }
+    }
+    // While it holds someone, it may crush them instead of attacking.
+    if (kit.crush && kit.crush.replaces === "" && this.crush(f)) return true;
+    if (kit.grab && dice.next() < 0.5) {
+      const t = this.pickTarget(f, false, 0);
+      if (t && !t.ails.some((a) => a.by === f)) {
+        if (kit.grab.keeps && option) this.attack(f, option, false, t);
+        this.S.trick.uses[kit.owner.grab!]!++;
+        if (t.hp > 0) this.suffer(f, t, kit.grab.effect, kit.owner.grab!);
+        return true;
+      }
+    }
+    if (kit.rally === "all" && dice.next() < 0.5 && this.rally(f, option)) return true;
+    return false;
+  }
+
+  private crush(f: Foe): boolean {
+    const { crush, owner } = f.kit;
+    const t = this.party.find((c) => c.hp > 0 && c.ails.some((a) => a.by === f && a.state & C.HELD));
+    if (!t || !crush) return false;
+    this.S.trick.uses[owner.crush!]!++;
+    this.injure(f, t, this.dice.roll(crush.dmg[0], crush.dmg[1]) + crush.dmg[2], owner.crush!, "crushed");
+    return true;
+  }
+
+  /** Two demons, a second treant, a swarm of crows. */
+  private summon(f: Foe): boolean {
+    const s = f.kit.summons!;
+    const src = f.kit.owner.summons!;
+    if (s.crows) {
+      // Every scarecrow calls together until a swarm comes: a d6 no higher than the number calling.
+      let calling = 0;
+      for (let i = 0; i < this.n; i++) {
+        const g = this.foes[i]!;
+        if (g.def.name === "Swarm of Crows") return false;
+        if (g.def === f.def && g.hp > 0) calling++;
+      }
+      if (f.uses.called === this.rounds) return true;
+      for (let i = 0; i < this.n; i++) if (this.foes[i]!.def === f.def) this.foes[i]!.uses.called = this.rounds;
+      this.S.trick.uses[src]!++;
+      if (this.dice.d(6) <= calling) this.call(f, s.names[0]![0]!);
+      return true;
+    }
+    f.uses.summons = 0;
+    this.S.trick.uses[src]!++;
+    for (const n of this.dice.pick(s.names)) {
+      const g = this.call(f, n);
+      if (g && n === f.def.name) g.uses.summons = 0;
+    }
+    return true;
+  }
+
+  private rally(f: Foe, option: Option | null): boolean {
+    const mine = option ? Math.max(...option.attacks.map(once)) : 0;
+    let best: Attack | null = null;
+    let who: Foe | null = null;
+    for (let i = 0; i < this.n; i++) {
+      const g = this.foes[i]!;
+      if (g === f || g.hp <= 0 || (f.def.name === "Death Knight" && g.def.type !== "Undead")) continue;
+      for (const a of this.melee(g)?.attacks ?? []) if (once(a) > mine && (!best || once(a) > once(best))) {
+        best = a;
+        who = g;
+      }
+    }
+    if (!who || !best) return false;
+    this.S.trick.uses[f.kit.owner.rally!]!++;
+    this.say(`${f.label} orders ${who.label} to attack`);
+    const t = this.pickTarget(who, best.ranged, best.hit);
+    if (t) this.maul(who, t, best);
+    return true;
+  }
+
+  /** Does this do anything to someone right now? */
+  private useful(f: Foe, name: string, a: Act): boolean {
+    if (a.reach === "rays" || a.reach === "ray") return true;
+    if (a.reach === "held") return this.party.some((c) => c.hp > 0 && c.ails.some((x) => x.by === f && x.state & C.HELD));
+    return this.party.some((c) => this.open(f, name, a, c));
+  }
+  private open(f: Foe, name: string, a: Act, c: Character): boolean {
+    if (!reachable(c) || (a.immune && c.immune.includes(this.keyOf(f, name)))) return false;
+    if (a.effects.some((x) => x.dmg)) return true;
+    const x = a.effects[0]!;
+    if (c.elf && (x.tag === "charm" || x.tag === "sleep") && x.edge !== "elf") return false;
+    return !x.ail || (c.state & x.ail.state) !== x.ail.state;
+  }
+  private keyOf = (f: Foe, name: string) => (f.kit.acts[name]!.flock ? 0 : this.foes.indexOf(f) * 1000) + f.kit.owner[name]!;
+  /** A rough worth, in points of damage, to weigh against its attacks. */
+  private value(a: Act, attack: number): number {
+    if (a.reach === "rays") return attack * 100;
+    let v = 0;
+    for (const x of a.effects) {
+      if (x.dmg) v += average(x.dmg) * (x.half ? 0.75 : 0.6) * (a.shots ? a.shots.n + a.shots.d / 2 : 1);
+      if (x.ail && x.ail.state & OUT) v += attack;
+      else if (x.ail && x.ail.state !== C.PRONE) v += attack / 2;
+    }
+    return v * (a.reach === "two" ? Math.min(2, this.party.filter(reachable).length) : a.reach === "all" ? 3 : 1);
+  }
+
+  private perform(f: Foe, name: string, a: Act, now = false): void {
+    if (a.delay && !now) {
+      f.pending = name;
+      this.say(`${f.label} begins ${name}`);
+      return;
+    }
+    const src = f.kit.owner[name]!;
+    const { dice } = this;
+    if (a.reach !== "held" && a.reach !== "rays" && a.reach !== "ray" && !this.party.some((c) => this.open(f, name, a, c))) return;
+    this.S.trick.uses[src]!++;
+    this.say(`${f.label} uses ${name}`);
+    for (let k = 0; k < (a.times ?? 1); k++) {
+      if (a.reach === "rays" || a.reach === "ray") {
+        const rays: number[] = [];
+        while (rays.length < (a.reach === "ray" ? 1 : 3)) {
+          const r = dice.d(10) - 1;
+          if (!rays.includes(r)) rays.push(r);
+        }
+        for (const r of rays) {
+          const ray = EYE_RAYS[r]!;
+          const t = this.someone(1)[0];
+          if (!t) return;
+          this.say(`${ray.name} ray at ${t.build.name}`);
+          if (ray.hit === undefined || this.rollToHit(f, t, ray.hit, true, false).hit) this.suffer(f, t, ray.effect, src);
+        }
+        continue;
+      }
+      let targets: Character[];
+      if (a.reach === "held") targets = this.party.filter((c) => c.hp > 0 && c.ails.some((x) => x.by === f && x.state & C.HELD));
+      else if (a.reach === "all") targets = this.party.filter((c) => this.open(f, name, a, c));
+      else if (a.reach === "two") targets = this.someone(2);
+      else {
+        const t = this.victim(f, 0);
+        targets = t && this.open(f, name, a, t) ? [t] : this.someone(1, (c) => this.open(f, name, a, c));
+      }
+      if (name === "Extract Brain" || name === "Chain Slam") targets.length = Math.min(1, targets.length);
+      if (a.shots) {
+        for (let n = a.shots.n + (a.shots.d ? dice.d(a.shots.d) : 0); n > 0; n--) {
+          const t = this.victim(f, 0);
+          if (!t) return;
+          const r = this.rollToHit(f, t, a.shots.hit, true, true);
+          if (r.hit) this.injure(f, t, dice.roll(a.effects[0]!.dmg![0] * (r.crit ? 2 : 1), a.effects[0]!.dmg![1]) + a.effects[0]!.dmg![2], src, name);
+        }
+        continue;
+      }
+      for (const c of targets) {
+        if (a.reach === "held" && name === "Swallow") cure(c, (x) => x.by === f);
+        for (const x of a.effects) if (!this.suffer(f, c, x, src) && a.immune && x.save) c.immune.push(this.keyOf(f, name));
+      }
+    }
+  }
+
+  // ---- Attacks ----
+
+  private pickTarget(f: Foe, ranged: boolean, hit: number): Character | null {
+    let front = 0;
+    let back = 0;
+    for (const c of this.party) if (reachable(c)) c.front ? front++ : back++;
+    if (front + back === 0) return null;
+    const foes = this.standingFoes(false) + this.standingFoes(true);
+    // Each front line character holds back two melee attackers; the rest reach the back line.
+    let row: Row = 0;
+    if (!ranged) row = front === 0 ? 2 : back === 0 ? 1 : this.pressing < front * SETTINGS.heldByEachFront ? 1 : 2;
+    // A party that outnumbers the monsters decides who takes their melee attacks (David).
+    const steered = !ranged && front + back > foes;
+    if (steered) row = front > 0 ? 1 : 2;
+    return (steered ? this.shield(row, hit) : this.victim(f, row)) ?? this.victim(f, 0);
+  }
+
+  private attack(f: Foe, option: Option, bonusRound: boolean, at: Character | null = null): void {
+    const { kit, dice } = { kit: f.kit, dice: this.dice };
+    if (f.def.once) f.used = true;
+    const steeredOut = () => this.party.filter(reachable).length > this.standingFoes(false) + this.standingFoes(true);
+    let t = at;
+    let crushed = false;
+    let first = true;
+    let left = f.slowed > 0 ? 1 : Infinity;
+    let swap = kit.instead && dice.next() < 0.5;
+    let rally = kit.rally === "one" && dice.next() < 0.5;
+    let trampled = false;
+    let raging = kit.rampage ?? false;
+    const landed = new Map<Character, number>();
+    const downs = this.downs;
+    for (const a of option.attacks) {
+      const count = f.heads && a.name === "bite" ? f.heads : a.count;
+      for (let k = 0; k < count && left > 0; k++, left--) {
+        if (f.hp <= 0) return;
+        const prey = f.prey;
+        if (prey && !a.ranged && !steeredOut() && !prey.dead && !prey.stone && prey.hp <= 0) {
+          this.finish(f, prey, a);
+          continue;
+        }
+        f.prey = null;
+        if (!t || !reachable(t)) t = this.pickTarget(f, a.ranged, a.hit);
+        if (!t) return;
+        if (first && !a.ranged) this.pressing++;
+        // The beak only at someone held, and so on.
+        const need = kit.needs?.[a.name];
+        let on = t;
+        if (need) {
+          const held = this.party.find((c) => c.hp > 0 && c.state & need && !(c.state & C.SWALLOWED) && (need === C.PARALYZED || c.ails.some((x) => x.by === f && x.state & need)));
+          if (!held) continue;
+          on = held;
+        }
+        if (kit.crush?.replaces === a.name) {
+          if (crushed || this.crush(f)) {
+            crushed = true;
+            continue;
+          }
+        }
+        if (kit.grip === a.name && this.party.some((c) => !c.dead && c.ails.some((x) => x.by === f && x.state & (C.HELD | C.SWALLOWED) && x.src === kit.owner.grip))) {
+          if (a.name === "bite" && f.def.name !== "Giant Frog") continue;
+          if (a.name === "bite") return;
+          const same = this.party.find((c) => c.hp > 0 && c.ails.some((x) => x.by === f && x.state & C.HELD));
+          if (!same || f.def.name === "Balor") continue;
+          on = same;
+        }
+        if (rally && this.rally(f, option)) {
+          rally = false;
+          continue;
+        }
+        if (swap && !(on.state & (C.PRONE | C.FRIGHTENED))) {
+          swap = false;
+          this.S.trick.uses[kit.owner.instead!]!++;
+          this.suffer(f, on, kit.instead!.effect, kit.owner.instead!);
+          continue;
+        }
+        if (kit.trample && !trampled && a.name === kit.trample.on && on.state & C.PRONE) {
+          trampled = true;
+          this.S.trick.uses[kit.owner.trample!]!++;
+          this.suffer(f, on, kit.trample.effect, kit.owner.trample!);
+          continue;
+        }
+        const x = kit.charge?.extra;
+        if (first && x?.swap && !f.charged && !a.ranged) {
+          first = false;
+          if (this.gore(f, on, x) && on.hp > 0) this.suffer(f, on, { save: "STR", ail: { state: C.PRONE } }, kit.owner.charge!);
+          continue;
+        }
+        const hit = this.maul(f, on, a, first, bonusRound, k);
+        first = false;
+        if (kit.wide === a.name) for (const c of this.someone(2, (c) => c !== on && c.front === on.front)) this.maul(f, c, a, false, bonusRound);
+        if (hit && kit.combo?.on === a.name) landed.set(on, (landed.get(on) ?? 0) + 1);
+        if (hit && kit.latch && on.hp > 0) {
+          f.latched = on;
+          f.drank = 0;
+          return;
+        }
+      }
+    }
+    f.charged = true;
+    if (kit.combo) for (const [c, n] of landed) if (n >= 2 && c.hp > 0 && !this.party.some((x) => x.ails.some((y) => y.by === f))) {
+      this.S.trick.uses[kit.owner.combo!]!++;
+      this.suffer(f, c, kit.combo.effect, kit.owner.combo!);
+    }
+    const best = option.attacks[option.attacks.length - 1]!;
+    if (raging && this.downs > downs && !best.ranged) {
+      raging = false;
+      this.S.trick.uses[kit.owner.rampage!]!++;
+      const c = this.pickTarget(f, false, best.hit);
+      if (c) this.maul(f, c, best);
+    }
+    if (f.haste > 0) {
+      const c = this.pickTarget(f, false, best.hit);
+      if (c) this.maul(f, c, best);
+    }
+  }
+  private gore(f: Foe, c: Character, x: { hit: number; dmg: Dmg }): boolean {
+    const src = f.kit.owner.charge!;
+    this.S.trick.uses[src]!++;
+    const r = this.rollToHit(f, c, x.hit, false, true);
+    if (r.hit) this.injure(f, c, this.dice.roll(x.dmg[0] * (r.crit ? 2 : 1), x.dmg[1]) + x.dmg[2], src, "charge");
+    return r.hit;
+  }
+
+  /** A stirge drinks until it is full or pulled off. */
+  private drink(f: Foe): void {
+    const c = f.latched!;
+    const src = f.kit.owner.latch!;
+    if (c.hp <= 0 || !reachable(c) || check(c, "STR", this.dice)) {
+      f.latched = null;
+      return;
+    }
+    const { dmg, limit } = f.kit.latch!;
+    const n = this.dice.roll(dmg[0], dmg[1]);
+    this.S.trick.uses[src]!++;
+    this.injure(f, c, n, src, "blood drain");
+    f.drank += n;
+    if (f.drank >= limit || c.hp <= 0) {
+      this.say(`${f.label} flies off, full`);
+      f.hp = 0;
+    }
+  }
+
+  /** The standing character in the row who can take the most of these attacks. */
+  private shield(row: Row, hit: number): Character | null {
+    let best: Character | null = null;
+    let most = 0;
+    for (const c of this.party) {
+      if (!reachable(c) || !inRow(c, row)) continue;
+      const lasts = c.hp / Math.min(19, Math.max(1, 21 + hit - c.ac));
+      if (lasts > most) {
+        most = lasts;
+        best = c;
+      }
+    }
+    return best;
+  }
+
+  /** Who a monster attacks, by its Intelligence (David). Ties are random. Only standing characters in the row count. */
+  protected victim(f: Foe, row: Row): Character | null {
+    const int = f.def.int;
+    if (int <= 5) {
+      // 1 and 2: whoever is nearest, until they fall. 3 to 5: whoever hurt it last.
+      const c = int <= 2 ? f.mark : f.hurtBy;
+      if (c && reachable(c) && inRow(c, row)) return c;
+    }
+    let best: Character | null = null;
+    let top = -Infinity;
+    let ties = 0;
+    for (const c of this.party) {
+      if (!reachable(c) || !inRow(c, row)) continue;
+      let score = int <= 2 ? (c.front ? 1 : 0) : int <= 5 ? 0 : int <= 8 ? -c.ac : (c.caster ? 1 : 0) - c.hp / c.maxHp / 2;
+      // Clever monsters leave alone whoever an attack would only wake.
+      if (int >= 6 && c.state & C.TRANCE) score -= 100;
+      if (score > top) {
+        top = score;
+        best = c;
+        ties = 1;
+      } else if (score === top && this.dice.next() * ++ties < 1) best = c;
+    }
+    f.mark = best;
+    return best;
+  }
+
+  /** An attack on an unconscious character: advantage, and any hit is a critical, so two failures. */
+  private finish(f: Foe, c: Character, a: Attack): void {
+    const { S, L } = this;
+    const r = Math.max(this.dice.d(20), this.dice.d(20));
+    const hit = r === 20 || (r > 1 && r + a.hit >= c.ac);
+    if (L) L(`    ${f.label} ${hit ? "mauls" : "misses"} the fallen ${c.build.name} (${a.name}, rolled ${r})`);
+    if (!hit) return;
+    if (!c.dying) {
+      c.dying = true;
+      c.successes = c.failures = 0;
+    }
+    if (c.failures + 2 >= 3) S.finishedOff++;
+    this.fail(c, 2, S, f.def, L);
+  }
+
+  /** Advantage for a monster's attack: above 0 yes, below 0 the opposite. */
+  private edge(f: Foe, c: Character, ranged: boolean, first: boolean, rush: boolean): number {
+    let up = c.reckless || (c.state & EXPOSED) !== 0 || (!ranged && (c.state & C.PRONE) !== 0) || f.cried > 0 || rush;
+    const down = ranged && (c.state & C.PRONE) !== 0;
+    if (!up && !ranged) up = gazes(f) && f.def.name !== "Bodak";
+    if (!up)
+      for (const k of f.kit.edge) {
+        if (k === "reckless") up = !ranged;
+        else if (k === "hurt") up = c.hp < c.maxHp;
+        else if (k === "bloodied") up = f.hp <= f.def.hp / 2;
+        else if (k === "first") up = first;
+        else if (k === "pack") up = !ranged && this.allyBeside(f);
+        else if (k === "duel") up = !ranged && !this.allyBeside(f);
+        if (up) {
+          this.S.trick.uses[f.kit.owner[k]!]!++;
+          break;
+        }
+      }
+    if (!up && !ranged && this.n > 1)
+      for (let i = 0; i < this.n; i++) {
+        const l = this.foes[i]!;
+        if (l !== f && l.hp > 0 && l.kit.leads?.pack && l.kit.leads.who === f.def.name) up = this.allyBeside(f);
+      }
+    return (up ? 1 : 0) - (down ? 1 : 0);
+  }
+  /** Is another monster fighting in front beside this one? */
+  private allyBeside(f: Foe): boolean {
+    for (let i = 0; i < this.n; i++) if (this.foes[i] !== f && this.foes[i]!.hp > 0 && !this.foes[i]!.back) return true;
+    return false;
+  }
+  private rollToHit(f: Foe, c: Character, bonus: number, ranged: boolean, first: boolean, rush = false): { hit: boolean; crit: boolean; r: number; edge: number } {
+    const edge = this.edge(f, c, ranged, first, rush);
+    let r = this.dice.d(20);
+    if (edge) r = edge > 0 ? Math.max(r, this.dice.d(20)) : Math.min(r, this.dice.d(20));
+    const top = r >= (f.kit.crit ?? 20);
+    const ac = c.ac - (c.state & C.SLOWED ? 2 : 0);
+    const hit = r === 20 || (r > 1 && r + bonus + (this.n > 1 ? this.boost(f) : 0) >= ac);
+    return { hit, crit: hit && (top || (!ranged && (c.state & HELPLESS) !== 0)), r, edge };
+  }
+
+  /** One attack. Returns true if it hit. */
+  protected maul(f: Foe, c: Character, a: Attack, first = false, bonusRound = false, k = 0): boolean {
+    const { dice, S, L } = this;
+    const { kit } = f;
+    const rush = kit.charge && !f.charged && !f.rushed && (kit.charge.on === a.name || (kit.charge.on === "bite" && !kit.charge.dmg)) ? kit.charge : null;
+    if (rush) f.rushed = true;
+    const roll = this.rollToHit(f, c, a.hit + (rush?.hit ?? 0), a.ranged, first, !!rush?.edge);
+    const wrapped = (c.state & C.WRAPPED) !== 0 && a.name === "bite" && c.ails.some((x) => x.by === f);
+    if (!roll.hit && !wrapped) {
+      if (L) L(`    ${f.label} misses ${c.build.name} (${a.name}, rolled ${roll.r})`);
+      return false;
+    }
+    const unready = bonusRound ? kit.ambush : undefined;
+    const crit = roll.crit || !!unready?.crit;
+    const x = crit ? 2 : 1;
+    let dmg = a.flat;
+    if (kit.swarm && f.hp <= f.def.hp / 2) for (const d of kit.swarm) dmg += dice.roll(d[0] * x, d[1]);
+    else for (const d of a.dice) dmg += dice.roll(d[0]! * x, d[1]!);
+    if (dmg < 0) dmg = 0;
+    if (unready && (first || unready.times)) {
+      const more = unready.times ? dmg * (unready.times - 1) : unready.dmg ? dice.roll(unready.dmg[0] * x, unready.dmg[1]) : 0;
+      dmg += more;
+      this.tally(kit.owner.ambush!, more);
+    }
+    if (rush) {
+      const more = rush.dmg ? dice.roll(rush.dmg[0] * x, rush.dmg[1]) : 0;
+      dmg += more;
+      this.tally(kit.owner.charge!, more);
+    }
+    const b = kit.bonus;
+    if (b && !a.ranged && (b.every || !f.bonused) && (b.when === "edge" ? roll.edge > 0 : b.when === "hurt" ? c.hp < c.maxHp : b.when === "ally" ? this.allyBeside(f) : f.hp > f.def.hp / 2)) {
+      const more = dice.roll(b.dmg[0] * x, b.dmg[1]);
+      f.bonused = true;
+      dmg += more;
+      this.tally(kit.owner.bonus!, more);
+    }
+    if (f.share !== 1) dmg = Math.floor(dmg * f.share);
+    const dealt = Math.min(dmg, c.hp);
+    if (L) L(`    ${f.label} hits ${c.build.name} for ${dmg}${crit ? " (critical)" : ""} (${a.name}), ${Math.max(0, c.hp - dmg)} hp left`);
+    const log = this.L;
+    this.L = null;
+    this.injure(f, c, dmg, -1, a.name);
+    this.L = log;
+    if (c.hp <= 0) {
+      if (L && !c.dead) L(`    ${c.build.name} falls`);
+      if (L && c.dead) L(`    ${c.build.name} DIES`);
+      // A mummy's fist turns those it drops to dust; a phase spider's bite leaves them stable.
+      const last = kit.hit.find((r) => r.on === a.name && (r.effect.odd === "curse" || r.effect.odd === "stable"))?.effect.odd;
+      if (last === "stable") c.dying = false;
+      if (last === "curse" && !c.dead) this.die(c, S, f.def, L);
+      return true;
+    }
+    for (const r of kit.hit) {
+      if (r.on !== a.name && !(k === 0 && r.on === `${a.name}#1`)) continue;
+      if (r.crit && !crit) continue;
+      const id = riderId.get(r)!;
+      S.trick.uses[id]!++;
+      this.suffer(f, c, r.effect, id, dealt);
+      if (c.hp <= 0) return true;
+    }
+    if (rush) {
+      if (rush.prone) this.suffer(f, c, { save: "STR", ail: { state: C.PRONE } }, kit.owner.charge!);
+      if (rush.again) this.maul(f, c, a, false, false, 1);
+      else if (rush.extra && c.hp > 0) this.gore(f, c, rush.extra);
+    }
+    return true;
+  }
+  private tally(src: number, dmg: number): void {
+    this.S.trick.uses[src]!++;
+    this.S.trick.damage[src]! += dmg;
+  }
+
+  // ---- Legendary actions ----
+
+  /** After the party's side has acted. Picks at random among what would do something. */
+  protected legends(): void {
+    for (let i = 0; i < this.n; i++) {
+      const f = this.foes[i]!;
+      const l = f.kit.legend;
+      if (!l || f.hp <= 0) continue;
+      let left = l.n;
+      const src = f.kit.owner.legend!;
+      while (left > 0 && f.hp > 0 && this.party.some(reachable)) {
+        const list = l.picks.filter((p) => p.cost <= left && this.ready(f, p));
+        if (!list.length) break;
+        const p = this.dice.pick(list);
+        left -= p.cost;
+        this.S.trick.uses[src]!++;
+        this.say(`${f.label} takes a legendary action`);
+        this.legend(f, p);
+      }
+    }
+  }
+  private ready(f: Foe, p: Pick): boolean {
+    if ("act" in p) return this.useful(f, p.act, f.kit.acts[p.act]!);
+    if ("crush" in p) return this.party.some((c) => c.hp > 0 && c.ails.some((a) => a.by === f && a.state & C.HELD));
+    if ("recharge" in p) return Object.keys(f.kit.acts).some((k) => f.kit.acts[k]!.recharge && !f.uses[k]);
+    if ("spell" in p) return this.spellFor(f, p.spell, true) !== null;
+    if ("command" in p) return this.n > 1;
+    if ("attack" in p && f.kit.grip === p.attack) return !this.party.some((c) => c.ails.some((a) => a.by === f && a.state & (C.HELD | C.SWALLOWED) && a.src === f.kit.owner.grip));
+    return true;
+  }
+  private legend(f: Foe, p: Pick): void {
+    if ("act" in p) this.perform(f, p.act, f.kit.acts[p.act]!);
+    else if ("crush" in p) this.crush(f);
+    else if ("recharge" in p) {
+      for (const k in f.kit.acts) if (f.kit.acts[k]!.recharge && !f.uses[k] && this.dice.d(6) >= f.kit.acts[k]!.recharge!) f.uses[k] = 1;
+    } else if ("spell" in p) this.cast(f, this.spellFor(f, p.spell, true)!);
+    else if ("command" in p) this.rally(f, null);
+    else if ("hurl" in p) {
+      const src = f.kit.owner["Hold and Hurl"]!;
+      const t = this.party.find((c) => c.hp > 0 && c.ails.some((a) => a.by === f && a.state & C.HELD));
+      if (t) {
+        this.S.trick.uses[src]!++;
+        cure(t, (a) => a.by === f);
+        this.injure(f, t, this.dice.roll(p.hurl[0], p.hurl[1]) + p.hurl[2], src, "hurled");
+      } else this.perform(f, "Hold and Hurl", f.kit.acts["Hold and Hurl"]!);
+    } else {
+      const a = (f.def.melee ?? f.def.ranged)?.attacks.find((x) => x.name === p.attack);
+      const t = a && this.pickTarget(f, a.ranged, a.hit);
+      if (!a || !t) return;
+      if (this.maul(f, t, a) && p.prone && t.hp > 0) this.suffer(f, t, { save: "STR", ail: { state: C.PRONE } }, f.kit.owner.legend!);
+    }
+  }
+
+  // ---- Monsters' spells ----
+
+  /** Chooses a spell to announce. It takes effect after everyone who is not casting has acted, like the party's. */
+  private prepareCast(f: Foe): boolean {
+    const c = this.spellFor(f, 9, false);
+    if (!c) return false;
+    f.casting = c;
+    this.say(`${f.label} starts casting ${c.name}`);
+    return true;
+  }
+  /** The highest slot left first, and a random spell among those that would do something with it. */
+  private spellFor(f: Foe, most: number, legendary: boolean): Cast | null {
+    const list: Cast[] = [];
+    f.kit.magic.forEach((m) => {
+      if (!m.uses) return;
+      for (const s of m.spells) {
+        const left = f.uses[m.group?.includes(s) ? "group" : s]!;
+        if (left > 0 && levelOf(s) <= most && this.spellHelps(f, s, levelOf(s))) list.push({ name: s, slot: levelOf(s), from: m });
+      }
+    });
+    // Innate spells it can cast all day compete with its attacks.
+    if (list.length && (legendary || f.uses[list[0]!.name] !== Infinity || this.dice.next() < 0.5)) return this.dice.pick(list);
+    list.length = 0;
+    for (let slot = Math.min(9, most); slot > 0; slot--) {
+      f.kit.magic.forEach((m, i) => {
+        if (m.uses || !(f.slots[i]![slot - 1]! > 0)) return;
+        for (const s of m.spells) {
+          const l = levelOf(s);
+          if (l > slot || (l < slot && !rises(s)) || !this.spellHelps(f, s, slot)) continue;
+          list.push({ name: s, slot, from: m });
+        }
+      });
+      if (list.length) return this.dice.pick(list);
+    }
+    // Lower spells that gain nothing from a higher slot, once those are all that is left.
+    f.kit.magic.forEach((m, i) => {
+      if (m.uses) return;
+      for (const s of m.spells) for (let l = levelOf(s); l <= Math.min(9, most); l++) if (f.slots[i]![l - 1]! > 0) {
+        if (this.spellHelps(f, s, l)) list.push({ name: s, slot: l, from: m });
+        break;
+      }
+    });
+    return list.length ? this.dice.pick(list) : null;
+  }
+  private spellHelps(f: Foe, name: string, slot: number): boolean {
+    const h = HEXES[name];
+    if (h) {
+      if (h.reach === "word") return this.party.some((c) => reachable(c) && c.hp <= 150 && !(c.state & C.STUNNED));
+      if (h.reach === "holy") return this.party.some((c) => reachable(c) && c.hp <= 40);
+      const x = h.effect;
+      const alone = this.party.filter(reachable).length;
+      return this.party.some((c) => reachable(c) && !(c.elf && (x.tag === "charm" || x.tag === "sleep")) && !(c.state & (x.ail!.state | OUT)) && (h.reach !== "sleep" || c.hp <= 5 * 8 + 16 * (slot - 1))) && alone > 0;
+    }
+    const s = SPELLS[spellByName.get(name)!]!;
+    if (s.use === "heal") {
+      for (let i = 0; i < this.n; i++) if (this.foes[i]!.hp > 0 && this.foes[i]!.hp < this.foes[i]!.def.hp / 2) return true;
+      return false;
+    }
+    if (s.special === "kill") return this.party.some((c) => reachable(c) && c.hp <= 100);
+    return !f.running.some((r) => SPELLS[r.id] === s);
+  }
+
+  protected resolveCasts(): void {
+    for (let i = 0; i < this.n; i++) {
+      const f = this.foes[i]!;
+      const cast = f.casting;
+      f.casting = null;
+      if (cast && f.hp > 0) {
+        if (f.hurt && this.dice.d(20) >= f.def.con) {
+          this.S.trick.spoiled[sourceOf(cast.name)]!++;
+          this.say(`${f.label} was hurt this round and loses ${cast.name}`);
+        } else if (this.spellHelps(f, cast.name, cast.slot)) this.cast(f, cast);
+      }
+      f.hurt = false;
+      if (this.lost()) return;
+    }
+  }
+
+  private cast(f: Foe, { name, slot, from }: Cast): void {
+    const src = sourceOf(name);
+    const { dice } = this;
+    if (from.uses) f.uses[from.group?.includes(name) ? "group" : name]!--;
+    else f.slots[f.kit.magic.indexOf(from)]![slot - 1]!--;
+    this.S.trick.uses[src]!++;
+    this.S.trick.uses[from.id!]!++;
+    this.say(`${f.label} casts ${name}`);
+    const h = HEXES[name];
+    if (h) {
+      const x = h.effect;
+      const above = slot - h.level;
+      const fits = (c: Character) => !(x.ail && c.state & (x.ail.state | OUT)) && !(c.elf && (x.tag === "charm" || x.tag === "sleep"));
+      let targets: Character[];
+      if (h.reach === "sleep") {
+        let pool = dice.roll(5 + 2 * above, 8);
+        targets = [];
+        for (const c of this.party.filter((c) => reachable(c) && fits(c)).sort((a, b) => a.hp - b.hp)) {
+          if (c.hp > pool) break;
+          pool -= c.hp;
+          targets.push(c);
+        }
+      } else if (h.reach === "holy") {
+        for (const c of this.party.filter((c) => reachable(c) && c.hp <= 40)) {
+          if (save(c, "death", from.mod, {}, dice) >= 0) continue;
+          this.S.trick.failed[src]!++;
+          if (c.hp <= 20) this.suffer(f, c, { odd: "die" }, src);
+          else this.suffer(f, c, { ail: { state: c.hp <= 30 ? C.STUNNED | C.BLINDED : C.BLINDED, rounds: 100 } }, src);
+        }
+        return;
+      } else if (h.reach === "word") targets = this.someone(1, (c) => c.hp <= 150 && fits(c));
+      else targets = this.someone(h.reach === "all" ? 6 : (h.reach === "two" ? 2 : h.reach === "three" ? 3 : 1) + (h.up ?? 0) * above, fits);
+      for (const c of targets) this.suffer(f, c, x, src, 0, x.save ? from.mod : 0);
+      return;
+    }
+    const id = spellByName.get(name)!;
+    const s = SPELLS[id]!;
+    if (s.use === "heal") {
+      this.mendFoes(s, slot);
+      return;
+    }
+    if (s.again) f.running.push({ id, slot, uses: s.again.uses, from });
+    if (!s.slow) this.blast(f, s, slot, from, src);
+  }
+
+  private mendFoes(s: Spell, slot: number): void {
+    const h = s.heal!;
+    const above = slot - s.level;
+    const hurt = this.foes.slice(0, this.n).filter((g) => g.hp > 0 && g.hp < g.def.hp).sort((a, b) => a.hp / a.def.hp - b.hp / b.def.hp);
+    for (const g of h.all ? hurt : hurt.slice(0, 1)) {
+      g.hp = Math.min(g.def.hp, g.hp + this.dice.roll(h.n + h.up * above, h.s) + h.flat + h.upFlat * above);
+      this.say(`${g.label} is healed: ${g.hp} hp`);
+    }
+  }
+
+  /** Spells that go on: at the start of its turn, without an action, unless it is casting something else. */
+  protected runOn(f: Foe): void {
+    for (let k = 0; k < f.running.length; k++) {
+      const r = f.running[k]!;
+      const s = SPELLS[r.id]!;
+      if (s.again!.action) continue;
+      this.blast(f, s, r.slot, r.from, ABILITIES.length + r.id);
+      if (--r.uses <= 0) f.running.splice(k--, 1);
+      if (this.lost()) return;
+    }
+  }
+
+  /** Damage spells against characters. Areas hit two at random (David). Characters step out of an area that stays, so it hurts them once. */
+  private blast(f: Foe, s: Spell, slot: number, m: Magic, src: number): void {
+    const { dice } = this;
+    const above = slot - s.level;
+    const n = s.picks > 1 ? s.picks + s.upPicks * above : s.area ? 2 : 1;
+    for (let ray = Math.max(1, s.rays + s.upRays * above); ray > 0; ray--)
+      for (const c of this.someone(n)) {
+        if (s.special === "kill") {
+          if (c.hp <= 100) this.suffer(f, c, { odd: "die" }, src);
+          continue;
+        }
+        if (s.special === "prismatic") {
+          this.prism(f, c, m, src, 8);
+          continue;
+        }
+        let crit = false;
+        let share = 1;
+        if (s.attack) {
+          const r = this.rollToHit(f, c, m.attack, s.attack === "ranged", false);
+          if (!r.hit) continue;
+          crit = r.crit;
+        } else if (s.save) {
+          const failed = save(c, s.save, m.mod, { tag: tagOf(s.parts[0]?.type) }, dice) < 0;
+          this.S.trick.tries[src]!++;
+          if (failed) this.S.trick.failed[src]!++;
+          share = failed ? 1 : s.half && !(c.evasion && s.save === "blast") ? 0.5 : 0;
+        }
+        let dmg = 0;
+        for (const p of s.parts) dmg += Math.floor(rollPart(dice, p, above, crit) * share);
+        if (s.special === "spare") dmg = Math.min(dmg, c.hp - 1);
+        const dealt = Math.min(dmg, c.hp);
+        this.injure(f, c, dmg, src, s.name);
+        if (s.special === "drain") f.hp = Math.min(f.def.hp, f.hp + (dealt >> 1));
+        if (c.hp <= 0 || share < 1) continue;
+        if (s.name === "Ray of Sickness") this.suffer(f, c, { save: "spell", mod: m.mod, tag: "poison", ail: { state: C.POISONED, rounds: 1 } }, src);
+        if (s.lasts) {
+          const p = s.lasts.parts[0]!;
+          this.suffer(f, c, { ail: { state: s.lasts.until === "save" ? C.FRIGHTENED : C.BLEEDING, rounds: 10, ...(s.lasts.until === "save" ? { repeat: "spell" as const } : {}), dot: { dmg: [p.n + p.up * above, p.s, p.flat, p.type as Damage], on: "own" } } }, src, 0, m.mod);
+        }
+      }
+  }
+  private prism(f: Foe, c: Character, m: Magic, src: number, sides: number): void {
+    const ray = this.dice.d(sides);
+    if (ray === 8) {
+      this.prism(f, c, m, src, 7);
+      if (c.hp > 0) this.prism(f, c, m, src, 7);
+    } else if (ray <= 5) this.suffer(f, c, { save: "blast", mod: m.mod, half: true, dmg: [10, 6, 0, (["fire", "acid", "lightning", "poison", "cold"] as const)[ray - 1]!] }, src);
+    else if (save(c, "blast", m.mod, {}, this.dice) < 0) this.suffer(f, c, { save: ray === 6 ? "petri" : "spell", mod: m.mod, by: 0, worse: "stone" }, src);
+  }
+}
+
+const once = (a: Attack) => a.flat + a.dice.reduce((t, [n, s]) => t + (n! * (s! + 1)) / 2, 0);
+const hasAny = (o: object) => { for (const _ in o) return true; return false; };
+export const levelOf = (s: string) => HEXES[s]?.level ?? SPELLS[spellByName.get(s)!]!.level;
+const rises = (name: string): boolean => {
+  const h = HEXES[name];
+  if (h) return !!h.up;
+  const s = SPELLS[spellByName.get(name)!]!;
+  return s.upRays > 0 || s.upPicks > 0 || s.parts.some((p) => p.up > 0) || !!s.heal?.up || !!s.heal?.upFlat;
+};
+const tagOf = (t: Part["type"] | undefined) => (t === "poison" || t === "cold" || t === "fire" ? t : undefined);
+const NAMES: [number, string][] = Object.entries(C).map(([k, v]) => [v, k.toLowerCase()]);
+const statesOf = (s: number) => NAMES.filter(([v]) => s & v).map(([, n]) => n).join(" and ");

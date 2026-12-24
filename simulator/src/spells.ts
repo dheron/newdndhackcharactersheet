@@ -48,6 +48,8 @@ export interface Spell {
   special: "drain" | "kill" | "prismatic" | "spare" | null;
   heal: { n: number; s: number; flat: number; up: number; upFlat: number; all: boolean; full: boolean } | null;
   revive: { gold: number; full: boolean } | null;
+  /** Ends conditions. stone: petrification or a lost mind; otherwise paralysis or blindness. */
+  cure: { gold: number; stone: boolean } | null;
   /** What the simulator leaves out. */
   missing: string;
 }
@@ -60,7 +62,7 @@ function spell(name: string, level: number, o: Over): void {
   const { again, after, stays, ...rest } = o;
   SPELLS.push({
     name, level, use: "attack", area: false, picks: 0, upPicks: 0, attack: null, floats: false, rays: 0, upRays: 0, save: null, half: false,
-    parts: [], burst: null, lasts: null, holds: null, slow: false, noEffect: [], weakTo: [], minInt: 0, special: null, heal: null, revive: null, missing: "",
+    parts: [], burst: null, lasts: null, holds: null, slow: false, noEffect: [], weakTo: [], minInt: 0, special: null, heal: null, revive: null, cure: null, missing: "",
     ...rest,
     after: after ? { parts: after } : null,
     stays: stays ? { when: "start", now: false, ram: false, save: rest.burst?.save ?? rest.save ?? null, parts: rest.burst?.parts ?? rest.parts ?? [], grows: false, ...stays } : null,
@@ -181,6 +183,8 @@ spell("Raise Dead", 5, { use: "rest", revive: { gold: 500, full: false } });
 heal("Heal", 6, 0, 0, { flat: 70, upFlat: 10 });
 heal("Regenerate", 7, 4, 8, { flat: 15, full: true }, { use: "rest" });
 spell("Resurrection", 7, { use: "rest", revive: { gold: 1000, full: true } });
+spell("Lesser Restoration", 2, { use: "heal", cure: { gold: 0, stone: false }, missing: "disease and poison" });
+spell("Greater Restoration", 5, { use: "heal", cure: { gold: 100, stone: true }, missing: "exhaustion, charms and lost ability scores" });
 
 export const spellByName = new Map(SPELLS.map((s, i) => [s.name, i]));
 /** Damage and healing spells that are not modelled, and why. */
@@ -188,8 +192,6 @@ export const NOT_MODELLED: Record<string, string> = {
   "Prismatic Wall": "only hurts what walks through it",
   Tsunami: "takes a minute to cast",
   "Wall of Sand": "deals no damage",
-  "Lesser Restoration": "waits for monster abilities that cause conditions",
-  "Greater Restoration": "waits for monster abilities that cause conditions",
   Reincarnate: "marked NEEDS DESIGN in the Spell Compendium",
   "Soul Cage": "cast when a humanoid dies, not on the caster's turn",
 };
