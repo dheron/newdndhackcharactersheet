@@ -17,14 +17,14 @@ for (const s of readFileSync(new URL("../../sources/spell-compendium.md", import
   text.set(/\*\*(.+?)\*\*/.exec(s)![1]!, s.replace(/\*\*|\\/g, ""));
 const SAVE = { death: "Death/Paralyze save", petri: "Petrification/Polymorph save", blast: "Blast/Barrage save", spell: "Spell save", item: "Spell save" };
 
-test("every damage and healing spell is modelled or listed with a reason", () => {
-  const all = [...groups.groups.damage, ...groups.groups.healing];
+test("every damage, healing and control spell is modelled or listed with a reason", () => {
+  const all = [...groups.groups.damage, ...groups.groups.healing, ...groups.groups.control];
   for (const s of all) expect(spellByName.has(s) !== s in NOT_MODELLED, s).toBe(true);
   expect(SPELLS.length).toBe(all.length - Object.keys(NOT_MODELLED).length);
   for (const s of SPELLS) expect(COMBAT_SPELLS).toContain(s.name);
 });
 
-for (const s of SPELLS)
+for (const s of SPELLS.filter((x) => x.use !== "control" && x.use !== "react"))
   test(`${s.name} matches the Spell Compendium`, () => {
     const t = text.get(s.name)!;
     const [body, higher = ""] = t.split("*Higher:");
@@ -177,15 +177,15 @@ test("high slots only when they help, and slots never run below zero", () => {
   const stats = new Stats();
   for (const startLevel of [5, 11, 16, 18]) {
     const run = new Campaign(stats, { startLevel });
-    for (let i = 0; i < 300; i++) {
+    for (let i = 0; i < 700; i++) {
       run.run(i, STYLES[i % 2]!);
       for (const x of run.party) for (const n of x.slots) expect(n).toBeGreaterThanOrEqual(0);
     }
   }
   // Bringing back the dead and the petrified at high level, and Life Transference, are too rare to count on here. Each has a test of its own.
-  const unused = SPELLS.filter((s, i) => stats.spell.casts[i] === 0 && !["Resurrection", "Raise Dead", "Greater Restoration", "Life Transference"].includes(s.name)).map((x) => x.name);
+  const unused = SPELLS.filter((s, i) => stats.spell.casts[i] === 0 && s.use !== "control" && s.use !== "react" && !["Resurrection", "Raise Dead", "Greater Restoration", "Life Transference"].includes(s.name)).map((x) => x.name);
   expect(unused).toEqual([]);
-});
+}, 60000);
 
 test("a caster who falls loses the announced spell, even if healed in the same round", () => {
   const dice = new Dice();

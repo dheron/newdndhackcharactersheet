@@ -35,6 +35,8 @@ export interface Options {
   noItems?: boolean;
   /** Only magic weapons, or only magic armour, are used. */
   only?: "Weapon" | "Armour";
+  /** Every fight is won untouched, to see what treasure alone gives a party that lives. */
+  charmed?: boolean;
   /** The party buys no armour, to compare with. */
   noArmour?: boolean;
   /** Build ids for a fixed party; random when missing. */
@@ -57,6 +59,8 @@ export class Campaign {
   /** Magic weapons and armour nobody is using. */
   private stash: Found[] = [];
   private hours = 0;
+  /** Magic weapons and armour found so far: Common, Uncommon, then Rare or better, weapon then armour. */
+  private readonly haul = [0, 0, 0, 0, 0, 0];
   private restedAt = -999;
   private missing = 0;
   /** The dead whose bodies the party has, until the next long rest. */
@@ -80,6 +84,7 @@ export class Campaign {
     dice.seed(seed);
     Object.assign(this, { party: [], gold: 0, spent: 0, hoard: 0, hours: 0, restedAt: -999, missing: 0, bodies: [], stash: [], roomsSince: 0, failure: null, seed, rooms: 0, style, log });
     this.spareArmour.clear();
+    this.haul.fill(0);
     for (let i = 0; i < SETTINGS.partySize; i++) this.join(this.options.party?.[i]);
     if (this.options.startLevel) this.raise(this.options.startLevel);
     else this.shop(1);
@@ -96,7 +101,10 @@ export class Campaign {
     while (this.rooms < SETTINGS.maxRooms) {
       level = this.averageLevel();
       if (level > best) {
-        for (let l = best + 1; l <= level; l++) stats.level.reached[l]!++;
+        for (let l = best + 1; l <= level; l++) {
+          stats.level.reached[l]!++;
+          this.weigh(l);
+        }
         best = level;
       }
       if (level >= 20) {
@@ -115,6 +123,23 @@ export class Campaign {
     }
     stats.stalled++;
     return end("stalled");
+  }
+
+  /** What the party has found so far against what it should have by this level. */
+  private weigh(level: number): void {
+    const { stats, haul } = this;
+    const want = EXPECTED[level - 1]!;
+    let met = 0;
+    haul.forEach((n, i) => {
+      stats.haul[level * 6 + i]! += n;
+      if (n < want[i]!) return;
+      stats.haulMet[level * 6 + i]!++;
+      met++;
+    });
+    if (met === 6) stats.haulAll[level]!++;
+    const total = (a: readonly number[], k: number) => a[k]! + a[k + 2]! + a[k + 4]!;
+    if (total(haul, 0) >= total(want, 0)) stats.haulWeapons[level]!++;
+    if (total(haul, 1) >= total(want, 1)) stats.haulArmour[level]!++;
   }
 
   /** The party's average level, rounded down. The dungeon level is the same (the worksheet assumes they match). */
@@ -284,7 +309,7 @@ export class Campaign {
       last = m.id;
     }
     fight.gold = this.gold;
-    const outcome = fight.run(party, e.monsters, this.style, stats, this.log);
+    const outcome = this.options.charmed ? fight.skip() : fight.run(party, e.monsters, this.style, stats, this.log);
     const won = outcome !== "lost";
     S.raiseSpend[level]! += this.gold - fight.gold;
     this.spent += this.gold - fight.gold;
@@ -299,7 +324,7 @@ export class Campaign {
         kind: KIND_NAMES[e.kind]!, monsters: list(e), surprised: fight.surprised, rounds: fight.rounds, roomsSinceLongRest: this.roomsSince,
         party: party.map((c) => ({ build: c.build.name, race: c.race.name, level: c.level, hp: c.startHp, maxHp: c.maxHp, ac: c.ac, hitDice: c.hitDice })),
       };
-      for (const c of party) if (!c.dead) fight.die(c, stats, MONSTERS[c.downedBy] ?? null, null);
+      for (const c of party) if (!c.dead) fight.die(c, stats, MONSTERS[c.downedBy] ?? main, null);
       S.wipes[level]!++;
       stats.cellWipes[cell]!++;
       stats.mainWipes[main.id]!++;
@@ -424,7 +449,7 @@ export class Campaign {
       c.hp = Math.min(c.hp, c.maxHp);
       if (this.log) this.log(`  ${c.build.name} wastes away: ${c.maxHp} hit points at most`);
       if (c.maxHp > 0) continue;
-      this.fight.die(c, this.stats, MONSTERS[c.downedBy] ?? null, this.log);
+      this.fight.die(c, this.stats, MONSTERS[c.cursedBy] ?? null, this.log);
       this.stats.level.deaths[this.averageLevel()]!++;
       this.missing++;
       this.stash.push(...strip(c));
@@ -449,6 +474,8 @@ export class Campaign {
       value += i.value;
       stats.itemsFound[i.id]!++;
       if (this.options.noItems || !/ (Weapon|Armour) /.test(i.name) || (this.options.only && !i.name.includes(` ${this.options.only} `))) continue;
+      // Counted by what the loot table rolled, even where the item sheet has no such item.
+      this.haul[Math.min(2, i.rarity) * 2 + (/ Weapon /.test(i.name) ? 0 : 1)]!++;
       const item = fromTable(i.name, dice);
       if (!item) stats.blanks++;
       else {
@@ -733,7 +760,7 @@ function upgrade(c: Character, name: string): boolean {
 }
 
 /** Weapons and armour a party is expected to have found in all by each level: Weapon +1, Armour +1, Weapon +2, Armour +2, Weapon +3, Armour +3 (Loot and Magic Item Economy). */
-const EXPECTED = [
+export const EXPECTED = [
   [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0], [2, 0, 0, 0, 0, 0], [3, 1, 0, 0, 0, 0],
   [4, 1, 0, 0, 0, 0], [5, 2, 1, 0, 0, 0], [6, 2, 1, 1, 0, 0], [8, 3, 2, 1, 0, 0], [8, 4, 2, 2, 0, 0],
   [8, 4, 3, 2, 0, 0], [8, 4, 3, 3, 1, 0], [8, 4, 3, 3, 2, 0], [8, 4, 4, 3, 3, 0], [8, 4, 5, 4, 3, 1],

@@ -1,5 +1,6 @@
 import data from "../data/monsters.json";
 import { KIT, PLAIN, type Loaded } from "./abilities";
+import { STEADY, type Guard } from "./control";
 import type { Damage, SaveKind } from "./spells";
 
 export interface Attack { count: number; name: string; hit: number; ranged: boolean; dice: number[][]; flat: number; /** Dice that are not weapon damage: fire, poison and so on, by place in the list. */ other?: Record<string, Damage> }
@@ -18,6 +19,12 @@ export interface Monster {
   meleeToo: Option | null;
   rangedToo: Option | null;
   int: number;
+  wis: number;
+  /** A place in SIZES. */
+  size: number;
+  /** Conditions it is immune to, and those it saves against with advantage. */
+  immune: Guard[];
+  steady: Guard[];
   str: number;
   dex: number;
   con: number;
@@ -54,7 +61,7 @@ export const MONSTERS: Monster[] = data.monsters.map((m, id) => {
   const other = (ranged: boolean) => (special(best(ranged)) ? null : (options.find((o) => o.ranged === ranged && special(o)) ?? null));
   return {
     id, name: m.name, type: m.type, dl: m.dl, xp: m.xp, ac: m.ac, hp: m.hp,
-    melee: best(false), ranged: best(true), meleeToo: other(false), rangedToo: other(true), int: m.int, str: m.str, dex: m.dex, con: m.con, kit, saves: m.saves, takes: m.takes as Monster["takes"], guard: (m as { guard?: Monster["guard"] }).guard ?? null, picky: "guard" in m || ["bludgeoning", "piercing", "slashing"].some((d) => d in m.takes), holdable: !("holdable" in m), magic: (m as unknown as { magic?: Monster["magic"] }).magic ?? {}, danger: Math.max(0, ...options.map((o) => o.average)), finishes: (m as { finishes?: boolean }).finishes ?? false, once: m.name === "Piercer",
+    melee: best(false), ranged: best(true), meleeToo: other(false), rangedToo: other(true), int: m.int, wis: m.wis, size: m.size, immune: (m as { immune?: Guard[] }).immune ?? [], steady: m.abilities.flatMap((a) => STEADY[a.replace(/ \(.*/, "")] ?? []), str: m.str, dex: m.dex, con: m.con, kit, saves: m.saves, takes: m.takes as Monster["takes"], guard: (m as { guard?: Monster["guard"] }).guard ?? null, picky: "guard" in m || ["bludgeoning", "piercing", "slashing"].some((d) => d in m.takes), holdable: !("holdable" in m), magic: (m as unknown as { magic?: Monster["magic"] }).magic ?? {}, danger: Math.max(0, ...options.map((o) => o.average)), finishes: (m as { finishes?: boolean }).finishes ?? false, once: m.name === "Piercer",
     note: (m as { note?: string }).note ?? null, abilities: m.abilities, defences: m.defences,
   };
 });

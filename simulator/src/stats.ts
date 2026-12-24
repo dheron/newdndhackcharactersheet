@@ -17,7 +17,9 @@ export type MonsterField = (typeof MONSTER_FIELDS)[number];
 export const BUILD_FIELDS = ["made", "fights", "downs", "deaths", "damage", "taken", "kills"] as const;
 export type BuildField = (typeof BUILD_FIELDS)[number];
 
-export const SPELL_FIELDS = ["casts", "spoiled", "uses", "slots", "damage", "enemies", "kills", "healed", "revived", "cured", "castsAtLevel"] as const;
+export const SPELL_FIELDS = ["casts", "spoiled", "uses", "slots", "damage", "enemies", "kills", "healed", "revived", "cured", "castsAtLevel",
+  // Control spells. tries: enemies it was cast at. landed: those it took hold of. turns: turns they lost. hindered: turns they took in spite of it. removed: out of the fight for good.
+  "tries", "landed", "turns", "hindered", "removed"] as const;
 export type SpellField = (typeof SPELL_FIELDS)[number];
 
 export const GEAR_FIELDS = ["found", "turns", "hits", "damage", "extra", "kills", "procs", "tried", "useful", "ac", "fights", "wipes"] as const;
@@ -70,6 +72,14 @@ export class Stats {
   trick = Object.fromEntries(TRICK_FIELDS.map((f) => [f, new Array<number>(TRICKS).fill(0)])) as Record<TrickField, number[]>;
   /** Magic weapons and armour, by line of the Magic Items sheet. tried and useful: random characters offered one, and those it improves. */
   gear = Object.fromEntries(GEAR_FIELDS.map((f) => [f, new Array<number>(GEAR.length).fill(0)])) as Record<GearField, number[]>;
+  /** Magic weapons and armour found by the time a party first reached a level, against what is expected by then.
+   * Lines of 6: Common, Uncommon, then Rare or better, weapon then armour. haulMet: parties with at least the expected number. */
+  haul = new Array<number>(21 * 6).fill(0);
+  haulMet = new Array<number>(21 * 6).fill(0);
+  /** Parties with enough weapons in all, enough armour in all, and enough of everything. */
+  haulWeapons = new Array<number>(21).fill(0);
+  haulArmour = new Array<number>(21).fill(0);
+  haulAll = new Array<number>(21).fill(0);
   /** Items found that match nothing in the sheet. */
   blanks = 0;
   /** Fights in which nobody standing could hurt any enemy left, by monster. */

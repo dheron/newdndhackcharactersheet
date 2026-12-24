@@ -217,10 +217,14 @@ export class Character {
   crowded = false;
   /** The spell announced this turn, or -1. */
   casting = -1;
+  /** The last round it used its reaction to counter a spell. */
+  countered = 0;
   castSlot = 0;
   running: Running[] = [];
   /** The monster that last dropped this character, so a later death counts against it. */
   downedBy = -1;
+  /** The monster that cursed or infected it. */
+  cursedBy = -1;
   /** The ally trying to stabilise this character this turn. */
   helper: Character | null = null;
   /** The ally shaking this character awake. */

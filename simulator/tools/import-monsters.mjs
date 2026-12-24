@@ -8,6 +8,8 @@ if (!path) throw new Error("Give the path to monster-manual.md");
 const text = readFileSync(path, "utf8").replaceAll("\u2212", "-");
 const num = (s) => Number(String(s).replaceAll(",", ""));
 const DAMAGE = ["acid", "cold", "fire", "lightning", "poison", "force", "psychic", "necrotic", "radiant", "bludgeoning", "piercing", "slashing"];
+const CONDITIONS = ["charm", "fear", "paralysis", "stunned", "sleep", "blinded", "prone", "restrained", "petrified", "polymorph", "maze", "poisoned"];
+const SIZES = ["Tiny", "Small", "Medium", "Large", "Huge", "Gargantuan"];
 const DL = { "1/4": 0.25, "1/2": 0.5 };
 
 // Attack lines the pattern cannot say on its own. Each is listed in the report.
@@ -86,6 +88,8 @@ for (const block of text.split(/\n### /).slice(1)) {
       if (DAMAGE.includes(w)) takes[w] = { Resist: 0.5, Immune: 0, Vulnerable: 2 }[word];
       if (word === "Immune" && w === "restrained") holdable = false;
     }
+  // Conditions it is immune to.
+  const immune = [...new Set([...italic.replaceAll("*", "").matchAll(/Immune ([^;]+?)(?=, (?:Resist|Immune|Vulnerable) |;|$)/g)].flatMap((m) => m[1].split(", ")).map((w) => w.trim().toLowerCase()).map((w) => (w === "paralyzed" ? "paralysis" : w)).filter((w) => CONDITIONS.includes(w)))];
   const magic = {};
   const resist = /\*\*Magic Resistance:\*\* .*? \+(\d+) bonus/.exec(block);
   if (resist) magic.bonus = Number(resist[1]);
@@ -97,7 +101,7 @@ for (const block of text.split(/\n### /).slice(1)) {
   // "4d6": regains that much. "all": regains what it would have taken.
   for (const [, type, d] of block.matchAll(/\*\*(Lightning|Fire) Absorption:\*\*.*?regains (4d6|that many)/g)) (magic.absorbs ??= {})[type.toLowerCase()] = d === "4d6" ? "4d6" : "all";
   monsters.push({
-    name, str: score("STR"), dex: score("DEX"), con: score("CON"), saves: { death: score("DEATH"), petri: score("PETRI"), blast: score("BLAST"), spell: score("SPELL"), item: score("ITEM") }, takes, ...(Object.keys(guard).length ? { guard } : {}), ...(holdable ? {} : { holdable }), ...(Object.keys(magic).length ? { magic } : {}), int, ...(finishes ? { finishes } : {}), type: r[1], dl: DL[r[2]] ?? Number(r[2]), xp: num(r[3]), ac: Number(def[1]), hp: num(def[2]),
+    name, str: score("STR"), dex: score("DEX"), con: score("CON"), saves: { death: score("DEATH"), petri: score("PETRI"), blast: score("BLAST"), spell: score("SPELL"), item: score("ITEM") }, takes, ...(Object.keys(guard).length ? { guard } : {}), ...(holdable ? {} : { holdable }), ...(Object.keys(magic).length ? { magic } : {}), int, ...(finishes ? { finishes } : {}), type: r[1], size: SIZES.indexOf(/^\w+, (\w+)/.exec(head[2])[1]), wis: score("WIS"), ...(immune.length ? { immune } : {}), dl: DL[r[2]] ?? Number(r[2]), xp: num(r[3]), ac: Number(def[1]), hp: num(def[2]),
     options, ...(SPECIAL[name] ? { note: SPECIAL[name].note } : {}), defences, abilities,
   });
 }

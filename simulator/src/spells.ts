@@ -1,5 +1,6 @@
 // What each modelled spell does, from the Spell Compendium. Numbers are checked against its text by simulator/tests.
 // There is no map, so areas follow David's rule: the most dangerous enemy, and a 50% chance for each other one.
+import { F, type Control, type Guard } from "./control";
 import type { Dice } from "./rng";
 
 export type Damage = "acid" | "cold" | "fire" | "lightning" | "poison" | "force" | "psychic" | "necrotic" | "radiant" | "bludgeoning" | "piercing" | "slashing";
@@ -11,7 +12,7 @@ const D = (n: number, s: number, type: Part["type"], up = 0, flat = 0, per = 1):
 export interface Spell {
   name: string;
   level: number;
-  use: "attack" | "heal" | "rest";
+  use: "attack" | "heal" | "rest" | "control" | "react";
   /** Hits an area by David's rule. */
   area: boolean;
   /** Separate enemies the caster picks (Chain Lightning, Steel Wind Strike), and more for each higher slot. */
@@ -36,8 +37,8 @@ export interface Spell {
    * when: it hurts at the start or the end of a creature's turn. now: it also hurts on appearing. ram: moving it hurts too.
    * parts and save: for later turns, where they differ from the first. grows: Acid Storm's damage by round. */
   stays: { when: "start" | "end"; now: boolean; ram: boolean; save: SaveKind | null; parts: Part[]; grows: boolean } | null;
-  /** Holds the target, which spends its actions on Strength (or Dexterity) checks to get free. */
-  holds: "STR" | "STRDEX" | null;
+  /** Holds the target, which spends its actions on Strength (or Dexterity) checks to get free. ACTION: one action, no check. */
+  holds: "STR" | "STRDEX" | "ACTION" | null;
   /** The caster can do it again on later turns, using its action or for free. */
   again: { action: boolean; uses: number; upUses: number; auto: boolean; parts: Part[] | null } | null;
   /** Nothing happens on the turn it is cast. */
@@ -45,7 +46,9 @@ export interface Spell {
   noEffect: string[];
   weakTo: string[];
   minInt: number;
-  special: "drain" | "kill" | "prismatic" | "spare" | null;
+  special: "drain" | "kill" | "prismatic" | "spare" | "dispel" | "calm" | "wind" | "shell" | "word" | null;
+  /** What a control spell does to monsters. */
+  control: Control | null;
   heal: { n: number; s: number; flat: number; up: number; upFlat: number; all: boolean; full: boolean } | null;
   revive: { gold: number; full: boolean } | null;
   /** Ends conditions. stone: petrification or a lost mind; otherwise paralysis or blindness. */
@@ -62,7 +65,7 @@ function spell(name: string, level: number, o: Over): void {
   const { again, after, stays, ...rest } = o;
   SPELLS.push({
     name, level, use: "attack", area: false, picks: 0, upPicks: 0, attack: null, floats: false, rays: 0, upRays: 0, save: null, half: false,
-    parts: [], burst: null, lasts: null, holds: null, slow: false, noEffect: [], weakTo: [], minInt: 0, special: null, heal: null, revive: null, cure: null, missing: "",
+    parts: [], burst: null, lasts: null, holds: null, slow: false, noEffect: [], weakTo: [], minInt: 0, special: null, control: null, heal: null, revive: null, cure: null, missing: "",
     ...rest,
     after: after ? { parts: after } : null,
     stays: stays ? { when: "start", now: false, ram: false, save: rest.burst?.save ?? rest.save ?? null, parts: rest.burst?.parts ?? rest.parts ?? [], grows: false, ...stays } : null,
@@ -186,13 +189,115 @@ spell("Resurrection", 7, { use: "rest", revive: { gold: 1000, full: true } });
 spell("Lesser Restoration", 2, { use: "heal", cure: { gold: 0, stone: false }, missing: "disease and poison" });
 spell("Greater Restoration", 5, { use: "heal", cure: { gold: 100, stone: true }, missing: "exhaustion, charms and lost ability scores" });
 
+// Control: what each does to monsters. A minute is 10 rounds. An hour or more is longer than any fight.
+const MINUTE = 10;
+const TEN_MINUTES = 100;
+const HOURS = Infinity;
+type Hold = Partial<Control> & { state?: number };
+const control = (name: string, level: number, save: SaveKind | null, k: Hold, over: Over = {}) =>
+  spell(name, level, { use: "control", save, control: { state: 0, rounds: MINUTE, tags: [], ...k }, ...over });
+const wide: Over = { area: true };
+/** One creature, and one more for each higher slot. */
+const more: Over = { picks: 1, upPicks: 1 };
+const breathless = ["Undead", "Construct", "Elemental"];
+const human = ["Humanoid"];
+const charmed = { state: F.CHARMED, tags: ["charm"] as Guard[], wary: true, rounds: HOURS };
+const ruled = { state: F.DOMINATED, tags: ["charm"] as Guard[], wary: true };
+const slumber = { state: F.ASLEEP, tags: ["sleep"] as Guard[], fragile: true, shake: true };
+const pinned = { tags: ["restrained"] as Guard[] };
+// 1st level
+control("Animal Friendship", 1, "spell", { ...charmed, wary: false, only: ["Beast"], maxInt: 3, fragile: true });
+control("Bane", 1, "spell", { state: F.BANED }, { picks: 3, upPicks: 1 });
+control("Cause Fear", 1, "spell", { state: F.FRIGHTENED, tags: ["fear"] }, more);
+control("Charm Mammal", 1, "spell", { ...charmed, mammals: true }, more);
+control("Charm Person", 1, "spell", { ...charmed, only: human }, more);
+control("Color Spray", 1, null, { state: F.BLINDED, tags: ["blinded"], rounds: 1, pool: { n: 6, s: 10, up: 2 } }, wide);
+control("Command", 1, "spell", { state: F.STALLED, rounds: 1 }, { ...more, missing: "words other than halt" });
+control("Compelled Duel", 1, "spell", { state: F.DUELLING }, { missing: "the 30 ft limit" });
+control("Entangle", 1, "spell", pinned, { ...wide, holds: "STR" });
+control("Faerie Fire", 1, "spell", { state: F.OUTLINED }, wide);
+control("Grease", 1, "spell", { state: F.PRONE, tags: ["prone"], rounds: 2 }, { ...wide, stays: { when: "end", now: true }, missing: "setting it on fire" });
+control("Sleep", 1, null, { ...slumber, pool: { n: 5, s: 8, up: 2 } }, wide);
+control("Tasha's Hideous Laughter", 1, "spell", { state: F.STALLED | F.PRONE }, { minInt: 4 });
+// 2nd level
+control("Blindness/Deafness", 2, "spell", { state: F.BLINDED, tags: ["blinded"] }, { ...more, missing: "deafness" });
+spell("Calm Emotions", 2, { use: "control", special: "calm", missing: "making enemies indifferent, which ends as soon as one of them is hurt" });
+control("Charm Person or Mammal", 2, "spell", { ...charmed, only: human, mammals: true }, more);
+control("Crown of Madness", 2, "spell", { state: F.DOMINATED, tags: ["charm"], only: human, rounds: 1, maintain: true }, { again: { action: true } });
+control("Hold Person", 2, "death", { state: F.PARALYZED, tags: ["paralysis"], only: human }, more);
+control("Levitate", 2, "spell", { state: F.ALOFT, rounds: TEN_MINUTES, maxSize: 2 }, { missing: "weight: Medium and smaller creatures are taken to weigh 500 lb or less" });
+control("Pyrotechnics", 2, "spell", { state: F.BLINDED, tags: ["blinded"], rounds: 1 }, { ...wide, missing: "smoke; the party is taken to carry a flame" });
+control("Ray of Enfeeblement", 2, "spell", { state: F.ENFEEBLED });
+control("Silence", 2, null, { rounds: TEN_MINUTES }, { ...wide, stays: { save: null }, missing: "deafness" });
+control("Stinking Cloud", 2, "spell", { state: F.STALLED, tags: ["poisoned"], rounds: 1 }, { ...wide, stays: {}, noEffect: breathless, missing: "blocking sight" });
+spell("Warding Wind", 2, { use: "control", special: "wind", missing: "everything but ranged attacks" });
+control("Web", 2, "spell", pinned, { ...wide, holds: "STR", stays: {}, missing: "burning the webs" });
+// 3rd level
+control("Bestow Curse", 3, "spell", { state: F.CURSED }, { missing: "every curse but the wasted action" });
+spell("Counterspell", 3, { use: "react" });
+spell("Dispel Magic", 3, { use: "control", special: "dispel", missing: "ending spells on enemies" });
+control("Fear", 3, "spell", { state: F.FLEEING, tags: ["fear"] }, { ...wide, missing: "dropping what it holds" });
+control("Hold Animal", 3, "death", { state: F.PARALYZED, tags: ["paralysis"], only: ["Beast"] }, more);
+control("Hypnotic Pattern", 3, "spell", { state: F.TRANCE, tags: ["charm"], fragile: true, shake: true }, wide);
+control("Sleet Storm", 3, "spell", { state: F.PRONE, tags: ["prone"], rounds: 2 }, { ...wide, stays: {}, missing: "blocking sight" });
+control("Slow", 3, "spell", { state: F.SLOWED, slows: true }, { picks: 6 });
+control("Suggestion", 3, "spell", { state: F.GONE, rounds: HOURS }, { minInt: 6, missing: "wording: the target is told to leave, and does" });
+spell("Wall of Water", 3, { use: "control", special: "wind", missing: "everything but ranged attacks" });
+// 4th level
+control("Banishment", 4, "spell", { state: F.GONE, shaken: true, home: true }, more);
+control("Charm Monster", 4, "spell", charmed, more);
+control("Compulsion", 4, "spell", { state: F.AWAY, all: true });
+control("Confusion", 4, "spell", { state: F.CONFUSED }, wide);
+control("Dominate Beast", 4, "spell", { ...ruled, only: ["Beast"] });
+control("Elemental Bane", 4, "spell", { state: F.LAID_OPEN }, more);
+control("Hold Plant", 4, "death", { state: F.STALLED, only: ["Plant", "Green Slime"] }, { picks: 4 });
+control("Otiluke's Resilient Sphere", 4, "spell", { state: F.GONE, maxSize: 3 });
+control("Polymorph", 4, "petri", { state: F.GONE, tags: ["polymorph"], shape: true, rounds: HOURS }, { missing: "the beast itself: it is taken to be harmless and left alone" });
+control("Watery Sphere", 4, "spell", { ...pinned, maxSize: 2, most: 4 }, { ...wide, holds: "STR", missing: "carrying them off" });
+// 5th level
+spell("Antilife Shell", 5, { use: "control", special: "shell", missing: "being cast by someone in the front line" });
+spell("Control Winds", 5, { use: "control", special: "wind", missing: "Downdraft and Updraft" });
+control("Dominate Person", 5, "spell", { ...ruled, only: human });
+control("Hold Monster", 5, "death", { state: F.PARALYZED, tags: ["paralysis"] }, { ...more, noEffect: ["Undead"] });
+control("Telekinesis", 5, "spell", { state: F.RESTRAINED | F.AWAY, ...pinned, rounds: 1, maxSize: 4 }, { again: { action: true, uses: 99 }, missing: "moving objects" });
+control("Transmute Rock", 5, "spell", { ...pinned, rounds: HOURS }, { ...wide, holds: "ACTION", missing: "every use but mud on the ground, and saves on later turns" });
+control("Wall of Force", 5, null, { state: F.GONE, rounds: TEN_MINUTES }, { ...wide, missing: "every shape but a dome over enemies" });
+// 6th level
+control("Eyebite", 6, "spell", { ...slumber, once: true }, { again: { action: true }, missing: "every effect but Asleep" });
+control("Flesh to Stone", 6, "petri", { forGood: true, tags: ["petrified"], shape: true }, { noEffect: ["Construct", "Elemental", "Ooze", "Plant", "Undead"], missing: "what counts as flesh: constructs, elementals, oozes, plants and undead are taken not to" });
+control("Mass Suggestion", 6, "spell", { state: F.GONE, rounds: HOURS }, { picks: 12, minInt: 6, missing: "wording: the targets are told to leave, and do" });
+control("Otto's Irresistible Dance", 6, null, { state: F.DANCING, tags: ["charm"] });
+control("Scatter", 6, "spell", { state: F.ALOFT, rounds: 2 }, { picks: 5, missing: "speed: enemies are taken to need two turns to come back 120 ft" });
+// 7th level
+control("Divine Word", 7, "death", { all: true }, { special: "word", missing: "deafness" });
+control("Forcecage", 7, null, { state: F.GONE, rounds: HOURS, gold: 1500 }, { missing: "the gaps between the bars of the larger cage" });
+control("Power Word Pain", 7, null, { state: F.PAINED, tags: ["charm"], maxHp: 100, rounds: [1, 4] });
+control("Power Word Stun", 7, null, { state: F.STUNNED, tags: ["stunned"], maxHp: 150, rounds: [1, 4] });
+control("Reverse Gravity", 7, "blast", { state: F.ALOFT }, { ...wide, missing: "falling damage, as ceilings have no height" });
+// 8th and 9th level
+control("Dominate Monster", 8, "spell", { ...ruled, rounds: HOURS });
+control("Maze", 8, null, { state: F.GONE, tags: ["maze"], maze: true, rounds: TEN_MINUTES });
+control("Mass Polymorph", 9, "petri", { state: F.GONE, tags: ["polymorph"], shape: true, rounds: HOURS }, { picks: 10, missing: "the beasts themselves: they are taken to be harmless and left alone" });
+control("True Polymorph", 9, "petri", { forGood: true, tags: ["polymorph"], shape: true }, { missing: "every use but turning an enemy into an object" });
+
 export const spellByName = new Map(SPELLS.map((s, i) => [s.name, i]));
-/** Damage and healing spells that are not modelled, and why. */
+/** Damage, healing and control spells that are not modelled, and why. */
 export const NOT_MODELLED: Record<string, string> = {
   "Prismatic Wall": "only hurts what walks through it",
   Tsunami: "takes a minute to cast",
   "Wall of Sand": "deals no damage",
   Reincarnate: "marked NEEDS DESIGN in the Spell Compendium",
+  Darkness: "blinds both sides alike without a map",
+  "Fog Cloud": "blinds both sides alike without a map",
+  Earthbind: "nothing flies in the simulator",
+  "Gust of Wind": "only pushes, and there is no map",
+  "Grasping Vine": "only pulls, and there is no map",
+  "Plant Growth": "only slows movement, and there is no map",
+  "Control Water": "needs a body of water",
+  "Wall of Stone": "needs a map: enemies go round it or break through",
+  "Antimagic Field": "shuts off the party's own magic as much as the enemy's, and needs a map",
+  Imprisonment: "takes a minute to cast",
+  "Time Stop": "the extra turns only help with protection spells, which come next",
   "Soul Cage": "cast when a humanoid dies, not on the caster's turn",
 };
 

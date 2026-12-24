@@ -12,7 +12,8 @@ import { Stats, add } from "./stats";
 
 interface Job { from: number; to: number; seed: number; styles: number[]; options: Options; check: number; items: number; /** This worker, and how many share the two checks. */ core: number; cores: number }
 /** levels: the level check, all start levels together. items: the item check. */
-interface Done { stats: Stats[]; failures: Failure[]; levels: Stats; items: Stats }
+interface Done { stats: Stats[]; failures: Failure[]; levels: Stats; items: Stats; treasure: Stats }
+const TREASURE = 1000;
 
 /** Runs a slice of campaigns. Even seeds are cautious and odd seeds reckless when both are asked for. */
 function work(job: Job): Done {
@@ -38,7 +39,11 @@ function work(job: Job): Done {
     shop.offerGear(g, job.seed + i);
     if (g.kind === "Weapon") shop.testGear(g, job.seed + i);
   }
-  return { stats, failures, levels, items };
+  // The treasure check: parties that always win, to see what the loot tables give up to level 20.
+  const treasure = new Stats();
+  const lucky = new Campaign(treasure, { charmed: true });
+  if (job.items > 0) for (let i = job.core; i < TREASURE; i += job.cores) lucky.run(job.seed + i, STYLES[i % 2]!);
+  return { stats, failures, levels, items, treasure };
 }
 
 async function main(): Promise<void> {
@@ -112,10 +117,11 @@ async function main(): Promise<void> {
   const stats = STYLES.map((_, s) => parts.map((p) => p.stats[s]!).reduce(add, new Stats()));
   const levels = parts.map((p) => p.levels).reduce(add, new Stats());
   const itemStats = parts.map((p) => p.items).reduce(add, new Stats());
+  const treasure = parts.map((p) => p.treasure).reduce(add, new Stats());
   const failures = parts.flatMap((p) => p.failures).sort((a, b) => a.seed - b.seed);
   mkdirSync(out, { recursive: true });
   writeFileSync(`${out}/failures.jsonl`, failures.map((f) => JSON.stringify(f)).join("\n") + "\n");
-  writeReport(`${out}/report.html`, { stats, levels, check, items: itemStats, itemCheck, failures, total, seed, seconds, cores, options });
+  writeReport(`${out}/report.html`, { stats, levels, check, items: itemStats, treasure, itemCheck, failures, total, seed, seconds, cores, options });
   const fights = [...stats, levels, itemStats].reduce((t, s) => t + [...s.level.roomFights, ...s.level.wanderFights].reduce((a, b) => a + b, 0), 0);
   console.log(`${total} campaigns, ${fights} fights in ${seconds.toFixed(1)} s on ${cores} cores (${Math.round(fights / seconds)} fights a second${check ? `, including a level check of ${check} parties at each level` : ""})`);
   stats.forEach((s, i) => s.campaigns && console.log(`${STYLES[i]!.name}: ${s.campaigns} campaigns, ${s.finished} reached level 20, ${s.stalled} stopped at the room limit\n  parties reaching each level: ${s.level.reached.slice(1).join(" ")}`));

@@ -1,6 +1,6 @@
 # Dungeon simulator: plan
 
-Status: the campaign loop, damage and healing spells, monster abilities, and magic weapons and armour are built (`simulator/README.md`). Next: control spells (David). The base characters are waiting for David's review (`docs/simulator-base-characters.md`).
+Status: the campaign loop, damage, healing and control spells, monster abilities, and magic weapons and armour are built (`simulator/README.md`). Next: protection, weapon and summoning spells. The base characters are waiting for David's review (`docs/simulator-base-characters.md`).
 
 ## Goal
 
@@ -175,7 +175,7 @@ A party that surprises the monsters gets a bonus round, and then initiative coun
 
 **Picking spells (built).** Half the picks follow the build's priority list. The other half are random combat spells from the class list, so every combat spell gets tested. There are 263 combat spells, sorted by Claude in `simulator/data/combat-spells.json`.
 
-**Casting spells (approved; damage and healing built, steps 1, 2, 5 and 6).** Each turn a caster takes the first of these that fits:
+**Casting spells (approved; damage, healing and control built; step 4 waits for protection spells).** Each turn a caster takes the first of these that fits:
 
 1. **Heal** an ally who is down, or below a quarter of their hit points.
 2. **Area damage or area control,** if two or more enemies are standing.
@@ -208,8 +208,15 @@ Claude's assumptions, waiting for David:
 
 - A monster held by a spell spends its actions trying to get free. One with Intelligence 6 or more spends an action to put out a fire or wash off acid.
 - The party spends its Hit Dice between fights before it spends healing spells.
+- A dangerous enemy, worth a control spell of its own, is one whose attacks do 25% of an average character's hit points if they all hit.
+- An enemy put out of the way for an hour or more, or turned to stone or into a beast, counts as beaten and gives full XP. Suggestion tells its target to leave.
+- Celestials, elementals and fiends are the creatures from another plane for Banishment and Divine Word.
+- Immunities to control spells come from the Monster Manual's lists as written. Most undead and constructs do not list sleep, so Sleep works on them.
+- The party leaves alone anyone asleep, spellbound or in a duel until the others are beaten.
+- Monsters with Intelligence 6 or more shake sleeping friends awake. Monsters that know Counterspell and Dispel Magic use them whenever they can.
+- The rest are in every report, under "Choices that are not in the docs".
 
-**Order of work.** Damage and healing are done: 99 of 104. The other five are listed with a reason in `simulator/src/spells.ts`. Magic weapons and armour are done. Next come control (77), then protection (45) and weapon spells (25), then summoning (12). Spells not modelled yet are listed in every report, and a caster never picks one until it is.
+**Order of work.** Damage, healing and control are done: 165 of 181. The other 16 are listed with a reason in `simulator/src/spells.ts`. Magic weapons and armour are done. Next come protection (45) and weapon spells (25), then summoning (12). Spells not modelled yet are listed in every report, and a caster never picks one until it is.
 
 ## Monster abilities (built)
 
@@ -301,7 +308,7 @@ If most parties die early, few will reach the high levels. The report always sho
 
 ## Results so far
 
-10,000 campaigns each, run on 2026-12-24. No control spells, scrolls, potions or miscellaneous magic items, so these are not balance findings.
+10,000 campaigns each, run on 2026-12-24. No protection, weapon or summoning spells, scrolls, potions or miscellaneous magic items, so these are not balance findings.
 
 | Rules | Reached level 2 | Level 5 | Level 8 | Level 10 |
 |---|---|---|---|---|
@@ -312,10 +319,11 @@ If most parties die early, few will reach the high levels. The report always sho
 | The same, with monster abilities | 56% | 13% | 0.5% | 0.01% |
 | The same, with magic weapons and armour, and David's rulings on holds and statues | 56% | 13% | 0.7% | 0.01% |
 | The same, with silvered and blunt weapons bought | 56% | 13% | 0.7% | 0.01% |
+| The same, with control spells, and monsters' Counterspell and Dispel Magic | 57% | 15% | 0.9% | 0.02% |
 
-No party reached level 20. Groups of 3 to 5 monsters are still the main cause of failure. A party at full hit points loses 4% of those fights at dungeon level 1, 31% at level 10 and 62% at level 15. Before monster abilities it was 3%, 16% and 39%.
+No party reached level 20. Groups of 3 to 5 monsters are still the main cause of failure. A party at full hit points loses 3% of those fights at dungeon level 1, 27% at level 10 and 60% at level 15. Before monster abilities it was 3%, 16% and 39%.
 
-What gear is worth, 10,000 campaigns each:
+What gear is worth, 10,000 campaigns each, before control spells:
 
 | Buys armour | Magic items used | Reached level 5 | Level 7 |
 |---|---|---|---|
@@ -325,5 +333,18 @@ What gear is worth, 10,000 campaigns each:
 | Yes | Armour only | 12.1% | 1.8% |
 | Yes | Weapons only | 13.2% | 2.4% |
 | Yes | Weapons and armour | 13.4% | 2.8% |
+
+Magic weapons and armour found, against the baseline in Loot and Magic Item Economy. Had enough means at least the expected number in all, whatever the bonus:
+
+| Reaching level | Parties | Enough weapons | Enough armour | Met every column |
+|---|---|---|---|---|
+| 3 | 4,202 | 91% | 100% | 75% |
+| 5 | 1,506 | 82% | 84% | 29% |
+| 7 | 317 | 67% | 76% | 8% |
+| 10, if nobody ever died | 1,000 | 41% | 14% | 0% |
+| 15, if nobody ever died | 1,000 | 50% | 19% | 0% |
+| 20, if nobody ever died | 1,000 | 86% | 54% | 0% |
+
+Items +1 stop at about 3.3 of 8 weapons and 1.2 of 4 armours. At level 20 a party has 13.9 weapons of +3 or better where 5 are expected.
 
 Ordinary armour matters most. By level 5, 96% of characters have the best ordinary armour they can wear, and gold piles up with nothing to buy. Only 9% wear magic armour at level 5.
