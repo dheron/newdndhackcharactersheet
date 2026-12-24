@@ -1,0 +1,155 @@
+// The report: one self-contained HTML page.
+import { writeFileSync } from "node:fs";
+import type { Failure, Options } from "./campaign";
+import { BUILDS } from "./character";
+import { ITEMS, RARITIES } from "./dungeon";
+import { MONSTERS } from "./monsters";
+import { SETTINGS, STYLES } from "./settings";
+import { CELLS, Stats, add } from "./stats";
+
+export interface ReportData {
+  stats: Stats[]; levels: Stats; check: number; failures: Failure[];
+  total: number; seed: number; seconds: number; cores: number; options: Options;
+}
+
+const esc = (s: unknown) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+const int = (n: number) => Math.round(n).toLocaleString("en-US");
+const pct = (a: number, b: number, digits = 0) => (b === 0 ? "" : `${((100 * a) / b).toFixed(digits)}%`);
+const per = (a: number, b: number, digits = 1) => (b === 0 ? "" : (a / b).toFixed(digits));
+const sum = (x: number[]) => x.reduce((a, b) => a + b, 0);
+const dlText = (dl: number) => (dl === 0.25 ? "1/4" : dl === 0.5 ? "1/2" : String(dl));
+type Cell = string | number;
+function table(head: string[], rows: Cell[][], left = 1): string {
+  const cls = (i: number) => (i < left ? ' class="l"' : "");
+  return `<div class="scroll"><table><thead><tr>${head.map((h, i) => `<th${cls(i)}>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows
+    .map((r) => `<tr>${r.map((c, i) => `<td${cls(i)}>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+}
+const LEVELS = Array.from({ length: 19 }, (_, i) => i + 1);
+/** Too few fights to say anything. */
+const FEW = 50;
+
+interface Outlier { name: string; dl: number; fights: number; wiped: number; expected: number; z: number; missing: number }
+/** Each monster against others met in the same situation: dungeon level, kind of fight, and place on the worksheet row. */
+export function outliers(s: Stats): Outlier[] {
+  const out: Outlier[] = [];
+  for (const m of MONSTERS) {
+    const fights = s.mainFights[m.id]!;
+    if (fights < FEW) continue;
+    let expected = 0;
+    let variance = 0;
+    let compared = 0;
+    for (let c = 0; c < CELLS; c++) {
+      const n = s.monsterCell[m.id * CELLS + c]!;
+      if (n === 0) continue;
+      const p = s.cellWipes[c]! / s.cellFights[c]!;
+      expected += n * p;
+      variance += n * p * (1 - p);
+      if (s.cellFights[c]! > n) compared += n;
+    }
+    // A DL with a single monster has nothing to be compared with.
+    if (compared < fights / 2 || variance === 0) continue;
+    out.push({ name: m.name, dl: m.dl, fights, wiped: s.mainWipes[m.id]! / fights, expected: expected / fights, z: (s.mainWipes[m.id]! - expected) / Math.sqrt(variance), missing: m.abilities.length + m.defences.length });
+  }
+  return out.sort((a, b) => b.z - a.z);
+}
+const outlierRows = (list: Outlier[]) => list.map((o) => [o.name, dlText(o.dl), int(o.fights), pct(o.wiped, 1), pct(o.expected, 1), `${((100 * (o.wiped - o.expected))).toFixed(0)}`, o.missing]);
+const OUTLIER_HEAD = ["Monster", "DL", "Fights", "Party wiped", "Others in its place", "Difference (points)", "Traits not modelled"];
+
+export function buildReport(d: ReportData): string {
+  const all = d.stats.reduce(add, new Stats());
+  const shown = d.stats.map((s, i) => ({ s, name: STYLES[i]!.name })).filter((x) => x.s.campaigns > 0);
+  const L = all.level;
+  const fresh = d.check ? d.levels : all;
+  const compare = add(add(new Stats(), all), d.levels);
+  const ranked = outliers(compare);
+  const parts: string[] = [];
+  const h = (title: string, note = "") => parts.push(`<h2>${esc(title)}</h2>${note ? `<p>${esc(note)}</p>` : ""}`);
+
+  const wipes = sum(L.wipes);
+  const first = L.wipes.findIndex((_, i) => i > 0 && sum(L.wipes.slice(0, i + 1)) >= wipes / 2);
+  parts.push(`<h1>Dungeon simulator</h1><p>${int(d.total)} campaigns, seeds ${d.seed} to ${d.seed + d.total - 1}, in ${d.seconds.toFixed(1)} seconds on ${d.cores} cores.${d.options.startLevel ? ` Every party started at level ${d.options.startLevel}.` : ""}</p>
+<p class="key">${pct(all.finished, all.campaigns, 1)} of parties reached level 20. Half of the failures came by level ${first}.</p>
+<p class="warn">Weapon attacks only. Spells, monster abilities, resistances and magic items in use are not modelled yet, and nobody ever retreats. These are not balance findings.</p>`);
+
+  h("How far parties get", "Share of parties that reached each level.");
+  parts.push(table(["Level", ...shown.map((x) => x.name)], Array.from({ length: 20 }, (_, i) => i + 1).filter((l) => l === 1 || l === 20 || L.reached[l]! > 0).map((l) => [l, ...shown.map((x) => pct(x.s.level.reached[l]!, x.s.campaigns, 1))])));
+
+  h("Losing a fresh fight, at every level", d.check
+    ? `Chance the whole party dies in a fight it starts at full hit points. ${int(d.check)} new parties were started at each level, with the best ordinary armour. Blank means fewer than ${FEW} fights.`
+    : "Chance the whole party dies in a fight it starts at full hit points.");
+  parts.push(table(["Dungeon level", "Single monster", "Group of 3 to 5", "Boss and minions"], LEVELS.filter((l) => sum(fresh.freshFights.slice(l * 3, l * 3 + 3)) > 0).map((l) => [l, ...[0, 1, 2].map((k) => (fresh.freshFights[l * 3 + k]! < FEW ? "" : pct(fresh.freshWipes[l * 3 + k]!, fresh.freshFights[l * 3 + k]!)))])));
+
+  h("Level by level", "Per party that reached the level. A death includes the final wipe.");
+  parts.push(table(["Level", "Parties", "Rooms", "Days", "Fights in rooms", "Wandering", "Rounds per fight", "Short rests", "Long rests", "Deaths", "Ended here"],
+    LEVELS.filter((l) => L.rooms[l]! > 0).map((l) => {
+      const n = L.reached[l]!;
+      const f = L.roomFights[l]! + L.wanderFights[l]!;
+      return [l, int(n), per(L.rooms[l]!, n), per(L.hours[l]! / 24, n), per(L.roomFights[l]!, n), per(L.wanderFights[l]!, n), per(L.rounds[l]!, f), per(L.shortRests[l]!, n), per(L.longRests[l]!, n), per(L.deaths[l]!, n), pct(L.wipes[l]!, n)];
+    })));
+
+  h("What failures share", "How often a fight wiped the party out, by how the fight began. This compares failures with fights that were won.");
+  const rate = (label: string, f: number, w: number): Cell[] => [label, int(f), pct(w, f)];
+  const size = [1, 2, 3, 4, 5].map((n) => [LEVELS.reduce((t, l) => t + all.sizeFights[l * 7 + n]!, 0), LEVELS.reduce((t, l) => t + all.sizeWipes[l * 7 + n]!, 0)] as const);
+  const fights = sum(all.cellFights);
+  parts.push(table(["", "Fights", "Party wiped"], [
+    ...size.flatMap(([f, w], i) => (f ? [rate(`${i + 1} monster${i ? "s" : ""}`, f, w)] : [])),
+    rate("Party surprised", all.surprisedFights, all.surprisedWipes),
+    rate("Party not surprised", fights - all.surprisedFights, wipes - all.surprisedWipes),
+    rate("Full hit points", all.hpFights[10]!, all.hpWipes[10]!),
+    rate("50% to 99% of hit points", sum(all.hpFights.slice(5, 10)), sum(all.hpWipes.slice(5, 10))),
+    rate("Below 50% of hit points", sum(all.hpFights.slice(0, 5)), sum(all.hpWipes.slice(0, 5))),
+    ...[0, 1, 2, 3, 4].map((n) => rate(`${n} of 4 in the front line`, all.frontFights[n]!, all.frontWipes[n]!)),
+  ]));
+
+  h("Monsters that stand out", "Each monster (as the group or the boss) against other monsters in the same place on the worksheet's row, at the same dungeon level and in the same kind of fight. Includes the level check. The peer figure includes the monster itself. Traits not modelled counts abilities and defences the simulator ignores, so a weak monster with many of them may not be weak.");
+  parts.push(`<h3>Deadlier than its peers</h3>${table(OUTLIER_HEAD, outlierRows(ranked.slice(0, 15)))}<h3>Weaker than its peers</h3>${table(OUTLIER_HEAD, outlierRows(ranked.slice(-15).reverse()))}`);
+
+  h("Base characters", "From the campaigns, not the level check. Casters have no spells yet, so they are weaker here than they will be.");
+  const b = all.build;
+  parts.push(table(["Build", "Made", "Fights each", "Deaths per 100 fights", "Damage dealt per fight", "Damage taken per fight", "Kills per fight"],
+    BUILDS.map((x, i) => [x.name, int(b.made[i]!), per(b.fights[i]!, b.made[i]!), per(100 * b.deaths[i]!, b.fights[i]!), per(b.damage[i]!, b.fights[i]!), per(b.taken[i]!, b.fights[i]!), per(b.kills[i]!, b.fights[i]!, 2)])));
+
+  h("Gold and treasure", "Per party that reached the level. Gold earned is coins, gems and art. Only armour can be bought. Gold in hand is after the last long rest of the level, averaged over long rests.");
+  parts.push(table(["Level", "Gold earned", "Spent on armour", "Gold in hand", "Magic items found", "Their value (gp)", "XP from monsters", "XP from treasure"],
+    LEVELS.filter((l) => L.rooms[l]! > 0).map((l) => { const n = L.reached[l]!; return [l, int(L.coins[l]! / n), int(L.armourSpend[l]! / n), L.longRests[l] ? int(L.unspent[l]! / L.longRests[l]!) : "", per(L.items[l]!, n), int(L.itemValue[l]! / n), int(L.monsterXp[l]! / n), int(L.treasureXp[l]! / n)]; })));
+  parts.push(table(["Magic items found", "Number"], RARITIES.map((r, i) => [r, int(ITEMS.reduce((t, x) => t + (x.rarity === i ? all.itemsFound[x.id]! : 0), 0))])));
+
+  h("Sample failures", "The campaigns that got furthest before failing. Replay any seed to read its full log. All failures are in failures.jsonl.");
+  parts.push(table(["Seed", "Style", "Level", "Room", "Monsters", "Surprised", "Party (hit points when the fight began)"],
+    [...d.failures].sort((x, y) => y.level - x.level || y.room - x.room).slice(0, 15).map((f) => [f.seed, f.style, f.level, f.room, `${f.monsters}${f.where === "wandering" ? " (wandering)" : ""}`, f.surprised ? "yes" : "no", f.party.map((c) => `${c.build} ${c.level} (${c.hp}/${c.maxHp})`).join(", ")]), 7));
+
+  h("Not modelled yet");
+  const abilities = new Map<string, number>();
+  for (const m of MONSTERS) for (const a of m.abilities) { const k = a.replace(/ \(.*/, ""); abilities.set(k, (abilities.get(k) ?? 0) + 1); }
+  const common = [...abilities].sort((x, y) => y[1] - x[1]).slice(0, 20);
+  parts.push(`<ul><li>All spells, scrolls, potions and magic items. Items found are counted and their value gives XP.</li>
+<li>Monster abilities: ${abilities.size} different ones on ${MONSTERS.filter((m) => m.abilities.length).length} of ${MONSTERS.length} monsters. The most common are ${esc(common.map(([k, n]) => `${k} (${n})`).join(", "))}.</li>
+<li>Monster defences (resistances and immunities) on ${MONSTERS.filter((m) => m.defences.length).length} monsters.</li>
+<li>Backstab: it needs a target unaware of the Thief, and a party carrying a light cannot surprise anyone.</li>
+<li>Turn Undead, Wild Shape, Bardic Inspiration, Aura of Protection, Dragonborn breath and other racial powers.</li>
+<li>Saving throws, because nothing modelled so far calls for one.</li>
+${MONSTERS.filter((m) => m.note).map((m) => `<li>${esc(m.name)}: ${esc(m.note)}.</li>`).join("")}</ul>`);
+
+  h("Choices that are not in the docs");
+  parts.push(`<ul><li>Nobody retreats, and monsters fight to the death.</li>
+<li>Each standing front line character holds back ${SETTINGS.heldByEachFront} melee attackers. The rest reach the back line.</li>
+<li>The party attacks the weakest enemy it can reach. Monsters pick a standing target at random and leave the fallen alone while anyone is standing.</li>
+<li>Up to half of a group shoots from the back if its ranged attack is at least as good.</li>
+<li>Exploring a room takes ${Math.round(60 * SETTINGS.hoursPerRoom)} minutes.</li>
+<li>A party long rests when it can level up, when someone has died, or when it is hurt and out of Hit Dice.</li>
+<li>The dungeon level is the party's average level, rounded down, up to 19. The campaign is won when that average reaches 20.</li>
+<li>Any monster of the right DL can appear, including horses and other animals.</li></ul>`);
+
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Dungeon simulator report</title><style>
+:root{color-scheme:light dark;--fg:#1c1c1c;--bg:#fff;--line:#d5d5d5;--soft:#f3f3f3;--mute:#555}
+@media(prefers-color-scheme:dark){:root{--fg:#e8e8e8;--bg:#161616;--line:#3a3a3a;--soft:#222;--mute:#aaa}}
+body{font:16px/1.5 system-ui,sans-serif;color:var(--fg);background:var(--bg);max-width:60rem;margin:0 auto;padding:1.5rem 1rem 4rem}
+h1{font-size:1.7rem;margin:0}h2{font-size:1.25rem;margin:2.5rem 0 .25rem}h3{font-size:1rem;margin:1.25rem 0 .25rem}
+p{margin:.25rem 0 .75rem;max-width:44rem}h2+p{color:var(--mute)}.key{font-size:1.15rem;font-weight:600}.warn{border-left:4px solid var(--fg);padding-left:.75rem}
+.scroll{overflow-x:auto;margin:.5rem 0 1rem}table{border-collapse:collapse;font-size:.9rem;font-variant-numeric:tabular-nums}
+th,td{padding:.3rem .7rem;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}th{background:var(--soft);font-weight:600;vertical-align:bottom}.l{text-align:left}
+li{margin:.3rem 0;max-width:44rem}</style></head><body>${parts.join("\n")}</body></html>\n`;
+}
+export function writeReport(path: string, d: ReportData): void {
+  writeFileSync(path, buildReport(d));
+}

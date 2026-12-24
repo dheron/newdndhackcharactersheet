@@ -1,0 +1,8 @@
+import { defineConfig } from "vitest/config";
+
+// The simulator is its own app: one Node program, built from this folder plus the shared rules in ../src.
+export default defineConfig({
+  root: import.meta.dirname,
+  build: { ssr: "src/cli.ts", outDir: "dist", target: "node22", minify: false, emptyOutDir: true, rollupOptions: { output: { entryFileNames: "cli.mjs" } } },
+  test: { include: ["tests/**/*.test.ts"] },
+});

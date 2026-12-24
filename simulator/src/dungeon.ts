@@ -1,0 +1,116 @@
+// Rooms, monsters and treasure, rolled on the DM SIM Worksheet's tables.
+import tables from "../data/tables.json";
+import { BY_DL, type Monster } from "./monsters";
+import { cumulative, type Dice } from "./rng";
+
+export const ROOM_KINDS = ["empty", "emptyTreasure", "single", "group", "boss", "singleTreasure", "groupTreasure", "bossTreasure"] as const;
+export type RoomKind = (typeof ROOM_KINDS)[number];
+export const FIGHT_KINDS = ["single", "group", "boss"] as const;
+export type FightKind = 0 | 1 | 2;
+export const MAX_DUNGEON_LEVEL = 19;
+
+const roomOdds = cumulative(ROOM_KINDS.map((k) => tables.rooms[k]));
+// Wandering monsters use the worksheet's split for monster rooms: 30% single, 50% group, 20% boss.
+const wanderOdds = cumulative([tables.rooms.single, tables.rooms.group, tables.rooms.boss]);
+const w = tables.slotWeights;
+const slotOdds = [w.single, w.group, w.boss].map(cumulative);
+const minionOdds = cumulative(w.minions);
+const grid = tables.dlByDungeonLevel as Record<string, number[]>;
+
+export interface Encounter { kind: FightKind; slot: number; monsters: Monster[]; treasure: boolean; wandering: boolean; dl: number }
+
+export const rollRoom = (dice: Dice): RoomKind => ROOM_KINDS[dice.weighted(roomOdds)]!;
+
+const monsterAt = (level: number, slot: number, dice: Dice): Monster => {
+  const list = BY_DL.get(grid[level]![slot]!);
+  if (!list) throw new Error(`No monster of DL ${grid[level]![slot]}`);
+  return dice.pick(list);
+};
+
+export function rollEncounter(level: number, kind: FightKind, treasure: boolean, wandering: boolean, dice: Dice): Encounter {
+  const slot = dice.weighted(slotOdds[kind]!);
+  const main = monsterAt(level, slot, dice);
+  const monsters = [main];
+  if (kind === 1) for (let n = dice.d(3) + 2; monsters.length < n; ) monsters.push(main);
+  if (kind === 2) {
+    const minion = monsterAt(level, dice.weighted(minionOdds), dice);
+    for (let n = dice.d(3) + 1; n > 0; n--) monsters.push(minion);
+  }
+  return { kind, slot, monsters, treasure, wandering, dl: main.dl };
+}
+export const rollWandering = (level: number, dice: Dice) => rollEncounter(level, dice.weighted(wanderOdds) as FightKind, false, true, dice);
+
+// Treasure.
+type Row = [number, number, number, number];
+const coinTables = new Map<number, { odds: number[]; rows: Row[] }[]>();
+for (const [dl, byType] of Object.entries(tables.coins))
+  coinTables.set(Number(dl), Object.values(byType).map((rows) => ({ odds: cumulative(rows.map((r) => r[0]!)), rows: rows as Row[] })));
+
+export function rollCoins(dl: number, sets: number, dice: Dice): number {
+  const list = coinTables.get(dl);
+  if (!list) throw new Error(`No coin table for DL ${dl}`);
+  let gp = 0;
+  for (let i = 0; i < sets; i++)
+    for (const t of list) {
+      const r = t.rows[dice.weighted(t.odds)]!;
+      gp += r[1] === 0 ? r[3] : dice.roll(r[1], r[2]) * r[3];
+    }
+  return gp;
+}
+
+export const RARITIES = ["Common", "Uncommon", "Rare", "Very Rare", "Legendary", "Artifact"] as const;
+export interface Item { id: number; name: string; rarity: number; /** gp value; 0 for scrolls and potions, which give no XP (Loot Tables v10). */ value: number }
+export const ITEMS: Item[] = [];
+interface Entry { item: Item | null; nextTable: number }
+const prices = tables.prices as Record<string, number>;
+const itemTables = RARITIES.map((rarity, r) => {
+  const rows = (tables.items as unknown as Record<string, [string, number][]>)[rarity]!;
+  const entries: Entry[] = rows.map(([name]) => {
+    if (name.startsWith("Roll on")) return { item: null, nextTable: r + 1 };
+    const letter = /^(.*) (Misc|Weapon|Armour) ([A-E])$/.exec(name);
+    const value = letter ? prices[`${letter[1]} ${letter[3]}`] : 0;
+    if (value === undefined) throw new Error(`No price for ${name}`);
+    const item = { id: ITEMS.length, name, rarity: r, value };
+    ITEMS.push(item);
+    return { item, nextTable: -1 };
+  });
+  return { odds: cumulative(rows.map((x) => x[1])), entries };
+});
+const rarityRows = new Map<string, number[]>();
+for (const [kind, rows] of Object.entries(tables.itemRarity))
+  for (const [dl, row] of Object.entries(rows)) rarityRows.set(`${kind}|${dl}`, cumulative(row));
+const ROW_NAMES = ["Single monster", "Single-DL group", "Boss + minions", "Empty room with treasure"];
+
+function rollItem(rarity: number, dice: Dice): Item {
+  const t = itemTables[rarity]!;
+  const e = t.entries[dice.weighted(t.odds)]!;
+  return e.item ?? rollItem(e.nextTable, dice);
+}
+
+/** Items for a treasure row. row 0 to 2 are the fight kinds; 3 is an empty room, looked up by dungeon level. */
+export function rollItems(row: number, dlOrLevel: number, dice: Dice, out: Item[]): void {
+  const odds = rarityRows.get(`${ROW_NAMES[row]}|${dlOrLevel}`);
+  if (!odds) throw new Error(`No item row for ${ROW_NAMES[row]} ${dlOrLevel}`);
+  // Boss rows are rolled twice; there "roll twice" means 1d3 more rolls that cannot repeat it.
+  // Other rows: "roll twice" means two more rolls of the row.
+  let rolls = row === 2 ? 2 : 1;
+  let noRepeat = 0;
+  while (rolls > 0) {
+    rolls--;
+    const r = dice.weighted(odds);
+    if (r > 0) {
+      out.push(rollItem(r - 1, dice));
+      if (noRepeat > 0) noRepeat--;
+    } else if (row !== 2) rolls += 2;
+    else if (noRepeat > 0) rolls++;
+    else {
+      const extra = dice.d(3);
+      rolls += extra;
+      noRepeat += extra;
+    }
+  }
+}
+
+/** Empty rooms use the coin table one below the dungeon level: DL 1/2 at level 1, DL 1 at level 2. */
+export const emptyRoomDl = (level: number) => (level === 1 ? 0.5 : level - 1);
+export const COIN_SETS = [tables.rollSets.single, tables.rollSets.group, tables.rollSets.boss, tables.rollSets.emptyTreasure];

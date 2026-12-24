@@ -10,6 +10,9 @@
     "test": "vitest run",
     "check": "npm run typecheck && npm run test && npm run build",
     "rules": "node scripts/import-spell-lists.mjs && node scripts/import-spell-texts.mjs && node scripts/import-experiences.mjs && node scripts/rules-report.mjs",
+    "sim:build": "vite build -c simulator/vite.config.ts --logLevel warn",
+    "sim": "npm run -s sim:build && node simulator/dist/cli.mjs",
+    "sim:check": "tsc --noEmit -p simulator && vitest run -c simulator/vite.config.ts",
     "tauri": "tauri"
   },
   "dependencies": {
@@ -21,6 +24,7 @@
   "devDependencies": {
     "@preact/preset-vite": "2.10.6",
     "@tauri-apps/cli": "2.12.5",
+    "@types/node": "^22.20.8",
     "typescript": "7.0.2",
     "vite": "8.3.8",
     "vitest": "5.1.1"

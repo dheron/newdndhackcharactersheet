@@ -1,0 +1,63 @@
+// Running totals. Everything is a plain array of numbers so results from several cores can be added together.
+import { BUILDS } from "./character";
+import { ITEMS } from "./dungeon";
+import { MONSTERS } from "./monsters";
+
+export const LEVEL_FIELDS = [
+  "reached", "ended", "rooms", "hours", "shortRests", "longRests", "roomFights", "wanderFights", "rounds",
+  "downs", "deaths", "wipes", "monsterXp", "treasureXp", "coins", "itemValue", "armourSpend", "items", "unspent",
+] as const;
+export type LevelField = (typeof LEVEL_FIELDS)[number];
+export const MONSTER_FIELDS = ["fights", "count", "killed", "damage", "downs", "deaths", "wipes"] as const;
+export type MonsterField = (typeof MONSTER_FIELDS)[number];
+export const BUILD_FIELDS = ["made", "fights", "downs", "deaths", "damage", "taken", "kills"] as const;
+export type BuildField = (typeof BUILD_FIELDS)[number];
+
+// A cell is one like-for-like situation: dungeon level, kind of fight, and where the DL fell on the worksheet row.
+export const CELLS = 20 * 3 * 7;
+export const cellOf = (level: number, kind: number, slot: number) => (level * 3 + kind) * 7 + slot;
+
+export class Stats {
+  campaigns = 0;
+  finished = 0;
+  stalled = 0;
+  level = Object.fromEntries(LEVEL_FIELDS.map((f) => [f, new Array<number>(21).fill(0)])) as Record<LevelField, number[]>;
+  build = Object.fromEntries(BUILD_FIELDS.map((f) => [f, new Array<number>(BUILDS.length).fill(0)])) as Record<BuildField, number[]>;
+  monster = Object.fromEntries(MONSTER_FIELDS.map((f) => [f, new Array<number>(MONSTERS.length).fill(0)])) as Record<MonsterField, number[]>;
+  cellFights = new Array<number>(CELLS).fill(0);
+  cellWipes = new Array<number>(CELLS).fill(0);
+  cellDowns = new Array<number>(CELLS).fill(0);
+  cellDeaths = new Array<number>(CELLS).fill(0);
+  /** Main monster of the fight by cell. */
+  monsterCell = new Array<number>(MONSTERS.length * CELLS).fill(0);
+  mainFights = new Array<number>(MONSTERS.length).fill(0);
+  mainWipes = new Array<number>(MONSTERS.length).fill(0);
+  mainDowns = new Array<number>(MONSTERS.length).fill(0);
+  mainDeaths = new Array<number>(MONSTERS.length).fill(0);
+  itemsFound = new Array<number>(ITEMS.length).fill(0);
+  /** Fights and wipes by number of monsters (1 to 6) and dungeon level. */
+  sizeFights = new Array<number>(20 * 7).fill(0);
+  sizeWipes = new Array<number>(20 * 7).fill(0);
+  /** Fights and wipes by the party's share of hit points when the fight began, in tenths. */
+  hpFights = new Array<number>(11).fill(0);
+  hpWipes = new Array<number>(11).fill(0);
+  /** Fights begun at full hit points, by dungeon level and kind of fight. */
+  freshFights = new Array<number>(60).fill(0);
+  freshWipes = new Array<number>(60).fill(0);
+  surprisedFights = 0;
+  surprisedWipes = 0;
+  /** How many of the four stand in the front line: fights and wipes. */
+  frontFights = new Array<number>(5).fill(0);
+  frontWipes = new Array<number>(5).fill(0);
+}
+
+export function add(a: Stats, b: Stats): Stats {
+  const walk = (x: any, y: any) => {
+    for (const k of Object.keys(y)) {
+      if (typeof y[k] === "number") x[k] += y[k];
+      else walk(x[k], y[k]);
+    }
+  };
+  walk(a, b);
+  return a;
+}

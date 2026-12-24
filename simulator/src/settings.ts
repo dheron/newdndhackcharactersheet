@@ -1,0 +1,34 @@
+// Every number here is a choice, not a rule from David's docs, unless it says otherwise.
+export const SETTINGS = {
+  partySize: 4, // the worksheet's Scratch Work assumes four
+  /** Replacement characters start with this share of the lowest living member's XP (David). */
+  replacementXp: 0.8,
+  /** Wandering monsters arrive on a 1 on this die (approved by David). */
+  wanderDie: 6,
+  roomsPerCheck: 3,
+  shortRestChecks: 1,
+  longRestChecks: 2,
+  waitHoursPerCheck: 4,
+  /** One long rest in 24 hours, 8 of them the rest itself (Player's Handbook v3). */
+  waitAfterLongRest: 16,
+  /** Time to explore a room. Not in the docs. */
+  hoursPerRoom: 1 / 6,
+  /** Each standing front line fighter holds back this many melee attackers. */
+  heldByEachFront: 2,
+  /** Stop a campaign that goes nowhere. */
+  maxRooms: 5000,
+  maxRounds: 500,
+};
+
+export interface Style {
+  name: "cautious" | "reckless";
+  shortRestBelow: number;
+  longRestBelow: number;
+  /** Use Reckless Attack only above this share of hit points. */
+  recklessAbove: number;
+  stabiliseAllies: boolean;
+}
+export const STYLES: Style[] = [
+  { name: "cautious", shortRestBelow: 0.5, longRestBelow: 0.5, recklessAbove: 0.5, stabiliseAllies: true },
+  { name: "reckless", shortRestBelow: 0.25, longRestBelow: 0.25, recklessAbove: 0, stabiliseAllies: false },
+];

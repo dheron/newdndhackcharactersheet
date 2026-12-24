@@ -1,0 +1,416 @@
+// One campaign: a random party from level 1 until everyone reaches level 20 or everyone is dead.
+import { CLASS_TABLES, bestArmour, levelUp, newCharacter, refresh, type Character } from "./character";
+import { COIN_SETS, MAX_DUNGEON_LEVEL, emptyRoomDl, rollCoins, rollEncounter, rollItems, rollRoom, rollWandering, type Encounter, type FightKind, type Item } from "./dungeon";
+import { Fight, type Log } from "./fight";
+import { Dice } from "./rng";
+import { SETTINGS, STYLES, type Style } from "./settings";
+import { MONSTERS } from "./monsters";
+import { CELLS, Stats, cellOf } from "./stats";
+
+export interface Failure {
+  seed: number;
+  style: string;
+  level: number;
+  room: number;
+  where: "room" | "wandering";
+  kind: string;
+  monsters: string;
+  surprised: boolean;
+  rounds: number;
+  roomsSinceLongRest: number;
+  party: { build: string; race: string; level: number; hp: number; maxHp: number; ac: number; hitDice: number }[];
+}
+export interface Result { outcome: "finished" | "wiped" | "stalled"; level: number; failure: Failure | null }
+export interface Options {
+  /** Start every character at this level, with the best ordinary armour, to test high levels directly. */
+  startLevel?: number;
+  /** Build ids for a fixed party; random when missing. */
+  party?: number[];
+}
+
+const KIND_NAMES = ["single monster", "group", "boss and minions"];
+
+export class Campaign {
+  readonly dice = new Dice();
+  readonly fight = new Fight(this.dice);
+  party: Character[] = [];
+  private gold = 0;
+  private spent = 0;
+  private hoard = 0; // treasure not yet counted as XP
+  private spareArmour = new Map<string, number>();
+  private hours = 0;
+  private restedAt = -999;
+  private missing = 0;
+  private roomsSince = 0;
+  private failure: Failure | null = null;
+  private seed = 0;
+  private rooms = 0;
+  private items: Item[] = [];
+  private style: Style = STYLES[0]!;
+  private log: Log = null;
+
+  constructor(readonly stats: Stats, readonly options: Options = {}) {}
+
+  run(seed: number, style: Style, log: Log = null): Result {
+    const { dice, stats } = this;
+    dice.seed(seed);
+    Object.assign(this, { party: [], gold: 0, spent: 0, hoard: 0, hours: 0, restedAt: -999, missing: 0, roomsSince: 0, failure: null, seed, rooms: 0, style, log });
+    this.spareArmour.clear();
+    for (let i = 0; i < SETTINGS.partySize; i++) this.join(this.options.party?.[i]);
+    if (this.options.startLevel) this.raise(this.options.startLevel);
+    stats.campaigns++;
+    let level = this.dungeonLevel();
+    let best = level;
+    for (let l = this.options.startLevel ? level : 1; l <= level; l++) stats.level.reached[l]!++;
+    if (log) log(`Campaign ${seed}, ${style.name} party`);
+    if (log) for (const c of this.party) log(`  ${describe(c)}`);
+    const end = (outcome: Result["outcome"]): Result => {
+      stats.level.ended[Math.min(level, 20)]!++;
+      return { outcome, level, failure: this.failure };
+    };
+    while (this.rooms < SETTINGS.maxRooms) {
+      level = this.averageLevel();
+      if (level > best) {
+        for (let l = best + 1; l <= level; l++) stats.level.reached[l]!++;
+        best = level;
+      }
+      if (level >= 20) {
+        stats.finished++;
+        if (log) log("The whole party is level 20. The campaign is a success.");
+        return end("finished");
+      }
+      this.rooms++;
+      this.roomsSince++;
+      this.hours += SETTINGS.hoursPerRoom;
+      stats.level.rooms[level]!++;
+      stats.level.hours[level]! += SETTINGS.hoursPerRoom;
+      if (!this.room(Math.min(level, MAX_DUNGEON_LEVEL))) return end("wiped");
+      if (this.rooms % SETTINGS.roomsPerCheck === 0 && !this.wander(1)) return end("wiped");
+      if (!this.recover()) return end("wiped");
+    }
+    stats.stalled++;
+    return end("stalled");
+  }
+
+  /** The party's average level, rounded down. The dungeon level is the same (the worksheet assumes they match). */
+  private averageLevel(): number {
+    let t = 0;
+    for (const c of this.party) t += c.level;
+    return Math.floor(t / this.party.length);
+  }
+  private dungeonLevel = () => Math.min(this.averageLevel(), MAX_DUNGEON_LEVEL);
+
+  private join(buildId?: number): Character {
+    const c = newCharacter(this.dice, buildId);
+    this.gold += this.dice.d(6) + this.dice.d(6);
+    this.party.push(c);
+    this.stats.build.made[c.buildId]!++;
+    return c;
+  }
+
+  private raise(level: number): void {
+    for (const c of this.party) {
+      c.xp = CLASS_TABLES[c.build.cls].xp[level - 1]!;
+      levelUp(c, this.dice);
+      const a = bestArmour(c, Infinity);
+      if (a) {
+        c.armour = a.name;
+        refresh(c);
+      }
+      if (c.build.cls === "Paladin") c.layOnHands = 5 * c.level;
+    }
+  }
+
+  private room(level: number): boolean {
+    const kind = rollRoom(this.dice);
+    const { log } = this;
+    if (kind === "empty") {
+      if (log) log(`Room ${this.rooms} (dungeon level ${level}): empty`);
+      return true;
+    }
+    if (kind === "emptyTreasure") {
+      if (log) log(`Room ${this.rooms} (dungeon level ${level}): treasure, no monsters`);
+      this.loot(level, 3, emptyRoomDl(level), level);
+      return true;
+    }
+    const treasure = kind.endsWith("Treasure");
+    const k = (kind.startsWith("single") ? 0 : kind.startsWith("group") ? 1 : 2) as FightKind;
+    const e = rollEncounter(level, k, treasure, false, this.dice);
+    if (log) log(`Room ${this.rooms} (dungeon level ${level}): ${list(e)}${treasure ? ", with treasure" : ""}`);
+    if (!this.battle(level, e)) return false;
+    if (treasure) this.loot(level, k, e.dl, e.dl);
+    return true;
+  }
+
+  /** Rolls for wandering monsters. False if the party is wiped out. */
+  private wander(checks: number): boolean {
+    for (let i = 0; i < checks; i++) {
+      if (this.dice.d(SETTINGS.wanderDie) !== 1) continue;
+      const level = this.dungeonLevel();
+      const e = rollWandering(level, this.dice);
+      if (this.log) this.log(`Wandering monsters: ${list(e)}`);
+      if (!this.battle(level, e)) return false;
+    }
+    return true;
+  }
+
+  private battle(level: number, e: Encounter): boolean {
+    const { stats, party, fight } = this;
+    const S = stats.level;
+    e.wandering ? S.wanderFights[level]!++ : S.roomFights[level]!++;
+    let hp = 0;
+    let max = 0;
+    let front = 0;
+    for (const c of party) {
+      hp += c.hp;
+      max += c.maxHp;
+      if (c.front) front++;
+    }
+    const full = party.length === SETTINGS.partySize;
+    const tenth = Math.floor((10 * hp) / max);
+    const cell = cellOf(level, e.kind, e.slot);
+    const main = e.monsters[0]!;
+    stats.cellFights[cell]!++;
+    stats.monsterCell[main.id * CELLS + cell]!++;
+    stats.mainFights[main.id]!++;
+    stats.sizeFights[level * 7 + e.monsters.length]!++;
+    stats.hpFights[tenth]!++;
+    if (full && tenth === 10) stats.freshFights[level * 3 + e.kind]!++;
+    if (full) stats.frontFights[front]!++;
+    let last = -1;
+    for (const m of e.monsters) {
+      stats.monster.count[m.id]!++;
+      if (m.id !== last) stats.monster.fights[m.id]!++;
+      last = m.id;
+    }
+    const won = fight.run(party, e.monsters, this.style, stats, this.log);
+    if (fight.surprised) stats.surprisedFights++;
+    S.rounds[level]! += fight.rounds;
+    if (!won) {
+      this.failure = {
+        seed: this.seed, style: this.style.name, level, room: this.rooms, where: e.wandering ? "wandering" : "room",
+        kind: KIND_NAMES[e.kind]!, monsters: list(e), surprised: fight.surprised, rounds: fight.rounds, roomsSinceLongRest: this.roomsSince,
+        party: party.map((c) => ({ build: c.build.name, race: c.race.name, level: c.level, hp: c.startHp, maxHp: c.maxHp, ac: c.ac, hitDice: c.hitDice })),
+      };
+      for (const c of party) if (!c.dead) fight.die(c, stats, MONSTERS[c.downedBy] ?? null, null);
+      S.wipes[level]!++;
+      stats.cellWipes[cell]!++;
+      stats.mainWipes[main.id]!++;
+      stats.sizeWipes[level * 7 + e.monsters.length]!++;
+      stats.hpWipes[tenth]!++;
+      if (full && tenth === 10) stats.freshWipes[level * 3 + e.kind]!++;
+      if (full) stats.frontWipes[front]!++;
+      if (fight.surprised) stats.surprisedWipes++;
+      last = -1;
+      for (const m of e.monsters) {
+        if (m.id !== last) stats.monster.wipes[m.id]!++;
+        last = m.id;
+      }
+      if (this.log) this.log("  The whole party is dead. The campaign has failed.");
+    }
+    const out = won && fight.aftermath(party, stats, this.log);
+    S.downs[level]! += fight.downs;
+    S.deaths[level]! += fight.deaths;
+    stats.cellDowns[cell]! += fight.downs;
+    stats.cellDeaths[cell]! += fight.deaths;
+    stats.mainDowns[main.id]! += fight.downs;
+    stats.mainDeaths[main.id]! += fight.deaths;
+    if (!won) return false;
+
+    this.bury();
+    if (this.party.length === 0) return false;
+    let xp = 0;
+    for (const m of e.monsters) xp += m.xp;
+    S.monsterXp[level]! += xp;
+    this.share(xp);
+    if (this.log) this.log(`  Won in ${fight.rounds} rounds. ${xp} XP. ${this.party.map((c) => `${c.build.name} ${c.hp}/${c.maxHp}`).join(", ")}`);
+    if (out) {
+      // Stable characters come round with 1 hit point after 1d4 hours.
+      const h = this.dice.d(4);
+      this.pass(h);
+      const ok = this.wander(1);
+      if (!ok) return false;
+      for (const c of this.party) if (c.hp <= 0) c.hp = 1;
+    }
+    return true;
+  }
+
+  /** Removes the dead. The party keeps their armour. */
+  private bury(): void {
+    let n = 0;
+    for (const c of this.party) {
+      if (c.dead) {
+        this.missing++;
+        if (c.armour) this.spareArmour.set(c.armour, (this.spareArmour.get(c.armour) ?? 0) + 1);
+      } else this.party[n++] = c;
+    }
+    this.party.length = n;
+  }
+
+  /** Equal shares; Humans add their bonus. */
+  private share(xp: number): void {
+    const each = Math.floor(xp / this.party.length);
+    for (const c of this.party) c.xp += each + Math.floor((each * (c.race.xpBonusPercent ?? 0)) / 100);
+  }
+
+  private loot(level: number, row: number, coinDl: number, itemKey: number): void {
+    const { stats, dice, items } = this;
+    const coins = rollCoins(coinDl, COIN_SETS[row]!, dice);
+    items.length = 0;
+    rollItems(row, itemKey, dice, items);
+    let value = 0;
+    for (const i of items) {
+      value += i.value;
+      stats.itemsFound[i.id]!++;
+    }
+    this.gold += coins;
+    this.hoard += coins + value;
+    stats.level.coins[level]! += coins;
+    stats.level.itemValue[level]! += value;
+    stats.level.items[level]! += items.length;
+    if (this.log) this.log(`  Treasure: ${coins} gp in coins, gems and art; ${items.map((i) => i.name).join(", ")}`);
+    this.shop(level);
+  }
+
+  /** Better armour, bought between fights: the front line first. */
+  private shop(level: number): void {
+    for (const front of [true, false])
+      for (const c of this.party) {
+        if (c.front !== front || c.armourDone) continue;
+        const a = bestArmour(c, this.gold);
+        if (!a) continue;
+        if (this.log) this.log(`  ${c.build.name} buys ${a.name} for ${a.cost} gp (AC ${c.ac} to ${a.ac})`);
+        this.gold -= a.cost;
+        this.spent += a.cost;
+        this.stats.level.armourSpend[level]! += a.cost;
+        c.armour = a.name;
+        refresh(c);
+      }
+  }
+
+  private pass(hours: number): void {
+    this.hours += hours;
+    this.stats.level.hours[this.averageLevel()]! += hours;
+  }
+
+  /** Would counting the treasure raise anyone's level? */
+  private levelWaiting(): boolean {
+    const each = Math.floor(this.hoard / this.party.length);
+    for (const c of this.party) {
+      const next = CLASS_TABLES[c.build.cls].xp[c.level];
+      if (c.level < 20 && next !== undefined && c.xp + each >= next) return true;
+    }
+    return false;
+  }
+
+  private below(share: number, onlyIfNoDice: boolean): boolean {
+    for (const c of this.party) if (c.hp < c.maxHp * share && (!onlyIfNoDice || c.hitDice === 0)) return true;
+    return false;
+  }
+
+  /** Resting between rooms. False if wandering monsters wipe the party out. */
+  private recover(): boolean {
+    const { style } = this;
+    this.layHands();
+    for (;;) {
+      if (this.party.length < SETTINGS.partySize || this.below(style.longRestBelow, true) || this.levelWaiting()) return this.longRest();
+      if (!this.below(style.shortRestBelow, false)) return true;
+      if (!this.shortRest()) return false;
+    }
+  }
+
+  private layHands(): void {
+    for (const p of this.party) {
+      while (p.layOnHands > 0) {
+        let worst: Character | null = null;
+        for (const c of this.party) if (c.hp < c.maxHp / 2 && (!worst || c.hp / c.maxHp < worst.hp / worst.maxHp)) worst = c;
+        if (!worst) break;
+        const heal = Math.min(p.layOnHands, Math.ceil(worst.maxHp / 2) - worst.hp + 1);
+        p.layOnHands -= heal;
+        worst.hp = Math.min(worst.maxHp, worst.hp + heal);
+        if (this.log) this.log(`  ${p.build.name} heals ${worst.build.name} for ${heal}`);
+      }
+    }
+  }
+
+  private shortRest(): boolean {
+    this.stats.level.shortRests[this.averageLevel()]!++;
+    if (this.log) this.log("Short rest.");
+    this.pass(1);
+    if (!this.wander(SETTINGS.shortRestChecks)) return false;
+    for (const c of this.party)
+      while (c.hitDice > 0 && c.maxHp - c.hp >= (c.hitDie + 1) / 2 + c.conPerDie) {
+        c.hitDice--;
+        c.hp = Math.min(c.maxHp, c.hp + Math.max(0, this.dice.d(c.hitDie) + c.conPerDie));
+      }
+    return true;
+  }
+
+  private longRest(): boolean {
+    // Only one long rest in 24 hours, so the party may have to wait.
+    let wait = this.restedAt + SETTINGS.waitAfterLongRest - this.hours;
+    while (wait > 0) {
+      const h = Math.min(wait, SETTINGS.waitHoursPerCheck);
+      this.pass(h);
+      if (!this.wander(1)) return false;
+      if (this.below(this.style.shortRestBelow, false) && this.party.some((c) => c.hitDice > 0 && c.hp < c.maxHp) && !this.shortRest()) return false;
+      this.layHands();
+      wait = this.restedAt + SETTINGS.waitAfterLongRest - this.hours;
+    }
+    const level = this.averageLevel();
+    this.stats.level.longRests[level]!++;
+    if (this.log) this.log("Long rest.");
+    this.pass(8);
+    if (!this.wander(SETTINGS.longRestChecks)) return false;
+    this.restedAt = this.hours;
+    this.roomsSince = 0;
+    // Treasure counts as XP once the party has rested in safety.
+    this.stats.level.treasureXp[level]! += this.hoard;
+    this.share(this.hoard);
+    this.hoard = 0;
+    for (const c of this.party) {
+      const n = levelUp(c, this.dice);
+      if (n > 0 && this.log) this.log(`  ${describe(c)} (level up)`);
+      c.hp = c.maxHp;
+      c.hitDice = Math.min(c.hitDiceMax, c.hitDice + Math.max(1, c.hitDiceMax >> 1));
+      if (c.build.cls === "Paladin") c.layOnHands = 5 * c.level;
+    }
+    this.replace();
+    this.shop(Math.min(level, 20));
+    this.stats.level.unspent[level]! += this.gold;
+    return true;
+  }
+
+  /** New characters for the dead: a share of the lowest living member's XP, starting equipment, plus armour the party kept. */
+  private replace(): void {
+    if (this.missing === 0) return;
+    let least = Infinity;
+    for (const c of this.party) least = Math.min(least, c.xp);
+    for (; this.missing > 0; this.missing--) {
+      const c = this.join();
+      c.xp = Math.floor(least * SETTINGS.replacementXp);
+      levelUp(c, this.dice);
+      if (c.build.cls === "Paladin") c.layOnHands = 5 * c.level;
+      for (const [name, n] of this.spareArmour) {
+        if (n < 1 || !upgrade(c, name)) continue;
+        this.spareArmour.set(name, n - 1);
+      }
+      if (this.log) this.log(`  A new character joins: ${describe(c)}`);
+    }
+  }
+}
+
+function upgrade(c: Character, name: string): boolean {
+  const a = bestArmour(c, Infinity);
+  if (!a || a.name !== name) return false;
+  c.armour = name;
+  refresh(c);
+  return true;
+}
+
+const describe = (c: Character) => `${c.build.name}, ${c.race.name}, level ${c.level}, ${c.hp}/${c.maxHp} hp, AC ${c.ac}, ${c.armour ?? "no armour"}${c.shield ? " and shield" : ""}, ${c.main.name} +${c.main.hit}`;
+function list(e: Encounter): string {
+  const count = new Map<string, number>();
+  for (const m of e.monsters) count.set(m.name, (count.get(m.name) ?? 0) + 1);
+  return [...count].map(([n, c]) => `${c} ${n}`).join(" and ");
+}

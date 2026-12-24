@@ -1,6 +1,6 @@
 # Dungeon simulator: plan
 
-Status: proposal, waiting for David's approval. No simulator code is written yet.
+Status: milestone 1 is built (`simulator/README.md`). The base characters are waiting for David's review (`docs/simulator-base-characters.md`).
 
 ## Goal
 
@@ -91,11 +91,13 @@ The full loop comes first so that speed and the 1 to 20 run are proven early. Re
 - **The whole party dies:** the campaign has failed. Failures are kept and studied for patterns (see Failed campaigns).
 - **The town is abstracted.** Armour upgrades can be bought at any time.
 - **Parties are random,** built from a set of base characters.
-- **Resting and wandering monsters** need rules. A proposal follows.
+- **Resting and wandering monsters:** the rules below. David approved the wandering monster odds.
+- **Gold earned is tracked.** Players cannot buy magic items or potions. Crafting rules will come later.
+- **Base characters** have a stat priority and a spell priority.
 
-## Resting and wandering monsters (proposal)
+## Resting and wandering monsters
 
-What a rest restores comes from the handbook: short rest 1 hour, long rest 8 hours, one long rest in 24 hours. No doc says how often to check for wandering monsters, so the numbers here are Claude's proposal and each is a setting.
+What a rest restores comes from the handbook: short rest 1 hour, long rest 8 hours, one long rest in 24 hours. No doc says how often to check for wandering monsters, so the numbers here were proposed by Claude and approved by David. Each is a setting.
 
 **The check.** Roll a d6. On a 1, wandering monsters arrive.
 
@@ -115,11 +117,11 @@ What a rest restores comes from the handbook: short rest 1 hour, long rest 8 hou
 | | Cautious | Reckless |
 |---|---|---|
 | Short rest, if Hit Dice are left | Anyone below half hit points | Anyone below a quarter |
-| Long rest | Hit Dice are gone and anyone is below half, or the casters have used half their slots | Hit Dice are gone and anyone is below a quarter |
+| Long rest | Someone can level up or has died, or Hit Dice are gone and anyone is below half, or the casters have used half their slots | Someone can level up or has died, or Hit Dice are gone and anyone is below a quarter |
 
-## Base characters (proposal)
+## Base characters (draft for review)
 
-- Two builds for each of the nine classes, 18 in all. A build sets the order the ability scores are picked in, the starting equipment, the spells to take first and how the character fights.
+- Two builds for each of the nine classes, 18 in all. A build sets the stat priority (the order the scores are picked in), the starting equipment, the spell priority and how the character fights.
 - Two builds of a class differ in how they fight, for example a Fighter in melee and a Fighter with a bow.
 - Race is random, and ability scores are rolled fresh each time with the handbook's dice. The same build therefore turns up strong, weak and in between.
 - Any mix of classes can come up, including a party with no healer. That is worth measuring.
@@ -147,8 +149,22 @@ If most parties die early, few will reach the high levels. The report always sho
 
 ## Gaps in the docs that affect results
 
-- DL 21 and up has no XP or gp on the reward chart. They can appear at dungeon level 19.
+- The Monster Manual gives less XP for DL 21 (9,400) and DL 22 (11,000) than for DL 20 (11,200). They can appear at dungeon level 19.
 - High DLs have few monsters: 26 in total at DL 13 and up. High level results will rest on a handful of stat blocks.
 - Several magic items have no price or description. They cannot drop until they do.
 - Loot and Magic Item Economy has different item tables from Loot Tables v10. The plan uses v10, the newer one.
 - There are no rules for traps, so empty rooms are safe apart from wandering monsters.
+- Artifact prices differ: Item Prices has 150,000 to 600,000 gp, while Loot Tables v10 is fitted to 140,000 to 560,000 gp. The simulator uses the second set.
+- There are no rules for running away or for monster morale.
+- Backstab needs a target unaware of the Thief, but a light source ruins any chance of surprise. With both rules as written, a Thief in a party with a light never backstabs.
+- The Lance does 1d12 in one hand with no drawbacks, so it is the best one-handed weapon. The base characters use Long Swords instead.
+
+## Milestone 1 results
+
+Run on 2026-12-24: 10,000 campaigns, plus 2,000 fresh parties started at each level, took 2.4 seconds on 4 cores. That is about 60,000 fights a second. Campaigns will take much longer once parties survive.
+
+- No party reached level 20. About 18% reached level 2.
+- Groups of 3 to 5 monsters cause most failures. At full hit points, a party loses 16% of group fights at dungeon level 1, 47% at level 6 and 84% at level 10.
+- In a throwaway test, parties could always escape, for free, once they fell below half their hit points. Then 85% reached level 2 and 14% reached level 9, but very few got further.
+
+These results are for weapon attacks only, with no spells, monster abilities or magic items in use, so they are not balance findings. They do show that a retreat rule matters a lot.

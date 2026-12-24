@@ -1,0 +1,31 @@
+// Writes docs/simulator-base-characters.md from simulator/data/builds.json, for David to review.
+import { readFileSync, writeFileSync } from "node:fs";
+const { builds } = JSON.parse(readFileSync(new URL("../data/builds.json", import.meta.url), "utf8"));
+const out = [`# Simulator base characters: draft for David's review
+
+Generated from \`simulator/data/builds.json\` by \`node simulator/tools/builds-doc.mjs\`. Edit the data file, not this page.
+
+Two builds for each class. The priorities are Claude's proposal. The options and spell names all come from the handbook and the spell lists.
+
+## How the priorities are used
+
+**Stats.** The order is the pick order, so the first stat rolls 7d6 keep 3 and the last rolls 2d6 twice. A Human or Half-Elf puts its two +1s on the first two stats. Race is random.
+
+**Learning spells (Wizard and Bard).** The starting spellbook takes the first 1st level spells on the list, up to the number the character gets. At each new level the character learns the first spell it does not know from the highest spell level it can cast, then from the next level down.
+
+**Preparing spells.** The character prepares the first choice at every spell level it can cast, highest level first. Then it prepares the second choice at every level, and so on until it reaches its limit.
+
+**Casting.** Which prepared spell to cast in a given fight needs its own rules. Those come with the spells in the next milestone. The simulator does not cast spells yet.
+
+**Small races.** Gnomes and Halflings have disadvantage with Heavy weapons, so builds with a great weapon switch to a Long Sword in two hands. The Enchanter Bard keeps the Heavy Crossbow and takes the disadvantage, because the Bard's starting options offer no other ranged weapon except thrown ones.
+`];
+let cls = "";
+for (const b of builds) {
+  if (b.cls !== cls) out.push(`## ${(cls = b.cls)}\n`);
+  const arms = [b.weapon, b.offHand && `${b.offHand} in the other hand`, b.shield && "Shield", b.meleeWeapon && `${b.meleeWeapon} when an enemy gets close`].filter(Boolean).join(", ");
+  out.push(`### ${b.name}\n\n${b.style}\n\n- **Stats:** ${b.stats.join(", ")}\n- **Weapons:** ${arms}\n- **Starting armour:** ${b.armour.length ? b.armour.join(", or ") : "none"}${b.specialization ? `\n- **Weapon Specialization:** ${b.specialization}` : ""}`);
+  if (b.spells) out.push(`\n| Spell level | Priority, first to last |\n| :---- | :---- |\n${Object.entries(b.spells).map(([l, s]) => `| ${l} | ${s.join(", ")} |`).join("\n")}`);
+  if (b.secrets) out.push(`\n**Magical Secrets,** at levels 4, 8, 12, 16 and 19: ${b.secrets.join(", ")}`);
+  out.push("");
+}
+writeFileSync(new URL("../../docs/simulator-base-characters.md", import.meta.url), out.join("\n"));

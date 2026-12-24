@@ -1,0 +1,65 @@
+import { expect, test } from "vitest";
+import tables from "../data/tables.json";
+import { ITEMS, ROOM_KINDS, emptyRoomDl, rollCoins, rollEncounter, rollItems, rollRoom, type FightKind, type Item } from "../src/dungeon";
+import { BY_DL, MONSTERS } from "../src/monsters";
+import { Dice } from "../src/rng";
+
+const dice = new Dice();
+
+test("every monster is imported, and every DL the dungeon needs has one", () => {
+  expect(MONSTERS).toHaveLength(250);
+  for (let level = 1; level <= 19; level++) for (const dl of (tables.dlByDungeonLevel as Record<string, number[]>)[level]!) expect(BY_DL.get(dl)?.length, `DL ${dl}`).toBeGreaterThan(0);
+});
+
+test("rooms come up as often as the worksheet says", () => {
+  dice.seed(1);
+  const n = 200000;
+  const seen: Record<string, number> = {};
+  for (let i = 0; i < n; i++) { const k = rollRoom(dice); seen[k] = (seen[k] ?? 0) + 1; }
+  for (const k of ROOM_KINDS) expect(Math.abs((seen[k] ?? 0) / n - tables.rooms[k])).toBeLessThan(0.004);
+});
+
+test("group sizes are 1, 1d3+2 and a boss with 1d3+1", () => {
+  dice.seed(2);
+  const sizes = [new Set<number>(), new Set<number>(), new Set<number>()];
+  for (let i = 0; i < 3000; i++) for (const k of [0, 1, 2] as FightKind[]) sizes[k]!.add(rollEncounter(5, k, false, false, dice).monsters.length);
+  expect(sizes.map((s) => [...s].sort())).toEqual([[1], [3, 4, 5], [3, 4, 5]]);
+});
+
+test("coins, gems and art average what the sheet says", () => {
+  // Column H of Coin Tables v2, "Tables total avg".
+  const sheet: [number, number][] = [[0.25, 66.8], [0.5, 66.4], [1, 66], [5, 972.8], [10, 2791.2], [15, 16246.9], [20, 40507.5]];
+  dice.seed(3);
+  for (const [dl, average] of sheet) {
+    let t = 0;
+    const n = 150000;
+    for (let i = 0; i < n; i++) t += rollCoins(dl, 1, dice);
+    expect(Math.abs(t / n / average - 1), `DL ${dl}`).toBeLessThan(0.03);
+  }
+});
+
+test("treasure per room matches the sheet's own check, dungeon levels 1 to 19", () => {
+  // Coin Tables v2 "Tables give per room" and Loot Tables v10 "Implied magic per room" times "v10 exact".
+  const coins = [41.4, 55.7, 112.6, 220.8, 370.2, 564.3, 760.8, 943.6, 1140.4, 1381.2, 1751.9, 2453.5, 3421.6, 5125.7, 7343.2, 9655.4, 12573.7, 15226.3, 17863.8];
+  const magic = [43.95, 50.48, 61.54, 80.54, 120.04, 180.04, 267.25, 382.18, 535.9, 757.87, 1226.71, 2537.16, 4611.94, 8030.32, 12753.23, 17485.61, 22743.81, 27737.64, 32548.63];
+  dice.seed(4);
+  const out: Item[] = [];
+  for (const level of [1, 3, 6, 10, 14, 19]) {
+    let c = 0;
+    let m = 0;
+    const n = 400000;
+    for (let i = 0; i < n; i++) {
+      const k = rollRoom(dice);
+      if (!k.endsWith("Treasure")) continue;
+      const row = ["single", "group", "boss", "empty"].findIndex((x) => k.startsWith(x));
+      const dl = row === 3 ? emptyRoomDl(level) : rollEncounter(level, row as FightKind, true, false, dice).dl;
+      c += rollCoins(dl, tables.rollSets[(["single", "group", "boss", "emptyTreasure"] as const)[row]!], dice);
+      out.length = 0;
+      rollItems(row, row === 3 ? level : dl, dice, out);
+      for (const x of out) m += x.value;
+    }
+    expect(Math.abs(c / n / coins[level - 1]! - 1), `coins at level ${level}`).toBeLessThan(0.04);
+    expect(Math.abs(m / n / (magic[level - 1]! * 1.02) - 1), `magic at level ${level}`).toBeLessThan(0.07);
+  }
+  expect(ITEMS.filter((i) => /Scroll|Potion/.test(i.name)).every((i) => i.value === 0)).toBe(true);
+}, 60000);

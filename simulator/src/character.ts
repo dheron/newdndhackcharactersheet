@@ -1,0 +1,228 @@
+// Party members: built with the character sheet's own rules, then boiled down to the numbers a fight needs.
+import buildData from "../data/builds.json";
+import { finalScores, racialModifiers, rollForPick } from "../../src/engine/abilities";
+import { armourClass, conHp, hpForClassLevel, level1Hp, statBonuses, type StatBonuses } from "../../src/engine/derive";
+import { armourByName, canWear, isRangedWeapon, optionAvailable, weaponByName } from "../../src/engine/equipment";
+import { hpStep, type HpStep } from "../../src/engine/levels";
+import { CLASS_NAMES, armour, attackBonus, classes, races, type ClassName, type RaceRules, type Stat } from "../../src/rules";
+import type { Dice } from "./rng";
+
+export interface Build {
+  id: string;
+  cls: ClassName;
+  name: string;
+  row: "front" | "back";
+  style: string;
+  stats: Stat[];
+  choiceOne: string;
+  /** In order of preference: the first the character is strong enough for. */
+  choiceTwo: string[];
+  weapon: string;
+  meleeWeapon: string | null;
+  offHand: string | null;
+  armour: string[];
+  shield: boolean;
+  specialization?: "melee" | "ranged";
+  small?: { choiceOne: string; choiceTwo: string[]; weapon: string };
+  spells?: Record<string, string[]>;
+  secrets?: string[];
+}
+export const BUILDS = buildData.builds as unknown as Build[];
+export const RACES: RaceRules[] = races;
+/** Gnomes and Halflings: disadvantage with Heavy weapons (Player's Handbook v3). */
+export const isSmall = (race: string) => /^(Gnome|Halfling)/.test(race);
+
+const LEVELS = 20;
+/** Everything that depends only on class and level, worked out once. */
+interface ClassTable { xp: number[]; attack: number[]; hp: (HpStep | null)[]; attacks: number[]; cleaveDl: number[] }
+export const CLASS_TABLES = Object.fromEntries(
+  CLASS_NAMES.map((cls) => {
+    const count = (level: number, start: string) =>
+      Object.entries(classes[cls].abilities).reduce((n, [l, list]) => n + (Number(l) <= level ? list.filter((t) => t.startsWith(start)).length : 0), 0);
+    const cleave = (level: number) =>
+      Object.entries(classes[cls].abilities).reduce((dl, [l, list]) => {
+        const m = Number(l) <= level ? list.map((t) => /^Cleave:.*DL (\d+) or less/.exec(t)).find(Boolean) : null;
+        return m ? Number(m[1]) : dl;
+      }, -1);
+    const lv = Array.from({ length: LEVELS }, (_, i) => i + 1);
+    const t: ClassTable = {
+      xp: classes[cls].xp,
+      attack: lv.map((l) => attackBonus(cls, l)),
+      hp: lv.map((l) => (l === 1 ? null : hpStep(cls, l))),
+      attacks: lv.map((l) => 1 + count(l, "Extra Attack")),
+      cleaveDl: lv.map(cleave),
+    };
+    return [cls, t];
+  }),
+) as Record<ClassName, ClassTable>;
+
+export function levelFor(cls: ClassName, xp: number): number {
+  const t = CLASS_TABLES[cls].xp;
+  let l = 1;
+  while (l < LEVELS && xp >= t[l]!) l++;
+  return l;
+}
+
+export class Weapon {
+  name = "";
+  ranged = false;
+  dice = 1;
+  sides = 4;
+  hit = 0;
+  bonus = 0;
+  loading = false;
+  heavyPenalty = false;
+}
+
+const FAVOURED = classes.Ranger as { favouredEnemyTypes?: string[] };
+
+export class Character {
+  build!: Build;
+  buildId = 0;
+  classId = 0;
+  race!: RaceRules;
+  raceId = 0;
+  scores!: Record<Stat, number>;
+  bonuses!: StatBonuses;
+  level = 1;
+  xp = 0;
+  maxHp = 1;
+  hp = 1;
+  /** Hit points a spent Hit Die adds, and its size. */
+  hitDie = 8;
+  conPerDie = 0;
+  hitDiceMax = 1;
+  hitDice = 1;
+  armour: string | null = null;
+  shield = false;
+  ac = 10;
+  armourDone = false;
+  front = false;
+  main = new Weapon();
+  melee: Weapon | null = null;
+  off: Weapon | null = null;
+  attacks = 1;
+  cleaveDl = -1;
+  favoured = "";
+  lucky = false;
+  barbarian = false;
+  explode = false;
+  critDice = 0;
+  layOnHands = 0;
+  // During a fight.
+  dying = false;
+  dead = false;
+  successes = 0;
+  failures = 0;
+  reckless = false;
+  startHp = 0;
+  /** The monster that last dropped this character, so a later death counts against it. */
+  downedBy = -1;
+}
+
+function dieOf(text: string, twoHands: boolean): [number, number] {
+  const parts = text.split("/");
+  const m = /^(\d+)d(\d+)$/.exec(parts[twoHands && parts[1] ? 1 : 0]!)!;
+  return [Number(m[1]), Number(m[2])];
+}
+
+function setWeapon(w: Weapon, name: string, c: Character, twoHands: boolean): Weapon {
+  const rule = weaponByName(name);
+  const [n, s] = dieOf(rule.damage!, twoHands);
+  w.name = name;
+  w.ranged = isRangedWeapon(rule);
+  w.dice = n;
+  w.sides = s;
+  w.hit = CLASS_TABLES[c.build.cls].attack[c.level - 1]! + (w.ranged ? c.bonuses.rangedHit : c.bonuses.meleeHit);
+  w.bonus = (w.ranged ? 0 : c.bonuses.damage) + (c.build.specialization === (w.ranged ? "ranged" : "melee") ? 2 : 0);
+  w.loading = rule.traits.includes("Loading");
+  w.heavyPenalty = isSmall(c.race.name) && rule.traits.includes("Heavy");
+  return w;
+}
+
+/** Numbers that change with level or equipment. */
+export function refresh(c: Character): void {
+  const t = CLASS_TABLES[c.build.cls];
+  const cls = c.build.cls;
+  c.attacks = t.attacks[c.level - 1]!;
+  c.cleaveDl = t.cleaveDl[c.level - 1]!;
+  const small = isSmall(c.race.name) && c.build.small;
+  setWeapon(c.main, small ? small.weapon : c.build.weapon, c, !c.shield && !c.build.offHand);
+  c.melee = c.build.meleeWeapon ? setWeapon(c.melee ?? new Weapon(), c.build.meleeWeapon, c, true) : null;
+  c.off = c.build.offHand ? setWeapon(c.off ?? new Weapon(), c.build.offHand, c, false) : null;
+  c.ac = armourClass([cls], c.armour, c.shield, c.bonuses.ac).total;
+  c.barbarian = cls === "Barbarian";
+  c.explode = c.barbarian && c.level >= 9;
+  c.critDice = c.barbarian ? (c.level >= 17 ? 3 : c.level >= 13 ? 2 : 0) : 0;
+}
+
+export function newCharacter(dice: Dice, buildId = (dice.next() * BUILDS.length) | 0): Character {
+  const c = new Character();
+  const build = BUILDS[buildId]!;
+  c.build = build;
+  c.buildId = buildId;
+  c.classId = CLASS_NAMES.indexOf(build.cls);
+  c.raceId = (dice.next() * RACES.length) | 0;
+  c.race = RACES[c.raceId]!;
+  const rolled = {} as Record<Stat, number>;
+  build.stats.forEach((stat, pick) => (rolled[stat] = rollForPick(stat, pick, dice.fn).total));
+  c.scores = finalScores(rolled, racialModifiers(c.race, c.race.chooseTwo ? build.stats.slice(0, 2) : []));
+  c.bonuses = statBonuses(c.scores);
+  c.lucky = c.race.name.startsWith("Halfling");
+  c.front = build.row === "front";
+  c.hitDie = Number(/d(\d+)/.exec(classes[build.cls].hp[0]!)![1]);
+  c.conPerDie = conHp(build.cls, c.bonuses);
+  c.maxHp = level1Hp([build.cls], c.bonuses);
+  c.hp = c.maxHp;
+  const kit = isSmall(c.race.name) && build.small ? build.small : build;
+  // Armour from the first starting option the character is strong enough to take.
+  const two = kit.choiceTwo.find((o) => optionAvailable(o, c.scores.STR, [build.cls])) ?? "";
+  const strong = (a: string) => (armourByName(a).strReq ?? 0) <= c.scores.STR;
+  c.armour = build.armour.find((a) => (kit.choiceOne + two).includes(a) && strong(a)) ?? build.armour.find(strong) ?? null;
+  c.shield = build.shield;
+  c.armourDone = build.cls === "Barbarian" || build.cls === "Wizard";
+  if (build.cls === "Ranger") c.favoured = capital(dice.pick(FAVOURED.favouredEnemyTypes!));
+  if (build.cls === "Paladin") c.layOnHands = 5;
+  refresh(c);
+  return c;
+}
+const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);
+
+/** Raises the character to the level its XP allows. Returns the levels gained. */
+export function levelUp(c: Character, dice: Dice): number {
+  const target = levelFor(c.build.cls, c.xp);
+  const gained = target - c.level;
+  while (c.level < target) {
+    c.level++;
+    const step = CLASS_TABLES[c.build.cls].hp[c.level - 1]!;
+    let gain: number;
+    if (step.kind === "flat") gain = step.amount;
+    else {
+      let r = dice.d(step.die);
+      if (r === 1) r = dice.d(step.die);
+      gain = hpForClassLevel(c.build.cls, r, 1, c.bonuses);
+      c.hitDiceMax++;
+      c.hitDice++;
+    }
+    c.maxHp += gain;
+    c.hp += gain;
+  }
+  if (gained > 0) refresh(c);
+  return gained;
+}
+
+const ARMOUR = armour.filter((a) => a.baseAC !== null);
+
+/** The best AC this character can buy with the gold available, or null. */
+export function bestArmour(c: Character, gold: number): { name: string; cost: number; ac: number } | null {
+  let best: { name: string; cost: number; ac: number } | null = null;
+  let top = 0;
+  for (const a of ARMOUR) {
+    if (!canWear([c.build.cls], a.name) || (a.strReq !== null && c.scores.STR < a.strReq)) continue;
+    const ac = armourClass([c.build.cls], a.name, c.shield, c.bonuses.ac).total;
+    if (ac > top) top = ac;
+    if (ac > c.ac && a.cost! <= gold && (!best || ac > best.ac || (ac === best.ac && a.cost! < best.cost))) best = { name: a.name, cost: a.cost!, ac };
+  }
+  if (c.ac >= top) c.armourDone = true;
+  return best;
+}
