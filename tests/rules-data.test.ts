@@ -198,12 +198,12 @@ describe("spells", () => {
   it("has the spell counts from each spellbook", () => {
     const counts = (cls: keyof typeof spells) =>
       Object.entries(spells[cls]!.levels).map(([lvl, list]) => `${lvl}:${list.length}`).join(" ");
-    expect(counts("Wizard")).toBe("0:11 1:40 2:39 3:42 4:29 5:25 6:24 7:21 8:12 9:12");
-    expect(counts("Cleric")).toBe("0:6 1:21 2:16 3:27 4:5 5:14 6:11 7:13");
-    expect(counts("Druid")).toBe("0:6 1:20 2:16 3:18 4:20 5:13 6:9 7:6");
-    expect(counts("Bard")).toBe("0:9 1:27 2:38 3:24 4:11 5:17 6:10");
-    expect(counts("Paladin")).toBe("1:17 2:13 3:13 4:8 5:9");
-    expect(counts("Ranger")).toBe("1:18 2:13 3:17 4:6 5:7");
+    expect(counts("Wizard")).toBe("0:11 1:40 2:39 3:43 4:28 5:26 6:23 7:24 8:10 9:11");
+    expect(counts("Cleric")).toBe("0:6 1:21 2:17 3:26 4:5 5:14 6:11 7:13");
+    expect(counts("Druid")).toBe("0:6 1:22 2:14 3:18 4:20 5:13 6:9 7:6");
+    expect(counts("Bard")).toBe("0:9 1:29 2:37 3:25 4:11 5:16 6:8");
+    expect(counts("Paladin")).toBe("1:18 2:12 3:13 4:8 5:9");
+    expect(counts("Ranger")).toBe("1:21 2:11 3:16 4:6 5:7");
   });
 
   it("has no duplicate spell in a level", () => {

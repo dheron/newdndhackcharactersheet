@@ -314,14 +314,14 @@
       "level": "1st",
       "school": "Transmutation",
       "duration": "1 hr",
-      "classes": "Wi 1, Cl 1, Dr 2, Ba 1, Ra 1",
+      "classes": "Wi 1, Cl 1, Dr 1, Ba 1, Ra 1",
       "text": "**Cast:** 1 action • **Range:** Touch **Comp:** V, S, M (fur or a feather) Choose an ability. The target has advantage on checks with that ability. Strength also doubles its carrying capacity. Dexterity also means it takes no damage from falls of 20 ft or less. Constitution also grants **2d6** temp HP. *Higher: +1 creature per slot above the spell's level for your class.*"
     },
     "Enlarge/Reduce": {
       "level": "1st",
       "school": "Transmutation",
       "duration": "1 min",
-      "classes": "Wi 1, Dr 2, Ba 1",
+      "classes": "Wi 1, Dr 1, Ba 1",
       "text": "**Cast:** 1 action • **Range:** 30 ft **Comp:** V, S, M (pinch of powdered iron) One creature or object grows or shrinks by one size. An unwilling creature **(Spell save)**: no effect on a success. Enlarged: its weapon hits deal +**1d4** damage and it has advantage on Str checks. Reduced: its weapon hits deal **1d4** less damage (minimum 1) and it has disadvantage on Str checks."
     },
     "Ensnaring Strike": {
@@ -377,7 +377,7 @@
       "level": "1st",
       "school": "Divination",
       "duration": null,
-      "classes": "Cl 1, Dr 1, Pa 2, Ra 2",
+      "classes": "Cl 1, Dr 1, Pa 1, Ra 1",
       "text": "**Cast:** 1 action • **Range:** 120 ft **Comp:** V, S You sense the presence of any trap within range that you can see. You learn that a trap is there and its general nature, but not its exact location."
     },
     "Fog Cloud": {
@@ -391,7 +391,7 @@
       "level": "1st",
       "school": "Transmutation",
       "duration": "24 hrs",
-      "classes": "Dr 1, Ra 2",
+      "classes": "Dr 1, Ra 1",
       "text": "**Cast:** 1 action • **Range:** Touch **Comp:** V, S, M (sprig of mistletoe) Create 10 berries. Eating one restores 1 hp and provides enough food for a day. The berries lose their magic after 24 hours."
     },
     "Grease": {
@@ -475,7 +475,7 @@
       "level": "1st",
       "school": "Divination (Ritual)",
       "duration": null,
-      "classes": "Cl 1, Ba 2, Ra 1",
+      "classes": "Cl 1, Ba 1, Ra 1",
       "text": "**Cast:** 1 action • **Range:** Self (5 miles) **Comp:** V, S, M (bit of fur from a bloodhound) Name a specific kind of beast or plant. You learn the direction and distance to the nearest one within 5 miles, if any."
     },
     "Longstrider": {
@@ -587,7 +587,7 @@
       "level": "1st",
       "school": "Abjuration",
       "duration": "8 hrs",
-      "classes": "Wi 1, Dr 1, Ra 3",
+      "classes": "Wi 1, Dr 1, Ra 1",
       "text": "**Cast:** 1 minute • **Range:** Touch **Comp:** S, M (25 ft of rope, consumed) Set a magical trap in a 5 ft circle on the ground. It is nearly invisible, and finding it takes an Int check. The first Small or larger creature to enter it **(Blast/Barrage save)**: hoisted 3 ft into the air and restrained upside down, or no effect. The restrained creature, or a creature that can reach it, can use an action to make a Str or Dex check. On a success, it gets free."
     },
     "Speak with Animals": {
@@ -608,7 +608,7 @@
       "level": "1st",
       "school": "Enchantment",
       "duration": "1 min",
-      "classes": "Wi 1, Ba 2",
+      "classes": "Wi 1, Ba 1",
       "text": "**Cast:** 1 action • **Range:** 30 ft **Comp:** V, S, M (tiny tart and a feather) One creature with Int 4 or higher **(Spell save)**: falls prone and is incapacitated with laughter, or no effect."
     },
     "Tenser's Floating Disk": {
@@ -790,7 +790,7 @@
       "level": "2nd",
       "school": "Transmutation",
       "duration": "8 hrs",
-      "classes": "Wi 2, Dr 2, Ba 3, Ra 2",
+      "classes": "Wi 2, Dr 2, Ba 2, Ra 2",
       "text": "**Cast:** 1 action • **Range:** Touch **Comp:** V, S, M (dried carrot or an agate) A willing creature gains darkvision out to 60 ft."
     },
     "Detect Thoughts": {
@@ -860,7 +860,7 @@
       "level": "2nd",
       "school": "Evocation",
       "duration": "1 min",
-      "classes": "Wi 2, Dr 2, Ba 3, Ra 2",
+      "classes": "Wi 2, Dr 2, Ba 2, Ra 2",
       "text": "**Cast:** 1 action • **Range:** Self (60 ft line) **Comp:** V, S, M (legume seed) A strong wind 60 ft long and 10 ft wide blows from you. Each creature that starts its turn in the line **(Spell save)**: pushed 15 ft along the line, or no effect. Moving toward you through the line costs double. The wind disperses gas and vapor and puts out unprotected flames. On each of your later turns, you can change the wind's direction."
     },
     "Heat Metal": {
@@ -916,7 +916,7 @@
       "level": "2nd",
       "school": "Divination",
       "duration": "10 min",
-      "classes": "Wi 2, Cl 3, Ba 2",
+      "classes": "Wi 2, Cl 2, Ba 2",
       "text": "**Cast:** 1 action • **Range:** Self (1,000 ft) **Comp:** V, S, M (forked twig) Name an object you have seen up close, or describe a kind of object. You sense the direction to it, or to the nearest of that kind, if it is within 1,000 ft. Lead of any thickness blocks the spell."
     },
     "Magic Mouth": {
@@ -932,13 +932,6 @@
       "duration": "1 day",
       "classes": "Wi 2, Ba 2, Pa 2, Ra 2",
       "text": "**Cast:** 1 action • **Range:** Touch **Comp:** V, S A nonmagical weapon becomes a magic weapon with +1 to attack and damage rolls. *Higher: +2 with a 4th level slot, +3 with a 6th level slot.*"
-    },
-    "Major Image": {
-      "level": "2nd",
-      "school": "Illusion",
-      "duration": "M, up to 10 min",
-      "classes": "Wi 3, Ba 2",
-      "text": "**Cast:** 1 action • **Range:** 120 ft **Comp:** V, S, M (bit of fleece) Create an illusion of an object, creature or other effect that fits in a 20 ft cube. It has sound, smell and temperature to match, but it can't deal damage. You can use an action to move it within range and change it. Physical contact reveals it as an illusion. A creature can use an action to make an Int check. On a success, it sees through the illusion. *Higher: with a 6th level slot, it lasts until dispelled and isn't Maintained.*"
     },
     "Maximilian's Earthen Grasp": {
       "level": "2nd",
@@ -1175,7 +1168,7 @@
       "level": "3rd",
       "school": "Conjuration",
       "duration": "1 hr",
-      "classes": "Dr 3, Ba 6, Ra 3",
+      "classes": "Dr 3, Ba 3, Ra 3",
       "text": "**Cast:** 1 action • **Range:** 60 ft **Comp:** V, S Spirits take the form of beasts in unoccupied spaces you can see. Choose one: one beast of DL 2 or lower, two of DL 1 or lower, four of DL 1/2 or lower, or eight of DL 1/4 or lower. The DM picks the beasts. They are friendly to you, obey your spoken commands and act on your side's turn. Each disappears at 0 hp or when the spell ends. *Higher: twice as many beasts with a slot two levels above the spell's level for your class, three times as many at four levels above, and four times as many at six levels above.*"
     },
     "Conjure Barrage": {
@@ -1245,7 +1238,7 @@
       "level": "3rd",
       "school": "Illusion",
       "duration": "1 min",
-      "classes": "Wi 3, Ba 4",
+      "classes": "Wi 3, Ba 3",
       "text": "**Cast:** 1 action • **Range:** Self (30 ft cone) **Comp:** V, S, M (white feather or the heart of a hen) Each creature in the cone **(Spell save)**: drops whatever it is holding and is frightened, or no effect. A frightened creature must use its turns to move away from you by the safest route, and can only take the Dash action."
     },
     "Feign Death": {
@@ -1374,6 +1367,13 @@
       "classes": "Wi 3, Cl 3, Pa 3",
       "text": "**Cast:** 1 minute • **Range:** 10 ft **Comp:** V, S, M (holy water or powdered silver and iron worth 100 gp, consumed) A cylinder 10 ft in radius and 20 ft tall appears. Choose celestials, elementals, fey, fiends or undead. A creature of that type can't willingly enter the cylinder by nonmagical means, has disadvantage on attack rolls against targets in it, and can't charm, frighten or possess targets in it. You can reverse the spell so that it holds a creature of that type inside instead. *Higher: +1 hr per slot above 3rd.*"
     },
+    "Major Image": {
+      "level": "3rd",
+      "school": "Illusion",
+      "duration": "M, up to 10 min",
+      "classes": "Wi 3, Ba 3",
+      "text": "**Cast:** 1 action • **Range:** 120 ft **Comp:** V, S, M (bit of fleece) Create an illusion of an object, creature or other effect that fits in a 20 ft cube. It has sound, smell and temperature to match, but it can't deal damage. You can use an action to move it within range and change it. Physical contact reveals it as an illusion. A creature can use an action to make an Int check. On a success, it sees through the illusion. *Higher: with a 6th level slot, it lasts until dispelled and isn't Maintained.*"
+    },
     "Mass Healing Word": {
       "level": "3rd",
       "school": "Evocation",
@@ -1497,7 +1497,7 @@
       "level": "3rd",
       "school": "Transmutation",
       "duration": null,
-      "classes": "Wi 4, Cl 3",
+      "classes": "Wi 3, Cl 3",
       "text": "**Cast:** 1 action • **Range:** Touch **Comp:** V, S, M (soft clay) Shape a piece of stone of up to 5 ft in every dimension into any form you like, such as a weapon, a statue or a passage. Fine detail and moving parts aren't possible beyond simple hinges and latches."
     },
     "Suggestion": {
@@ -1693,7 +1693,7 @@
       "level": "4th",
       "school": "Transmutation",
       "duration": null,
-      "classes": "Wi 4, Ba 5",
+      "classes": "Wi 4, Ba 4",
       "text": "**Cast:** 10 minutes • **Range:** 120 ft **Comp:** V, S Turn raw materials into finished products of the same material, such as a bridge from a clump of trees, rope from hemp or clothes from flax or wool. You can work up to a 10 ft cube of material, or a 5 ft cube of metal, stone or other mineral. Quality depends on the quality of the materials. You can't create or transmute creatures or magic items, or make items that need fine craftsmanship unless you have the skill."
     },
     "Find Greater Steed": {
@@ -2018,13 +2018,6 @@
       "classes": "Wi 5",
       "text": "**Cast:** 1 action • **Range:** Self **Comp:** V You teleport up to 60 ft to an unoccupied space you can see. On each of your later turns, you can teleport again the same way."
     },
-    "Feeblemind": {
-      "level": "5th",
-      "school": "Enchantment",
-      "duration": null,
-      "classes": "Wi 8, Ba 5",
-      "text": "**Cast:** 1 action • **Range:** 150 ft **Comp:** V, S, M (handful of clay, crystal, glass or mineral spheres) One creature takes **4d6 psychic**. It then **(Spell save)**: its Int and Cha become 1, or no effect. A feebleminded creature can't cast spells, activate magic items, understand language or communicate in any intelligible way. It can still recognize its friends, follow them and protect them. The effect lasts until it is ended by Greater Restoration, Heal or Wish."
-    },
     "Flame Strike": {
       "level": "5th",
       "school": "Evocation",
@@ -2036,7 +2029,7 @@
       "level": "5th",
       "school": "Enchantment",
       "duration": "30 days",
-      "classes": "Cl 5, Ba 6, Pa 5",
+      "classes": "Cl 5, Ba 5, Pa 5",
       "text": "**Cast:** 1 minute • **Range:** 60 ft **Comp:** V One creature that can understand you **(Spell save)**: no effect on a success. On a failure, it must carry out a service or avoid an action you set. Each time it acts in a way that directly works against your instructions, it takes **5d10 psychic**, no more than once a day. Remove Curse, Greater Restoration or Wish ends the spell. *Higher: 1 year with a 7th or 8th level slot, until dispelled with 9th.*"
     },
     "Greater Restoration": {
@@ -2085,7 +2078,7 @@
       "level": "5th",
       "school": "Divination",
       "duration": null,
-      "classes": "Wi 6, Cl 5, Ba 5",
+      "classes": "Wi 5, Cl 5, Ba 5",
       "text": "**Cast:** 10 minutes • **Range:** Self **Comp:** V, S, M (incense worth 250 gp, consumed, and four ivory strips worth 50 gp each) Name or describe a person, place or object. You learn significant lore about it: well-known tales, forgotten stories or secret lore. The more you already know, the more precise the information. If the subject isn't of legendary importance, you learn nothing."
     },
     "Leomund's Secret Chest": {
@@ -2512,7 +2505,7 @@
       "level": "7th",
       "school": "Abjuration",
       "duration": "1 hr",
-      "classes": "Wi 8, Cl 7",
+      "classes": "Wi 7, Cl 7",
       "text": "**Cast:** 1 action • **Range:** Self (10 ft radius sphere) **Comp:** V, S, M (pinch of powdered iron or iron filings) A 10 ft radius sphere of antimagic surrounds you and moves with you. Inside it, spells can't be cast, summoned creatures disappear temporarily, and magic items become mundane. Spells and magical effects that reach into the sphere are suppressed while inside it, and spells cast from outside can't target anything in it. Wish, other antimagic fields and the effects of gods and artifacts aren't affected."
     },
     "Astral Projection": {
@@ -2540,7 +2533,7 @@
       "level": "7th",
       "school": "Transmutation",
       "duration": "8 hrs",
-      "classes": "Wi 8, Dr 7",
+      "classes": "Wi 7, Dr 7",
       "text": "**Cast:** 10 minutes • **Range:** Self (5 mile radius) **Comp:** V, S, M (burning incense and bits of earth and wood mixed in water) You take control of the weather within 5 miles. You must be outdoors to cast it. When you cast it, and as an action on later turns, you can change the precipitation, temperature and wind by one stage up or down from the current conditions. A change takes 1d4 × 10 minutes to arrive. When the spell ends, the weather gradually returns to normal."
     },
     "Crown of Stars": {
@@ -2596,7 +2589,7 @@
       "level": "7th",
       "school": "Conjuration",
       "duration": "1 min",
-      "classes": "Wi 9, Cl 7",
+      "classes": "Wi 7, Cl 7",
       "text": "**Cast:** 1 action • **Range:** 60 ft **Comp:** V, S, M (diamond worth at least 5,000 gp) A portal 5 to 20 ft across opens to a specific place on another plane. Anyone who steps through arrives on the other plane. Deities and other planar rulers can stop portals from opening near them. When you cast the spell, you can name a particular creature. The portal opens next to it and pulls it through to your side. You gain no special control over the creature."
     },
     "Mass Invisibility": {
@@ -2766,6 +2759,13 @@
       "duration": "1 hr",
       "classes": "Wi 8",
       "text": "**Cast:** 1 action • **Range:** 60 ft **Comp:** V, S One creature you can see **(Spell save)**: charmed, or no effect. It has advantage on the save if you or your allies are fighting it. While charmed, it obeys your commands as long as you are on the same plane. You can use your action to control it directly, and it does only what you choose. *Higher: 8 hrs with a 9th level slot.*"
+    },
+    "Feeblemind": {
+      "level": "8th",
+      "school": "Enchantment",
+      "duration": null,
+      "classes": "Wi 8",
+      "text": "**Cast:** 1 action • **Range:** 150 ft **Comp:** V, S, M (handful of clay, crystal, glass or mineral spheres) One creature takes **4d6 psychic**. It then **(Spell save)**: its Int and Cha become 1, or no effect. A feebleminded creature can't cast spells, activate magic items, understand language or communicate in any intelligible way. It can still recognize its friends, follow them and protect them. The effect lasts until it is ended by Greater Restoration, Heal or Wish."
     },
     "Incendiary Cloud": {
       "level": "8th",

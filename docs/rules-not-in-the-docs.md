@@ -37,7 +37,7 @@ When a rule is moved into its doc, the doc becomes the source and the app follow
 - **Thieves' Cant and the spellbook (David).** Thieves' Cant comes on top of the languages the Intelligence table gives, so a Wizard/Thief's spellbook starts with one more spell.
 - **Magical Secrets and the prepared limit (Interpretation).** Magical Secrets spells are in the Bard's spellbook, so preparing one counts toward the Bard's limit.
 - **Prepared limit on paper (David's sheet design).** The limit shows on screen ("Prepared n of N") and stops ticking at N. The printed spell page does not show it.
-- **Level of a scroll spell from another list (Interpretation).** A spell on the class's own list is filed at its level on that list. A spell from another class's list is filed, and its copying cost worked out, at its Spell Compendium level. Some spells have different levels on different lists.
+- **Level of a scroll spell from another list (Interpretation).** A spell on the class's own list is filed at its level on that list. A spell from another class's list is filed, and its copying cost worked out, at its Spell Compendium level. Since the spellbooks of 24 December 2026, every spell has the same level on every list and in the Compendium, so the two always agree.
 - **Recording a copy (Interpretation).** Copying a spell into the spellbook, or a spellbook spell into another book, pays the cost from the coins on hand. A scroll copy is recorded only when the Intelligence check succeeds. The handbook does not say whether the time and gold are spent when the check fails. The app does not track scrolls; the player removes the scroll from the inventory.
 
 ## Equipment in play

@@ -96,3 +96,7 @@ David listed ten changes. Items 1, 2, 4, 6, 8, 9 and 10 were already in the app 
 ### XP tables (handbook of 16 December 2026)
 
 The handbook's XP Required column changed for all nine classes at levels 2 to 20 (about a third higher, rounded). Nothing else in the handbook changed since the 6 December copy. `classes.json` now has the new XP; Classes v4 still has the old tables, so it is no longer a source for XP. Saved characters keep their level; only the XP for their next level changes (David, 24 December 2026).
+
+### Spellbooks and Spell Compendium (24 December 2026)
+
+David fixed the spells that had different levels on different lists. Re-exported all six spellbooks and the Spell Compendium. 20 spells moved level and Feeblemind left the Bard list (it is now 8th level, Wizard only). Every spell now has one level across all class lists and the Compendium. A saved Bard that had Feeblemind keeps it in the file, but it no longer shows on the Bard's spell page (8th level, above the Bard's slots).
