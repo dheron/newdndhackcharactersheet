@@ -4,6 +4,7 @@ import { C } from "./abilities";
 import { wearWeapon, type Character, type Running, type Weapon } from "./character";
 import { LIMP, OUT, PINNED, SHAKY, check, clear, cure, mends, reachable, save } from "./conditions";
 import { MonsterSide, type Foe, type Log } from "./foes";
+import { beheads, type Found, type Gear } from "./magic";
 import type { Monster } from "./monsters";
 import type { Dice } from "./rng";
 import { SETTINGS, type Style } from "./settings";
@@ -32,6 +33,7 @@ export class Fight extends MonsterSide {
     this.n = monsters.length;
     this.rounds = this.downs = this.deaths = 0;
     this.left.length = 0;
+    this.opened.length = 0;
     let shooters = Math.floor(monsters.length / 2);
     for (let i = 0; i < this.n; i++) {
       const f = this.foes[i]!;
@@ -49,9 +51,19 @@ export class Fight extends MonsterSide {
       c.lost = 0;
       c.casting = -1;
       c.running.length = 0;
+      c.parry = c.temp = 0;
+      c.frenzy = c.blessed = false;
+      c.main.fury = 0;
+      if (c.off) c.off.fury = 0;
+      if (c.melee) c.melee.fury = 0;
       c.startHp = c.hp;
       stats.build.fights[c.buildId]!++;
     }
+    // A Holy Avenger protects its wielder and the front line around them.
+    const holy = party.find((c) => c.hp > 0 && c.main.item?.gear.aura);
+    if (holy) for (const c of party) c.blessed = c === holy || (c.front && holy.front);
+    this.picky = monsters.some((m) => m.guard !== null);
+    this.stumped = false;
     const luck = dice.d(SETTINGS.surpriseDie);
     this.ambush = luck === 1;
     this.surprised = luck === SETTINGS.surpriseDie;
@@ -133,7 +145,80 @@ export class Fight extends MonsterSide {
       hp += c.hp;
       max += c.maxHp + c.maxLost;
     }
-    return hp < max * SETTINGS.retreatBelow;
+    return hp < max * SETTINGS.retreatBelow || (this.picky && this.hopeless(party));
+  }
+  /** Some monster in this fight shrugs off some weapons. */
+  private picky = false;
+  private stumped = false;
+  /** Nobody standing has a weapon or a spell that can hurt any enemy left. */
+  private hopeless(party: Character[]): boolean {
+    for (let i = 0; i < this.n; i++) {
+      const f = this.foes[i]!;
+      if (f.hp <= 0) continue;
+      for (const c of party) {
+        if (c.hp <= 0) continue;
+        if (this.dent(c, this.arm(c, c.main, f), f) > 0 || c.running.some((r) => SPELLS[r.id]!.use === "attack") || this.attackChoices(c, false, true).length || this.attackChoices(c, true, true).length) return false;
+      }
+    }
+    if (!this.stumped) for (const id of new Set(this.foes.slice(0, this.n).filter((f) => f.hp > 0).map((f) => f.def.id))) this.S.useless[id]!++;
+    this.stumped = true;
+    return true;
+  }
+
+  // ---- Weapons against particular monsters ----
+
+  /** The share of a weapon's damage that gets through. */
+  private bite(w: Weapon, f: Foe): number {
+    const { guard, takes } = f.def;
+    let share = 1;
+    if (guard) {
+      const plus = w.item?.gear.pierces ?? w.plus;
+      if ((guard.blunt && (!plus || !(w.types & 1))) || plus < (guard.immune ?? 0)) return 0;
+      if (plus < (guard.resist ?? 0)) share = 0.5;
+    }
+    let best = 0;
+    if (w.types & 1) best = Math.max(best, takes.bludgeoning ?? 1);
+    if (w.types & 2) best = Math.max(best, takes.piercing ?? 1);
+    if (w.types & 4) best = Math.max(best, takes.slashing ?? 1);
+    return share * best;
+  }
+  /** Is this the kind of monster the weapon was made against? */
+  private bane(w: Weapon, f: Foe): Gear["foe"] | undefined {
+    const g = w.item?.gear.foe;
+    return g && (g.type === "random" ? w.item!.foe : g.type) === f.def.type ? g : undefined;
+  }
+  /** The damage a normal hit does to this enemy, or below 0 if none. */
+  private dent(c: Character, w: Weapon, f: Foe): number {
+    let n = w.average;
+    if (f.def.picky) n = Math.max(0, n) * this.bite(w, f);
+    const item = w.item;
+    if (item) {
+      const { gear } = item;
+      const bane = this.bane(w, f);
+      if (bane) n = (n + (bane.plus ? bane.plus - w.plus : 0)) * (bane.times ?? 1);
+      n *= gear.times ?? 1;
+      if (gear.hurls && !c.crowded) n *= gear.hurls.times;
+      if (gear.extra && !gear.extra.not?.includes(f.def.type) && (!gear.extra.only || gear.extra.only.includes(f.def.type))) n += ((gear.extra.dmg[0] * (gear.extra.dmg[1] + 1)) / 2) * multiplier(f, gear.cone ? (item.foe as Damage) : gear.extra.dmg[2]);
+    }
+    return n > 0 || !f.def.picky ? n : -1;
+  }
+  /** The best weapon to hand for this enemy, if the one in use is a poor choice. */
+  private arm(c: Character, w: Weapon, f: Foe): Weapon {
+    if (!f.def.picky) return w;
+    let best = w;
+    let top = this.dent(c, w, f);
+    const far = w.ranged || (!!w.item?.gear.hurls && !c.crowded);
+    for (const x of c.pack) {
+      if (far ? !x.ranged && !x.item?.gear.hurls : x.ranged) continue;
+      const n = this.dent(c, x, f);
+      if (n > top) [best, top] = [x, n];
+    }
+    // Arrows that do nothing: step up with a blade that does.
+    if (top <= 0 && far && !f.back) for (const x of c.melee ? [c.melee, ...c.pack] : c.pack) {
+      const n = x.ranged ? -1 : this.dent(c, x, f);
+      if (n > top) [best, top] = [x, n];
+    }
+    return best;
   }
 
   /** An enemy in reach that a normal hit will kill, the most dangerous first; otherwise the most dangerous (David). */
@@ -141,7 +226,12 @@ export class Fight extends MonsterSide {
     const times = this.unaware ? c.backstab : 1;
     const inside = c.state & C.SWALLOWED ? c.ails.find((a) => a.state & C.SWALLOWED)!.by : null;
     if (inside) return inside.hp > 0 ? inside : null;
-    return this.best(anyRow, (f) => (c.state & C.CHARMED && c.ails.some((a) => a.by === f && a.state & C.CHARMED) ? -1 : w.average + (c.favoured === f.def.type ? 4 : 0)) * times);
+    return this.best(anyRow, (f) => (c.state & C.CHARMED && c.ails.some((a) => a.by === f && a.state & C.CHARMED) ? -1 : this.reach(c, w, f, times)));
+  }
+
+  private reach(c: Character, w: Weapon, f: Foe, times: number): number {
+    const n = !f.def.picky && !w.item ? w.average : this.dent(c, this.arm(c, w, f), f);
+    return n < 0 ? -1 : (n + (c.favoured === f.def.type ? 4 : 0)) * times;
   }
 
   /** average: the damage a normal hit does to this enemy; below 0 means it is no use against it. */
@@ -190,17 +280,43 @@ export class Fight extends MonsterSide {
         c.reckless = c.barbarian && c.hp > c.maxHp * style.recklessAbove;
         let weapon: Weapon = c.main;
         if (engaged && c.melee && c.main.ranged) weapon = c.melee;
-        const free = weapon.ranged || charging++ >= this.standingFoes(false) * SETTINGS.heldByEachFront;
+        const hurls = !!weapon.item?.gear.hurls && !c.crowded;
+        const free = weapon.ranged || hurls || charging++ >= this.standingFoes(false) * SETTINGS.heldByEachFront;
         const slow = (c.state & C.SLOWED) !== 0;
-        let left = weapon.loading || slow ? 1 : c.attacks;
+        let left = (weapon.loading || slow ? 1 : c.attacks) + (weapon.item?.gear.attacks && !slow ? weapon.item.gear.attacks : 0);
         let off = c.off !== null && !slow;
+        const special = weapon.item?.gear;
+        // A Defender's bonus goes to AC while its wielder is below half hit points.
+        c.parry = special?.defends && c.hp < c.maxHp / 2 ? weapon.plus : 0;
+        if (weapon.item) stats.gear.turns[weapon.item.gear.id]!++;
+        if (special?.cone && !weapon.item!.used && this.standing() >= 2) {
+          this.dragonfire(c, weapon.item!);
+          left = 0;
+          off = false;
+        }
+        if (c.opener && this.turnOf(c) && left > 0) {
+          const f = this.target(c, c.opener, true);
+          if (f && this.dent(c, c.opener, f) > 0) {
+            left--;
+            stats.gear.turns[c.opener.item!.gear.id]!++;
+            this.strike(c, f, c.opener, c.crowded, stats, log);
+          }
+        }
+        if (c.dancer) {
+          const f = this.target(c, c.dancer, true);
+          if (f) {
+            stats.gear.turns[c.dancer.item!.gear.id]!++;
+            this.strike(c, f, c.dancer, false, stats, log);
+          }
+        }
         while ((left > 0 || off) && c.hp > 0) {
           const w = left > 0 ? weapon : c.off!;
           const f = this.target(c, w, free) ?? this.target(c, w, true);
           if (!f) break;
           if (left > 0) left--;
           else off = false;
-          this.strike(c, f, w, engaged && w.ranged, stats, log);
+          const x = this.arm(c, w, f);
+          this.strike(c, f, x, engaged && x.ranged, stats, log);
           // Cleave: killing an enemy of the listed DL or less gives another attack.
           if (f.hp <= 0 && f.def.dl <= c.cleaveDl && !slow) left++;
         }
@@ -266,7 +382,11 @@ export class Fight extends MonsterSide {
       }
     }
     const guard = this.guard(f);
-    const edge = (c.reckless || guard > 0 ? 1 : 0) - (hampered || w.heavyPenalty || guard < 0 || c.state & SHAKY ? 1 : 0);
+    const item = w.item;
+    const gear = item?.gear;
+    const bane = this.bane(w, f);
+    if (w.fury >= 3) c.frenzy = true;
+    const edge = (c.reckless || guard > 0 || c.frenzy ? 1 : 0) - (hampered || w.heavyPenalty || guard < 0 || c.state & SHAKY ? 1 : 0);
     let r = dice.d(20);
     if (edge !== 0) {
       const s = dice.d(20);
@@ -275,7 +395,8 @@ export class Fight extends MonsterSide {
     if (r === 1 && c.lucky) r = dice.d(20);
     const fav = c.favoured === f.def.type ? 4 : 0;
     const crit = r === 20;
-    const total = r + w.hit + fav - c.weak - (c.state & C.BANED ? dice.d(4) : 0);
+    const more = bane?.plus ? bane.plus - w.plus : 0;
+    const total = r + w.hit + more - (gear?.defends ? c.parry : 0) + fav - c.weak - (c.state & C.BANED ? dice.d(4) : 0);
     const ac = this.acOf(f);
     if (!crit && (r === 1 || total < ac)) {
       if (log) log(`    ${c.build.name} misses ${f.label} (${w.name}, rolled ${r})`);
@@ -293,13 +414,22 @@ export class Fight extends MonsterSide {
       }
     }
     let count = w.dice * (crit ? 2 : 1) + (crit ? c.critDice : 0);
-    let dmg = w.bonus + fav;
+    let dmg = w.bonus + fav + more - (gear?.defends ? c.parry : 0) + w.fury;
     while (count > 0) {
       const d = dice.d(w.sides);
       dmg += d;
       if (!(c.explode && d === w.sides)) count--;
     }
+    if (bane?.dmg) dmg += dice.roll(bane.dmg[0] * (crit ? 2 : 1), bane.dmg[1]);
     if (dmg < 0) dmg = 0;
+    if (gear) {
+      if (gear.times) dmg *= bane?.times ?? gear.times;
+      else if (bane?.times && (!bane.colour || f.def.name.includes(item!.foe))) dmg *= bane.times;
+      if (gear.hurls && !w.ranged && (gear.opener || !c.crowded)) dmg *= gear.hurls.giants && f.def.type === "Giant" ? gear.hurls.giants : gear.hurls.times;
+    }
+    const share = f.def.picky ? this.bite(w, f) : 1;
+    if (share !== 1) dmg = Math.floor(dmg * share);
+    if (dmg === 0 && share === 0 && log) log(`    ${f.label} is not hurt by the ${w.name}`);
     const stab = this.unaware && c.backstab > 1;
     if (stab) {
       dmg *= c.backstab;
@@ -307,9 +437,21 @@ export class Fight extends MonsterSide {
       stats.backstabDamage += dmg;
     }
     if (c.state & C.ENFEEBLED && !w.ranged) dmg >>= 1;
-    const dealt = this.hitFoe(c, f, dmg, "weapon", crit);
+    let dealt = this.hitFoe(c, f, dmg, "weapon", crit);
+    const plain = dealt;
+    if (gear) dealt += this.magic(c, f, w, r, crit);
+    if (c.worn.arrow && w.ranged && f.hp > 0 && c.worn.arrow.foe === f.def.type) dealt += this.slay(c, f);
+    if (c.worn.armour?.gear.coat && c.worn.armour.charges > 0 && f.hp > 0 && f.hp < f.def.hp) {
+      c.worn.armour.charges--;
+      dealt += this.burn(c, f, dice.roll(1, 10), "necrotic", c.worn.armour.gear);
+    }
+    if (gear) {
+      stats.gear.hits[gear.id]!++;
+      stats.gear.damage[gear.id]! += dealt;
+      if (f.hp <= 0) stats.gear.kills[gear.id]!++;
+    }
     stats.build.damage[c.buildId]! += dealt;
-    if (log) log(`    ${c.build.name} hits ${f.label} for ${dmg}${stab ? ` (backstab x${c.backstab})` : ""}${crit ? " (critical)" : ""}${f.hp <= 0 ? ", killing it" : `, ${f.hp} hp left`}`);
+    if (log) log(`    ${c.build.name} hits ${f.label} for ${dmg}${dealt > plain ? ` and ${dealt - plain} more` : ""}${stab ? ` (backstab x${c.backstab})` : ""}${crit ? " (critical)" : ""}${f.hp <= 0 ? ", killing it" : `, ${f.hp} hp left`}`);
     if (f.kit.corrodes && wearWeapon(w)) stats.trick.uses[f.kit.owner.corrodes!]!++;
     const thorns = f.kit.thorns;
     if (thorns && !w.ranged) {
@@ -318,6 +460,92 @@ export class Fight extends MonsterSide {
       this.injure(f, c, dice.roll(thorns[0], thorns[1]) + thorns[2], src, thorns[3]);
     }
     if (w.slashing && f.hp > 0) this.split(f);
+  }
+
+  private standing(): number {
+    let n = 0;
+    for (let i = 0; i < this.n; i++) if (this.foes[i]!.hp > 0) n++;
+    return n;
+  }
+  /** The character's first chance to act in this fight. */
+  private turnOf(c: Character): boolean {
+    const first = !this.opened.includes(c);
+    if (first) this.opened.push(c);
+    return first;
+  }
+  private readonly opened: Character[] = [];
+  /** Damage from a magic item that is not the weapon's own. */
+  private burn(c: Character, f: Foe, dmg: number, type: Damage, g: Gear): number {
+    if (f.hp <= 0) return 0;
+    const n = this.hitFoe(c, f, Math.floor(dmg * multiplier(f, type)), type, false);
+    this.S.gear.extra[g.id]! += n;
+    return n;
+  }
+  /** What a magic weapon does besides its bonus, after a hit. Returns the damage. */
+  private magic(c: Character, f: Foe, w: Weapon, r: number, crit: boolean): number {
+    const { dice } = this;
+    const item = w.item!;
+    const g = item.gear;
+    const type = f.def.type;
+    const lifeless = type === "Construct" || type === "Undead";
+    let n = 0;
+    if (g.extra && !g.extra.not?.includes(type) && (!g.extra.only || g.extra.only.includes(type)))
+      n += this.burn(c, f, dice.roll(g.extra.dmg[0] * (crit ? 2 : 1), g.extra.dmg[1]) * (g.extra.twice === type ? 2 : 1), g.cone ? (item.foe as Damage) : g.extra.dmg[2], g);
+    if (g.drinks && f.hp <= 0 && !lifeless) c.temp = Math.max(c.temp, 10);
+    if (g.builds && !lifeless && w.fury < 3) w.fury++;
+    if (!g.crit || f.hp <= 0 || !(crit || (g.crit === "wither" && r === 19))) return n;
+    let done = true;
+    if (g.crit === "smite") {
+      n += this.burn(c, f, type === "Construct" ? 14 : 7, "bludgeoning", g);
+      if (type === "Construct" && f.hp > 0 && f.hp <= 25) n += this.hitFoe(c, f, f.hp, "force", true);
+    } else if (g.crit === "leech") {
+      if (!lifeless) n += this.burn(c, f, 10, "necrotic", g);
+      c.temp = Math.max(c.temp, 10);
+    } else if (g.crit === "wither") n += this.burn(c, f, dice.roll(6, 6) >> (this.resists(f, "death") ? 1 : 0), "necrotic", g);
+    else if (g.crit === "behead") {
+      done = beheads(f.def.name, type);
+      if (done) n += this.hitFoe(c, f, f.hp, "force", true);
+    } else {
+      done = item.charges > 0 && !this.resists(f, "death");
+      if (done) {
+        item.charges--;
+        n += this.hitFoe(c, f, f.hp, "force", true);
+      }
+    }
+    if (done) this.S.gear.procs[g.id]!++;
+    return n;
+  }
+  /** A monster's save against a magic item. */
+  private resists(f: Foe, kind: SaveKind | "item"): boolean {
+    return this.dice.d(20) + (f.def.magic.bonus ?? 0) >= f.def.saves[kind];
+  }
+  /** An Arrow of Slaying, used on the first enemy of its kind that a shot hits. */
+  private slay(c: Character, f: Foe): number {
+    const { gear } = c.worn.arrow!;
+    c.worn.arrow = null;
+    this.S.gear.turns[gear.id]!++;
+    this.S.gear.procs[gear.id]!++;
+    const n = this.hitFoe(c, f, this.resists(f, "death") ? this.dice.roll(6, 10) : f.hp, "force", true);
+    this.S.gear.damage[gear.id]! += n;
+    if (this.L) this.L(`    The Arrow of Slaying does ${n} to ${f.label}`);
+    return n;
+  }
+  /** A Dragon's Wrath Weapon breathes once a day: 8d6 to the most dangerous enemy and perhaps to each other one. */
+  private dragonfire(c: Character, item: Found): void {
+    item.used = true;
+    const type = item.foe as Damage;
+    const main = this.best(true, (f) => multiplier(f, type));
+    if (!main) return;
+    const dmg = this.dice.roll(8, 6);
+    let n = 0;
+    for (let i = 0; i < this.n; i++) {
+      const f = this.foes[i]!;
+      if (f.hp > 0 && (f === main || this.dice.next() < 0.5)) n += this.burn(c, f, dmg >> (this.resists(f, "item") ? 1 : 0), type, item.gear);
+    }
+    this.S.build.damage[c.buildId]! += n;
+    this.S.gear.damage[item.gear.id]! += n;
+    this.S.gear.procs[item.gear.id]!++;
+    if (this.L) this.L(`    ${c.build.name}'s weapon breathes ${type}: ${n} damage`);
   }
 
   // ---- Spells ----
@@ -516,7 +744,8 @@ export class Fight extends MonsterSide {
     }
     const h = s.heal!;
     let amount = 0;
-    const roll = () => dice.roll(h.n + h.up * above, h.s) + h.flat + h.upFlat * above;
+    const sickle = c.main.item?.gear.caster || c.melee?.item?.gear.caster || c.worn.spare?.gear.caster;
+    const roll = () => dice.roll(h.n + h.up * above, h.s) + h.flat + h.upFlat * above + (sickle ? dice.d(6) : 0);
     if (s.name === "Life Transference") {
       // The caster takes half of what the target regains.
       const cost = dice.roll(4 + above, 8);

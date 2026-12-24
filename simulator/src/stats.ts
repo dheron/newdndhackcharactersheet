@@ -2,6 +2,7 @@
 import { ABILITIES, HEX_NAMES } from "./abilities";
 import { BUILDS } from "./character";
 import { ITEMS } from "./dungeon";
+import { GEAR } from "./magic";
 import { MONSTERS } from "./monsters";
 import { COMBAT_SPELLS } from "./spellbook";
 import { SPELLS } from "./spells";
@@ -18,6 +19,9 @@ export type BuildField = (typeof BUILD_FIELDS)[number];
 
 export const SPELL_FIELDS = ["casts", "spoiled", "uses", "slots", "damage", "enemies", "kills", "healed", "revived", "cured", "castsAtLevel"] as const;
 export type SpellField = (typeof SPELL_FIELDS)[number];
+
+export const GEAR_FIELDS = ["found", "turns", "hits", "damage", "extra", "kills", "procs", "tried", "useful", "ac", "fights", "wipes"] as const;
+export type GearField = (typeof GEAR_FIELDS)[number];
 
 /** What monsters do to characters. One line for each ability, then each damage spell, then each condition spell.
  * tries and failed: saves and checks. turns: actions characters lost. spoiled: spells lost to a failed Constitution check. */
@@ -64,6 +68,12 @@ export class Stats {
   /** By spell: times cast, casts lost to a failed Constitution check, later uses, slot levels spent, and what it did. */
   spell = Object.fromEntries(SPELL_FIELDS.map((f) => [f, new Array<number>(SPELLS.length).fill(0)])) as Record<SpellField, number[]>;
   trick = Object.fromEntries(TRICK_FIELDS.map((f) => [f, new Array<number>(TRICKS).fill(0)])) as Record<TrickField, number[]>;
+  /** Magic weapons and armour, by line of the Magic Items sheet. tried and useful: random characters offered one, and those it improves. */
+  gear = Object.fromEntries(GEAR_FIELDS.map((f) => [f, new Array<number>(GEAR.length).fill(0)])) as Record<GearField, number[]>;
+  /** Items found that match nothing in the sheet. */
+  blanks = 0;
+  /** Fights in which nobody standing could hurt any enemy left, by monster. */
+  useless = new Array<number>(MONSTERS.length).fill(0);
   revived = 0;
   /** Turned to stone or left mindless, and how many never came back. Cursed, and cured. */
   stoned = 0;

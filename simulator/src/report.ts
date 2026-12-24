@@ -4,6 +4,8 @@ import type { Failure, Options } from "./campaign";
 import { ABILITIES, HEX_NAMES, NOT_CAST, PARTLY, counted, covered } from "./abilities";
 import { BUILDS } from "./character";
 import { ITEMS, RARITIES } from "./dungeon";
+import { GEAR_LEVEL } from "./campaign";
+import { EMPTY_TIERS, GEAR, NO_PRICE, priceOf } from "./magic";
 import { MONSTERS } from "./monsters";
 import { COMBAT_SPELLS } from "./spellbook";
 import { NOT_MODELLED, SPELLS, type Spell } from "./spells";
@@ -11,7 +13,7 @@ import { SETTINGS, STYLES } from "./settings";
 import { CELLS, Stats, add } from "./stats";
 
 export interface ReportData {
-  stats: Stats[]; levels: Stats; check: number; failures: Failure[];
+  stats: Stats[]; levels: Stats; check: number; items: Stats; itemCheck: number; failures: Failure[];
   total: number; seed: number; seconds: number; cores: number; options: Options;
 }
 
@@ -54,7 +56,7 @@ export function outliers(s: Stats): Outlier[] {
     }
     // A DL with a single monster has nothing to be compared with.
     if (compared < fights / 2 || variance === 0) continue;
-    out.push({ name: m.name, dl: m.dl, fights, wiped: s.mainWipes[m.id]! / fights, expected: expected / fights, z: (s.mainWipes[m.id]! - expected) / Math.sqrt(variance), missing: m.abilities.filter((a) => typeof covered(m.name, a) === "string" && !HARMLESS.test(covered(m.name, a) as string)).length + m.defences.length });
+    out.push({ name: m.name, dl: m.dl, fights, wiped: s.mainWipes[m.id]! / fights, expected: expected / fights, z: (s.mainWipes[m.id]! - expected) / Math.sqrt(variance), missing: m.abilities.filter((a) => typeof covered(m.name, a) === "string" && !HARMLESS.test(covered(m.name, a) as string)).length });
   }
   return out.sort((a, b) => b.z - a.z);
 }
@@ -75,13 +77,13 @@ export function buildReport(d: ReportData): string {
   const first = L.wipes.findIndex((_, i) => i > 0 && sum(L.wipes.slice(0, i + 1)) >= wipes / 2);
   parts.push(`<h1>Dungeon simulator</h1><p>${int(d.total)} campaigns, seeds ${d.seed} to ${d.seed + d.total - 1}, in ${d.seconds.toFixed(1)} seconds on ${d.cores} cores.${d.options.startLevel ? ` Every party started at level ${d.options.startLevel}.` : ""}</p>
 <p class="key">${pct(all.finished, all.campaigns, 1)} of parties reached level 20. Half of the failures came by level ${first}.</p>
-<p class="warn">Weapon attacks, damage spells, healing spells, and monsters' abilities and spells. Magic items in use, and the party's control, protection and summoning spells, are not modelled yet, so high levels are harder than they should be.${d.options.noRetreat ? " Retreat is turned off." : ""} These are not balance findings.</p>`);
+<p class="warn">Weapon attacks, damage spells, healing spells, and monsters' abilities and spells. Magic weapons and armour are in${d.options.noItems ? ", but turned off for this run" : ""}. Scrolls, potions, other magic items, and the party's control, protection and summoning spells, are not modelled yet, so high levels are harder than they should be.${d.options.noRetreat ? " Retreat is turned off." : ""} These are not balance findings.</p>`);
 
   h("How far parties get", "Share of parties that reached each level.");
   parts.push(table(["Level", ...shown.map((x) => x.name)], Array.from({ length: 20 }, (_, i) => i + 1).filter((l) => l === 1 || l === 20 || L.reached[l]! > 0).map((l) => [l, ...shown.map((x) => pct(x.s.level.reached[l]!, x.s.campaigns, 1))])));
 
   h("Losing a fresh fight, at every level", d.check
-    ? `Chance the whole party dies in a fight it starts at full hit points. ${int(d.check)} new parties were started at each level, with the best ordinary armour. Blank means fewer than ${FEW} fights.`
+    ? `Chance the whole party dies in a fight it starts at full hit points. ${int(d.check)} new parties were started at each level, with the best ordinary armour${d.options.noItems ? "" : " and as many magic weapons and armour as your Loot and Magic Item Economy expects by that level. A random Common item stands in for each +1, Uncommon for +2 and Rare for +3"}. Blank means fewer than ${FEW} fights.`
     : "Chance the whole party dies in a fight it starts at full hit points.");
   parts.push(table(["Dungeon level", "Single monster", "Group of 3 to 5", "Boss and minions"], LEVELS.filter((l) => sum(fresh.freshFights.slice(l * 3, l * 3 + 3)) > 0).map((l) => [l, ...[0, 1, 2].map((k) => (fresh.freshFights[l * 3 + k]! < FEW ? "" : pct(fresh.freshWipes[l * 3 + k]!, fresh.freshFights[l * 3 + k]!)))])));
 
@@ -115,7 +117,7 @@ export function buildReport(d: ReportData): string {
     ...[0, 1, 2, 3, 4].map((n) => rate(`${n} of 4 in the front line`, all.frontFights[n]!, all.frontWipes[n]!)),
   ]));
 
-  h("Monsters that stand out", "Each monster (as the group or the boss) against other monsters in the same place on the worksheet's row, at the same dungeon level and in the same kind of fight. Includes the level check. The peer figure includes the monster itself. Traits not modelled counts abilities and defences the simulator ignores, so a weak monster with many of them may not be weak.");
+  h("Monsters that stand out", "Each monster (as the group or the boss) against other monsters in the same place on the worksheet's row, at the same dungeon level and in the same kind of fight. Includes the level check. The peer figure includes the monster itself. Traits not modelled counts abilities the simulator ignores, so a weak monster with many of them may not be weak.");
   parts.push(`<h3>Deadlier than its peers</h3>${table(OUTLIER_HEAD, outlierRows(ranked.slice(0, 15)))}<h3>Weaker than its peers</h3>${table(OUTLIER_HEAD, outlierRows(ranked.slice(-15).reverse()))}`);
 
   // Monsters' abilities and spells, from the campaigns and the level check.
@@ -170,6 +172,25 @@ export function buildReport(d: ReportData): string {
   const few = ready.filter((x) => x.n < 200);
   parts.push(`<p>${int(ready.filter((x) => x.n > 0).length)} of ${COMBAT_SPELLS.length} were ready in at least one fight. ${few.length ? `Ready in fewer than 200 fights: ${esc(few.map((x) => `${x.s} (${x.n})`).join(", "))}.` : "Every one was ready in at least 200 fights."}</p>`);
 
+  if (!d.options.noItems) {
+    const G = all.gear;
+    const K = d.items.gear;
+    const middle = (x: number[]) => { const s = [...x].sort((p, q) => p - q); return s.length ? (s[(s.length - 1) >> 1]! + s[s.length >> 1]!) / 2 : 0; };
+    if (d.itemCheck) {
+      h("Magic weapons", `Each was tried in ${int(d.itemCheck)} fights by the party member it helped most, at the middle of its rarity's level band in your Loot and Magic Item Economy: ${RARITIES.map((r, i) => `${r} ${GEAR_LEVEL[i]}`).join(", ")}. Damage per turn is what enemies lost on each turn the weapon was used. Against its rarity compares that with the middle weapon of the same rarity. Useful to is the share of random characters with ordinary gear who would swap to it. The Dancing Sword and the Dagger of Throwing count only their own damage, which comes on top of the wielder's other weapon.`);
+      const each = (i: number) => K.damage[i]! / Math.max(1, K.turns[i]!);
+      const mids = RARITIES.map((_, r) => middle(GEAR.filter((g) => g.rarity === r && g.kind === "Weapon" && g.id >= 0 && !g.slays).map((g) => each(g.id))));
+      parts.push(spellTable(["Weapon", "Tier", "Price (gp)", "Damage per turn", "Against its rarity", "Kills per 100 turns", "Special per 100 turns", "Useful to", "Not modelled"], GEAR.filter((g) => g.kind === "Weapon").map((g) => [g.name, g.tier, int(priceOf(g)), g.slays ? `${per(K.damage[g.id]!, K.turns[g.id]!)} once` : per(K.damage[g.id]!, K.turns[g.id]!), g.slays ? "" : `${(each(g.id) / mids[g.rarity]!).toFixed(1)}x`, g.slays ? "" : per(100 * K.kills[g.id]!, K.turns[g.id]!, 0), !g.slays && K.procs[g.id] ? per(100 * K.procs[g.id]!, K.turns[g.id]!) : "", pct(K.useful[g.id]!, K.tried[g.id]!), g.missing ?? ""])));
+      h("Magic armour and shields", "Offered to random characters who already wear the best ordinary armour they can. Useful to is the share it would improve. AC gained is the average for them.");
+      parts.push(spellTable(["Armour", "Tier", "Price (gp)", "Useful to", "AC gained", "Also", "Not modelled"], GEAR.filter((g) => g.kind === "Armour").map((g) => [g.name, g.tier, int(priceOf(g)), pct(K.useful[g.id]!, K.tried[g.id]!), per(K.ac[g.id]!, K.useful[g.id]!), [g.resistsOne && "halves one damage type", g.solid && "no critical hits", g.immune && "immune to fire", g.tough && "halves weapon damage", g.spellguard && "advantage against spells", g.elven && "Wizards, Bards and Thieves too", g.coat && "1d10 necrotic, 3 charges", g.handsFree && "leaves both hands free"].filter(Boolean).join(", "), g.missing ?? ""])));
+    }
+    parts.push(`<p>In the campaigns, parties found ${int(sum(G.found))} magic weapons and suits of armour. Another ${int(all.blanks)} rolls landed on lines with nothing in the sheet: ${esc(EMPTY_TIERS.join(", "))}. ${esc(NO_PRICE.join(", "))} have no rarity or price, so they are never found.</p>`);
+  }
+
+  const stuck = MONSTERS.filter((m) => all.useless[m.id]! + d.levels.useless[m.id]! > 0).map((m) => ({ m, n: all.useless[m.id]! + d.levels.useless[m.id]!, f: all.monster.fights[m.id]! + d.levels.monster.fights[m.id]! })).sort((x, y) => y.n / y.f - x.n / x.f);
+  h("Monsters the party could not hurt", "Fights where nobody left standing had a weapon or an attack spell that could hurt any enemy left, so the party ran if it could. Includes the level check.");
+  parts.push(table(["Monster", "DL", "Fights", "Could not be hurt"], stuck.slice(0, 15).map(({ m, n, f }) => [m.name, dlText(m.dl), int(f), pct(n, f)])));
+
   h("Gold and treasure", "Per party that reached the level. Gold earned is coins, gems and art. It can be spent only on armour and on diamonds to raise the dead. Gold in hand is after the last long rest of the level, averaged over long rests.");
   parts.push(table(["Level", "Gold earned", "Spent on armour", "Spent on raising the dead", "Gold in hand", "Magic items found", "Their value (gp)", "XP from monsters", "XP from treasure"],
     LEVELS.filter((l) => L.rooms[l]! > 0).map((l) => { const n = L.reached[l]!; return [l, int(L.coins[l]! / n), int(L.armourSpend[l]! / n), int(L.raiseSpend[l]! / n), L.longRests[l] ? int(L.unspent[l]! / L.longRests[l]!) : "", per(L.items[l]!, n), int(L.itemValue[l]! / n), int(L.monsterXp[l]! / n), int(L.treasureXp[l]! / n)]; })));
@@ -185,10 +206,10 @@ export function buildReport(d: ReportData): string {
     const why = covered(m.name, a);
     if (typeof why === "string") reasons.set(why, (reasons.get(why) ?? new Set()).add(a.replace(/ \(.*/, "")));
   }
-  parts.push(`<ul><li>Scrolls, potions and magic items. Items found are counted and their value gives XP.</li>
+  parts.push(`<ul><li>Scrolls, potions and miscellaneous magic items. Those found are counted and their value gives XP.</li>
 <li>Control, protection, weapon and summoning spells. Casters carry them but never cast them.</li>
 ${Object.entries(NOT_MODELLED).map(([s, why]) => `<li>${esc(s)}: ${esc(why)}.</li>`).join("\n")}
-<li>Magic weapons, so monsters' resistance to ordinary weapons is ignored too.</li>
+<li>Silver weapons: the Player's Handbook has no price or rule for them, so Silver Half and "except silvered" are ignored.</li>
 <li>Turn Undead, Wild Shape, Bardic Inspiration, Aura of Protection, Dragonborn breath and other racial powers.</li>
 ${PARTLY.map((x) => `<li>${esc(x)}.</li>`).join("")}
 ${MONSTERS.filter((m) => m.note).map((m) => `<li>${esc(m.name)}: ${esc(m.note)}.</li>`).join("")}</ul>`);
@@ -234,6 +255,16 @@ ${MONSTERS.filter((m) => m.note).map((m) => `<li>${esc(m.name)}: ${esc(m.note)}.
 <li>Exploring a room takes ${Math.round(60 * SETTINGS.hoursPerRoom)} minutes.</li>
 <li>A party long rests when it can level up, when someone has died, or when it is hurt and out of Hit Dice.</li>
 <li>The dungeon level is the party's average level, rounded down, up to 19. The campaign is won when that average reaches 20.</li>
+<li>Magic items go to whoever gains most from them, by average damage against a typical AC or by AC. The party keeps the rest. A dead character's items stay with the party if it has the body, and are lost otherwise.</li>
+<li>Where the sheet leaves the weapon or armour open, such as Martial Weapon +2, it is picked at random. "Sword" means any sword, rapier or scimitar.</li>
+<li>Weapon +1 with conditional +3 and the Arrow of Slaying work against one monster type, picked at random. A Dragon Slayer's double damage is against one colour, picked at random.</li>
+<li>Every character whose weapon does no bludgeoning damage also carries an ordinary blunt one. Characters use whichever weapon hurts the enemy most, and changing weapon is free.</li>
+<li>The party runs from a fight when nobody has a weapon or spell that can hurt any enemy left.</li>
+<li>Hurled weapons do double damage only when no enemy is next to the thrower. A Dagger of Throwing is thrown once, at the start of the fight.</li>
+<li>A Dancing Sword adds one attack each turn while its owner fights with another weapon. A Defender's bonus goes to AC while its owner is below half hit points.</li>
+<li>A Vorpal Sword cannot behead oozes, plants, elementals, swarms, hydras, beholders and will-o'-wisps.</li>
+<li>Monsters save against magic items with their ITEM save, or DEATH where the item says so.</li>
+<li>From level 10 a Thief can use any magic weapon or armour (Use Magic Device).</li>
 <li>Any monster of the right DL can appear, including horses and other animals.</li></ul>`);
 
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Dungeon simulator report</title><style>

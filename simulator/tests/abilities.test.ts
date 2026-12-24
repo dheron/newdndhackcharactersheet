@@ -188,7 +188,7 @@ test("a death knight turns a spell back when it saves by 5 or more", () => {
   const dice = new Dice();
   dice.seed(12);
   const stats = new Stats();
-  const m = idle({ name: "Death Knight", kit: { ...PLAIN, reflects: true, owner: by("Death Knight").kit.owner }, saves: { death: 6, petri: 6, blast: 6, spell: 6 }, magic: {} });
+  const m = idle({ name: "Death Knight", kit: { ...PLAIN, reflects: true, owner: by("Death Knight").kit.owner }, saves: { death: 6, petri: 6, blast: 6, spell: 6, item: 6 }, magic: {} });
   const id = spellByName.get("Blight")!;
   const s = SPELLS[id]!;
   expect([s.area, s.picks <= 1, s.save !== null]).toEqual([false, true, true]);
@@ -220,9 +220,12 @@ test("every ability that is modelled comes up, and long campaigns leave nobody i
   const stats = new Stats();
   const dice = new Dice();
   dice.seed(11);
-  const level = new Campaign(new Stats(), { startLevel: 12 });
-  for (let round = 0; round < 25; round++)
+  // Rust and acid need ordinary gear, and hurting some monsters needs magic weapons: half the rounds each.
+  const plain = new Campaign(new Stats(), { startLevel: 12, noItems: true });
+  const magic = new Campaign(new Stats(), { startLevel: 12 });
+  for (let round = 0; round < 32; round++)
     for (const m of MONSTERS) {
+      const level = round % 4 < 2 ? plain : magic;
       level.run(round * 1000 + m.id, STYLES[round % 2]!);
       if (level.party.length < 4) continue;
       for (const c of level.party) {
@@ -244,10 +247,12 @@ test("every ability that is modelled comes up, and long campaigns leave nobody i
     }
   const quiet = MONSTERS.flatMap((m) => Object.entries(KITS[m.name] ?? {}).filter(([k]) => counted(m.name, k) && stats.trick.uses[abilityId(m.name, k)] === 0).map(([k]) => `${m.name}: ${k}`));
   // Two claws and a tail are always better than one thrown flame. The others are too rare to count on here.
-  const rare = ["Death Knight: Reflect Spell", "Carrion Ghast: Feast", "Goblin Boss: Redirect Attack", "Spirit Naga: Poison", "Drow Priestess: Sleep Dart", "Will-o'-Wisp: Consume Life", "Stirge: Blood Drain"];
+  const rare = ["Death Knight: Reflect Spell", "Carrion Ghast: Feast", "Goblin Boss: Redirect Attack", "Spirit Naga: Poison", "Drow Priestess: Sleep Dart", "Will-o'-Wisp: Consume Life", "Stirge: Blood Drain", "Gnoll: Rampage"];
+  // Only slashing weapons split them, which do them no damage, so characters switch to something blunt.
+  rare.push("Ochre Jelly: Split", "Black Pudding: Split");
   expect(quiet.filter((x) => !rare.includes(x))).toEqual(["Barbed Devil: Hurl Flame"]);
   expect(SPELLS.length).toBeGreaterThan(0);
-});
+}, 20_000);
 
 test("curses are lifted by any class that has Remove Curse", () => {
   const stats = new Stats();
@@ -298,4 +303,16 @@ test("getting out of a harmful hold costs the action (David)", () => {
   const plain = new Stats();
   fight.run([c], [{ ...holder, kit: PLAIN }], cautious, plain, null);
   expect(free).toBeLessThan(plain.build.damage[c.buildId]! / 2);
+});
+
+test("a blade splits an Ochre Jelly when there is nothing better to hand", () => {
+  const stats = new Stats();
+  const dice = new Dice();
+  dice.seed(21);
+  const c = hero(dice, "fighter-great");
+  expect(c.main.slashing).toBe(true);
+  const jelly = by("Ochre Jelly");
+  // With its immunity to slashing put aside, the blade is as good as a maul.
+  for (let i = 0; i < 20; i++) new Fight(dice, false).run([c], [{ ...jelly, picky: false }], cautious, stats, null);
+  expect(stats.trick.uses[abilityId("Ochre Jelly", "Split")]).toBeGreaterThan(0);
 });

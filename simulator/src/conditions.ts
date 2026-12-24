@@ -81,7 +81,7 @@ export function check(c: Character, stat: "STR" | "CON" | "WIS" | "INT", dice: D
 }
 
 /** How far a save beats its target, or falls short (below 0). */
-export function save(c: Character, kind: SaveKind | "item", mod: number, x: Pick<Effect, "tag" | "edge" | "metal">, dice: Dice): number {
+export function save(c: Character, kind: SaveKind | "item", mod: number, x: Pick<Effect, "tag" | "edge" | "metal">, dice: Dice, spell = kind === "spell"): number {
   if (kind === "blast" && c.state & LIMP) return -20;
   const t = c.saves[kind];
   let n = t.bonus + mod - c.weak;
@@ -91,7 +91,7 @@ export function save(c: Character, kind: SaveKind | "item", mod: number, x: Pick
   }
   if (c.state & C.BANED) n -= dice.d(4);
   if (kind === "blast" && c.state & C.SLOWED) n -= 2;
-  const edge = (x.edge === "all" || (x.edge === "elf" && c.elf) ? 1 : 0) - ((kind === "blast" && c.state & C.RESTRAINED) || (x.metal && c.metal) ? 1 : 0);
+  const edge = (x.edge === "all" || (x.edge === "elf" && c.elf) || (spell && (c.spellguard || c.blessed)) || (kind === "blast" && c.frenzy) ? 1 : 0) - ((kind === "blast" && c.state & C.RESTRAINED) || (x.metal && c.metal) ? 1 : 0);
   let r = dice.d(20);
   if (r === 1 && c.lucky) r = dice.d(20);
   if (edge) r = edge > 0 ? Math.max(r, dice.d(20)) : Math.min(r, dice.d(20));

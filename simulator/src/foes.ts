@@ -160,6 +160,12 @@ export abstract class MonsterSide {
       if (dmg > 0 && c.dying) this.fail(c, 1, S, f.def, this.L);
       return;
     }
+    if (c.soak) dmg = Math.floor(dmg * (c.soak[what as Damage] ?? 1));
+    if (c.temp > 0) {
+      const n = Math.min(c.temp, dmg);
+      c.temp -= n;
+      dmg -= n;
+    }
     if (dmg <= 0) return;
     c.hurt = true;
     const dealt = Math.min(dmg, c.hp);
@@ -215,7 +221,7 @@ export abstract class MonsterSide {
     if (x.save) {
       if (x.save === "STR") failed = !check(c, "STR", dice);
       else {
-        by = -save(c, x.save, mod, x, dice);
+        by = -save(c, x.save, mod, x, dice, x.save === "spell" || src >= ABILITIES.length);
         failed = by > 0;
       }
       S.trick.tries[src]!++;
@@ -1106,7 +1112,7 @@ export abstract class MonsterSide {
 
   /** Advantage for a monster's attack: above 0 yes, below 0 the opposite. */
   private edge(f: Foe, c: Character, ranged: boolean, first: boolean, rush: boolean): number {
-    let up = c.reckless || (c.state & EXPOSED) !== 0 || (!ranged && (c.state & C.PRONE) !== 0) || f.cried > 0 || rush;
+    let up = c.reckless || (c.frenzy && !ranged) || (c.state & EXPOSED) !== 0 || (!ranged && (c.state & C.PRONE) !== 0) || f.cried > 0 || rush;
     const down = ranged && (c.state & C.PRONE) !== 0;
     if (!up && !ranged) up = gazes(f) && f.def.name !== "Bodak";
     if (!up)
@@ -1134,14 +1140,14 @@ export abstract class MonsterSide {
     for (let i = 0; i < this.n; i++) if (this.foes[i] !== f && this.foes[i]!.hp > 0 && !this.foes[i]!.back) return true;
     return false;
   }
-  private rollToHit(f: Foe, c: Character, bonus: number, ranged: boolean, first: boolean, rush = false): { hit: boolean; crit: boolean; r: number; edge: number } {
-    const edge = this.edge(f, c, ranged, first, rush);
+  private rollToHit(f: Foe, c: Character, bonus: number, ranged: boolean, first: boolean, rush = false, warded = false): { hit: boolean; crit: boolean; r: number; edge: number } {
+    const edge = this.edge(f, c, ranged, first, rush) - (warded ? 1 : 0);
     let r = this.dice.d(20);
     if (edge) r = edge > 0 ? Math.max(r, this.dice.d(20)) : Math.min(r, this.dice.d(20));
     const top = r >= (f.kit.crit ?? 20);
-    const ac = c.ac - (c.state & C.SLOWED ? 2 : 0);
+    const ac = c.ac + c.parry - (c.state & C.SLOWED ? 2 : 0);
     const hit = r === 20 || (r > 1 && r + bonus + (this.n > 1 ? this.boost(f) : 0) >= ac);
-    return { hit, crit: hit && (top || (!ranged && (c.state & HELPLESS) !== 0)), r, edge };
+    return { hit, crit: hit && !c.solid && (top || (!ranged && (c.state & HELPLESS) !== 0)), r, edge };
   }
 
   /** One attack. Returns true if it hit. */
@@ -1157,11 +1163,17 @@ export abstract class MonsterSide {
       return false;
     }
     const unready = bonusRound ? kit.ambush : undefined;
-    const crit = roll.crit || !!unready?.crit;
+    const crit = roll.crit || (!!unready?.crit && !c.solid);
     const x = crit ? 2 : 1;
     let dmg = a.flat;
     if (kit.swarm && f.hp <= f.def.hp / 2) for (const d of kit.swarm) dmg += dice.roll(d[0] * x, d[1]);
-    else for (const d of a.dice) dmg += dice.roll(d[0]! * x, d[1]!);
+    else if (c.soak) {
+      const { soak } = c;
+      const physical = soak.slashing ?? 1; // the items that resist weapons resist all three kinds
+      dmg = a.flat * physical;
+      a.dice.forEach((d, i) => (dmg += dice.roll(d[0]! * x, d[1]!) * (a.other?.[i] ? (soak[a.other[i]!] ?? 1) : physical)));
+      dmg = Math.floor(dmg);
+    } else for (const d of a.dice) dmg += dice.roll(d[0]! * x, d[1]!);
     if (dmg < 0) dmg = 0;
     if (unready && (first || unready.times)) {
       const more = unready.times ? dmg * (unready.times - 1) : unready.dmg ? dice.roll(unready.dmg[0] * x, unready.dmg[1]) : 0;
@@ -1432,17 +1444,17 @@ export abstract class MonsterSide {
         let crit = false;
         let share = 1;
         if (s.attack) {
-          const r = this.rollToHit(f, c, m.attack, s.attack === "ranged", false);
+          const r = this.rollToHit(f, c, m.attack, s.attack === "ranged", false, false, c.spellguard);
           if (!r.hit) continue;
           crit = r.crit;
         } else if (s.save) {
-          const failed = save(c, s.save, m.mod, { tag: tagOf(s.parts[0]?.type) }, dice) < 0;
+          const failed = save(c, s.save, m.mod, { tag: tagOf(s.parts[0]?.type) }, dice, true) < 0;
           this.S.trick.tries[src]!++;
           if (failed) this.S.trick.failed[src]!++;
           share = failed ? 1 : s.half && !(c.evasion && s.save === "blast") ? 0.5 : 0;
         }
         let dmg = 0;
-        for (const p of s.parts) dmg += Math.floor(rollPart(dice, p, above, crit) * share);
+        for (const p of s.parts) dmg += Math.floor(rollPart(dice, p, above, crit) * share * (c.soak?.[p.type as Damage] ?? 1));
         if (s.special === "spare") dmg = Math.min(dmg, c.hp - 1);
         const dealt = Math.min(dmg, c.hp);
         this.injure(f, c, dmg, src, s.name);

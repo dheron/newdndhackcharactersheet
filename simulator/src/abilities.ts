@@ -620,7 +620,8 @@ skip("needs sunlight, running water, garlic, a stake or alcohol", "Running Water
 skip("a kind of protection spell: comes with the party's own", "Phantasms");
 skip("changes only whom it attacks", "Berserk");
 skip("guards against control spells, which the party does not cast yet", "Fanatical|Two Heads|Three Heads|Fey Ancestry|Immutable Form");
-skip("comes with magic weapons", "Magic Weapons|Magic Attacks|Blunt Magic Only");
+skip("matters only to someone who resists ordinary weapons", "Magic Weapons|Magic Attacks");
+skip("modelled with the monster's defences", "Blunt Magic Only");
 skip("Turn Undead is not modelled", "Pack Master|Cannot Be Turned|Control Undead");
 skip("after the fight", "Diabolical Restoration|Abyssal Restoration|Undead Restoration|Reconstruction|Misty Escape|Bat Form|Create Wight|Rejuvenation|Phylactery");
 skip("cold damage only slows its walk", "Cold Slows");

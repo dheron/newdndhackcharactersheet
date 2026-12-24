@@ -16,20 +16,25 @@ const SPECIAL = {
 };
 
 function parseDamage(s) {
-  // "2d8+9 piercing plus 2d6 poison" -> dice pairs and a flat bonus.
+  // "2d8+9 piercing plus 2d6 poison" -> dice pairs and a flat bonus. other: the dice that are not weapon damage, by place.
   const dice = [];
+  const other = {};
   let flat = 0;
   for (const part of s.split(" plus ")) {
     const m = /^[\dd+\-]+/.exec(part.trim());
     if (!m) continue;
+    const kind = DAMAGE.slice(0, 9).find((d) => part.includes(d));
     for (const term of m[0].match(/[+-]?[^+-]+/g)) {
       const d = /^\+?(\d+)d(\d+)$/.exec(term);
-      if (d) dice.push([Number(d[1]), Number(d[2])]);
+      if (d) {
+        if (kind) other[dice.length] = kind;
+        dice.push([Number(d[1]), Number(d[2])]);
+      }
       else flat += Number(term);
     }
   }
   if (!dice.length && !flat) throw new Error(`No damage in "${s}"`);
-  return { dice, flat };
+  return { dice, flat, ...(Object.keys(other).length ? { other } : {}) };
 }
 
 function parseAttack(s, name) {
@@ -64,7 +69,13 @@ for (const block of text.split(/\n### /).slice(1)) {
   // Monsters described this way finish off a character they dropped (David).
   const finishes = /\b(Hungry|Ravenous|Bloodthirsty|Cruel)\b/.test(italic);
   const score = (s) => Number(new RegExp(`\\*\\*${s}\\*\\* (\\d+)`).exec(block)[1]);
-  // Resist, Immune and Vulnerable against each kind of damage. Weapon rules (Mundane Weapons and so on) stay in the text only.
+  // Which weapons hurt it. immune and resist: any magic bonus below this one. blunt: only magical bludgeoning weapons.
+  const guard = {};
+  const below = (word) => (new RegExp(`${word} Mundane Weapons`).test(italic) ? 1 : Number(new RegExp(`${word} Below \\+(\\d) Weapons`).exec(italic)?.[1] ?? 0));
+  if (below("Immune")) guard.immune = below("Immune");
+  if (below("Resist")) guard.resist = below("Resist");
+  if (/\*\*Blunt Magic Only:\*\*/.test(block)) guard.blunt = true;
+  // Resist, Immune and Vulnerable against each kind of damage.
   const takes = {};
   let holdable = true;
   for (const [, word, list] of italic.replaceAll("*", "").matchAll(/(Resist|Immune|Vulnerable) ([^;]+?)(?=, (?:Resist|Immune|Vulnerable) |;|$)/g))
@@ -83,7 +94,7 @@ for (const block of text.split(/\n### /).slice(1)) {
   // "4d6": regains that much. "all": regains what it would have taken.
   for (const [, type, d] of block.matchAll(/\*\*(Lightning|Fire) Absorption:\*\*.*?regains (4d6|that many)/g)) (magic.absorbs ??= {})[type.toLowerCase()] = d === "4d6" ? "4d6" : "all";
   monsters.push({
-    name, str: score("STR"), dex: score("DEX"), con: score("CON"), saves: { death: score("DEATH"), petri: score("PETRI"), blast: score("BLAST"), spell: score("SPELL") }, takes, ...(holdable ? {} : { holdable }), ...(Object.keys(magic).length ? { magic } : {}), int, ...(finishes ? { finishes } : {}), type: r[1], dl: DL[r[2]] ?? Number(r[2]), xp: num(r[3]), ac: Number(def[1]), hp: num(def[2]),
+    name, str: score("STR"), dex: score("DEX"), con: score("CON"), saves: { death: score("DEATH"), petri: score("PETRI"), blast: score("BLAST"), spell: score("SPELL"), item: score("ITEM") }, takes, ...(Object.keys(guard).length ? { guard } : {}), ...(holdable ? {} : { holdable }), ...(Object.keys(magic).length ? { magic } : {}), int, ...(finishes ? { finishes } : {}), type: r[1], dl: DL[r[2]] ?? Number(r[2]), xp: num(r[3]), ac: Number(def[1]), hp: num(def[2]),
     options, ...(SPECIAL[name] ? { note: SPECIAL[name].note } : {}), defences, abilities,
   });
 }

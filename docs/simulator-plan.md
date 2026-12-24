@@ -1,6 +1,6 @@
 # Dungeon simulator: plan
 
-Status: the campaign loop, damage and healing spells and monster abilities are built (`simulator/README.md`). Next: magic weapons and armour, then control spells (David). The base characters are waiting for David's review (`docs/simulator-base-characters.md`).
+Status: the campaign loop, damage and healing spells, monster abilities, and magic weapons and armour are built (`simulator/README.md`). Next: control spells (David). The base characters are waiting for David's review (`docs/simulator-base-characters.md`).
 
 ## Goal
 
@@ -209,7 +209,7 @@ Claude's assumptions, waiting for David:
 - A monster held by a spell spends its actions trying to get free. One with Intelligence 6 or more spends an action to put out a fire or wash off acid.
 - The party spends its Hit Dice between fights before it spends healing spells.
 
-**Order of work.** Damage and healing are done: 99 of 104. The other five are listed with a reason in `simulator/src/spells.ts`. Magic weapons and armour come next (David), then control (77), then protection (45) and weapon spells (25), then summoning (12). Spells not modelled yet are listed in every report, and a caster never picks one until it is.
+**Order of work.** Damage and healing are done: 99 of 104. The other five are listed with a reason in `simulator/src/spells.ts`. Magic weapons and armour are done. Next come control (77), then protection (45) and weapon spells (25), then summoning (12). Spells not modelled yet are listed in every report, and a caster never picks one until it is.
 
 ## Monster abilities (built)
 
@@ -221,10 +221,29 @@ Claude's assumptions, waiting for David:
 - **Spells:** from the highest slot down, picking at random among spells that would do something. Monsters announce spells and can lose them, like characters.
 - **Legendary actions:** all taken after the party's turn, picked at random.
 - **Reach:** a breath or blast hits two random characters (David). Auras of 30 feet or more reach everyone, and smaller ones the front line.
-- **Getting free of a hold** costs no action unless the manual says so.
+- **Getting free of a hold** takes an action (David). Someone who is only held, by a monster that does nothing more with it, keeps fighting instead.
 - **Gazes:** characters look away. Their attacks have disadvantage and the monster's have advantage. Characters who are surprised cannot look away.
-- **Running away:** the party does not leave while someone alive is held, swallowed, restrained, banished or dominated.
-- **Stone:** a petrified character is not dead, but is lost if the party runs. After a win, only Greater Restoration brings them back.
+- **Running away:** the party can run while someone alive is held, swallowed or banished (David). Whoever is left behind is lost with their items.
+- **Stone:** a petrified character is not dead, and the party always saves them when it runs (David). After a win, only Greater Restoration brings them back.
+
+## Magic weapons and armour (built)
+
+Every priced line of the Weapons and Armour tabs of the Magic Items sheet is in `simulator/src/magic.ts`, with what is left out. When a loot table gives, say, an Uncommon Weapon B, the party finds a random item of that rarity and letter.
+
+**Item check.** Each run also tries every weapon in 1,000 fights, held by whoever in a party gains most, at the middle of its rarity's level band. The report compares it with the middle weapon of its rarity. Armour is offered to random characters, to see how many it would improve.
+
+Claude's assumptions, waiting for David:
+
+- **Who gets what:** each item goes to whoever gains most, by average damage or by AC. The rest stays with the party. A dead character's items stay with the party if it has the body.
+- **Left open in the sheet:** the weapon or armour is picked at random. "Sword" means any sword, rapier or scimitar. So is the monster type of Weapon +1 with conditional +3 and the Arrow of Slaying, the colour of a Dragon Slayer, and the damage type of armour of Resistance.
+- **Choice of weapon:** everyone whose weapon does no bludgeoning damage also carries an ordinary blunt one, free. They use whichever hurts the enemy most, and changing takes no time.
+- **Monsters nobody can hurt:** the party runs when nobody standing has a weapon or an attack spell that can hurt any enemy left.
+- **Silver** is ignored: the handbook has no price or rule for silvered weapons.
+- **Hurled weapons** do double damage only when no enemy is next to the thrower. A Dagger of Throwing is thrown once, at the start of the fight.
+- **Dancing Sword:** one more attack each turn while its owner fights with another weapon. **Defender:** the bonus goes to AC while its owner is below half hit points.
+- **Vorpal Sword:** cannot behead oozes, plants, elementals, swarms, hydras, beholders and will-o'-wisps.
+- **Acid** does not harm magic weapons, but it does eat magic armour. The manual says "nonmagical" only for weapons.
+- **Level check:** a party started at a high level gets as many items as Loot and Magic Item Economy expects. A random Common item stands in for each +1, Uncommon for +2 and Rare for +3.
 
 ## Base characters (draft for review)
 
@@ -259,7 +278,10 @@ If most parties die early, few will reach the high levels. The report always sho
 
 - The Monster Manual gives less XP for DL 21 (9,400) and DL 22 (11,000) than for DL 20 (11,200). They can appear at dungeon level 19.
 - High DLs have few monsters: 26 in total at DL 13 and up. High level results will rest on a handful of stat blocks.
-- Several magic items have no price or description. They cannot drop until they do.
+- Six magic items have no rarity or price, so they cannot drop: Mace of Disruption, Sun Blade, Sword of Quickness, Trident of Fish Command, Armor of Etherealness and Armor of Invulnerability.
+- Four lines of the loot tables have no item in the sheet: Common Armour A, Legendary Weapon E, Artifact Weapon D and Artifact Weapon E.
+- Scimitar of Speed +2 is in the sheet twice, as Rare D and Very Rare D. Light Armour +3 is in Rare A twice.
+- The sheet does not say which save Death Knell's gong asks for, or what losing a limb to a Sword of Sharpness does.
 - Loot and Magic Item Economy has different item tables from Loot Tables v10. The plan uses v10, the newer one.
 - There are no rules for traps, so empty rooms are safe apart from wandering monsters.
 - Artifact prices differ: Item Prices has 150,000 to 600,000 gp, while Loot Tables v10 is fitted to 140,000 to 560,000 gp. The simulator uses the second set.
@@ -273,7 +295,7 @@ If most parties die early, few will reach the high levels. The report always sho
 
 ## Results so far
 
-10,000 campaigns each, run on 2026-12-24. No magic items in use and no control spells, so these are not balance findings.
+10,000 campaigns each, run on 2026-12-24. No control spells, scrolls, potions or miscellaneous magic items, so these are not balance findings.
 
 | Rules | Reached level 2 | Level 5 | Level 8 | Level 10 |
 |---|---|---|---|---|
@@ -282,5 +304,6 @@ If most parties die early, few will reach the high levels. The report always sho
 | Weapons only, Disengage to retreat, 1 in 6 surprise, targeting rules | 61% | 31% | 8% | 0.5% |
 | The same, with damage and healing spells | 68% | 43% | 15% | 1.2% |
 | The same, with monster abilities | 56% | 13% | 0.5% | 0.01% |
+| The same, with magic weapons and armour, and David's rulings on holds and statues | 56% | 13% | 0.7% | 0.01% |
 
-No party reached level 20. Groups of 3 to 5 monsters are still the main cause of failure. A party at full hit points loses 3% of those fights at dungeon level 1, 32% at level 10 and 66% at level 15. Before monster abilities it was 3%, 16% and 39%.
+No party reached level 20. Groups of 3 to 5 monsters are still the main cause of failure. A party at full hit points loses 4% of those fights at dungeon level 1, 31% at level 10 and 62% at level 15. Before monster abilities it was 3%, 16% and 39%.

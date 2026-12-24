@@ -15,7 +15,7 @@ import groups from "../data/combat-spells.json";
 const text = new Map<string, string>();
 for (const s of readFileSync(new URL("../../sources/spell-compendium.md", import.meta.url), "utf8").split("\n### ").slice(1))
   text.set(/\*\*(.+?)\*\*/.exec(s)![1]!, s.replace(/\*\*|\\/g, ""));
-const SAVE = { death: "Death/Paralyze save", petri: "Petrification/Polymorph save", blast: "Blast/Barrage save", spell: "Spell save" };
+const SAVE = { death: "Death/Paralyze save", petri: "Petrification/Polymorph save", blast: "Blast/Barrage save", spell: "Spell save", item: "Spell save" };
 
 test("every damage and healing spell is modelled or listed with a reason", () => {
   const all = [...groups.groups.damage, ...groups.groups.healing];
@@ -58,8 +58,8 @@ for (const s of SPELLS)
 const cautious = STYLES[0]!;
 const reckless = STYLES[1]!;
 const dummy = (over: Partial<Monster>): Monster => ({ ...MONSTERS.find((m) => m.name === "Goblin")!, melee: null, ranged: null, takes: {}, magic: {}, danger: 1, ...over });
-const cannotSave = { death: 99, petri: 99, blast: 99, spell: 99 };
-const alwaysSaves = { death: -99, petri: -99, blast: -99, spell: -99 };
+const cannotSave = { death: 99, petri: 99, blast: 99, spell: 99, item: 99 };
+const alwaysSaves = { death: -99, petri: -99, blast: -99, spell: -99, item: -99 };
 /** A Wizard who has only this spell ready, and slots for it alone. */
 function mage(dice: Dice, name: string, over: Partial<Character> = {}, build = "wizard-blaster"): Character {
   const c = newCharacter(dice, BUILDS.findIndex((b) => b.id === build));

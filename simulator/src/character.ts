@@ -2,15 +2,17 @@
 import buildData from "../data/builds.json";
 import { finalScores, racialModifiers, rollForPick } from "../../src/engine/abilities";
 import { armourClass, conHp, hpForClassLevel, level1Hp, saves, statBonuses, type StatBonuses } from "../../src/engine/derive";
-import { armourByName, canWear, isRangedWeapon, optionAvailable, weaponByName } from "../../src/engine/equipment";
+import { armourByName, canWear, isRangedWeapon, optionAvailable } from "../../src/engine/equipment";
 import { hpStep, type HpStep } from "../../src/engine/levels";
-import { CLASS_NAMES, armour, attackBonus, classes, decisions, races, spellSlots, type ClassName, type RaceRules, type Stat } from "../../src/rules";
+import { CLASS_NAMES, armour, attackBonus, classes, decisions, races, spellSlots, weapons, type ClassName, type RaceRules, type Stat } from "../../src/rules";
 import type { Tag } from "./abilities";
 import type { Ailment } from "./conditions";
 import type { Foe } from "./foes";
+import { mayWield, type Found } from "./magic";
+import { MONSTERS } from "./monsters";
 import type { Dice } from "./rng";
 import { learn, prepare } from "./spellbook";
-import type { SaveKind } from "./spells";
+import type { Damage, SaveKind } from "./spells";
 
 export interface Build {
   id: string;
@@ -72,6 +74,9 @@ export function levelFor(cls: ClassName, xp: number): number {
   return l;
 }
 
+export type Slot = "main" | "melee" | "off" | "spare" | "dancer" | "opener" | "arrow" | "armour" | "shield";
+export type Worn = Record<Slot, Found | null>;
+
 export class Weapon {
   name = "";
   ranged = false;
@@ -84,6 +89,15 @@ export class Weapon {
   loading = false;
   heavyPenalty = false;
   slashing = false;
+  twoHanded = false;
+  /** Damage types it can do: 1 bludgeoning, 2 piercing, 4 slashing. */
+  types = 0;
+  /** Its magic bonus, for monsters that ignore weaker weapons. 0 for an ordinary weapon. */
+  plus = 0;
+  /** The magic item, if it is one. */
+  item: Found | null = null;
+  /** Blood drunk in this fight (Bone Sword). */
+  fury = 0;
   /** Lost to corrosion in this fight. */
   worn = 0;
 }
@@ -118,6 +132,26 @@ export class Character {
   main = new Weapon();
   melee: Weapon | null = null;
   off: Weapon | null = null;
+  /** Magic items in use. */
+  worn: Worn = { main: null, melee: null, off: null, spare: null, dancer: null, opener: null, arrow: null, armour: null, shield: null };
+  /** Other weapons to turn to when a monster shrugs off the first: an ordinary blunt one, and a spare magic one. */
+  pack: Weapon[] = [];
+  dancer: Weapon | null = null;
+  opener: Weapon | null = null;
+  /** Bonuses from magic armour and shield. */
+  armourPlus = 0;
+  shieldPlus = 0;
+  /** Share of each kind of damage it takes, from magic items, or null. */
+  soak: Partial<Record<Damage, number>> | null = null;
+  solid = false;
+  /** Advantage on saves against spells: from a Spellguard Shield, and in a Holy Avenger's aura. */
+  spellguard = false;
+  blessed = false;
+  /** AC from a Defender this round, and temporary hit points. */
+  parry = 0;
+  temp = 0;
+  /** Its Bone Sword is full, so attacks by it and on it have advantage. */
+  frenzy = false;
   attacks = 1;
   cleaveDl = -1;
   favoured = "";
@@ -196,39 +230,107 @@ function dieOf(text: string, twoHands: boolean): [number, number] {
   return [Number(m[1]), Number(m[2])];
 }
 
-function setWeapon(w: Weapon, name: string, c: Character, twoHands: boolean): Weapon {
-  const rule = weaponByName(name);
-  const [n, s] = dieOf(rule.damage!, twoHands);
+const TYPE_BITS: Record<string, number> = { B: 1, P: 2, S: 4 };
+/** The weapon table, read once. */
+const WEAPONS = new Map(weapons.map((x) => [x.name, {
+  one: dieOf(x.damage!, false), two: dieOf(x.damage!, true), ranged: isRangedWeapon(x), slashing: x.type === "S",
+  types: x.type!.split("/").reduce((t, b) => t + TYPE_BITS[b]!, 0), loading: x.traits.includes("Loading"), heavy: x.traits.includes("Heavy"), twoHanded: x.traits.includes("Two-Handed"),
+}]));
+/** item: the magic weapon to use in place of the named one. */
+function setWeapon(w: Weapon, ordinary: string, c: Character, twoHands: boolean, item: Found | null = null): Weapon {
+  const name = item ? item.base : ordinary;
+  const gear = item?.gear;
+  const rule = WEAPONS.get(name)!;
+  const [n, s] = twoHands ? rule.two : rule.one;
   w.name = name;
-  w.ranged = isRangedWeapon(rule);
+  w.ranged = rule.ranged;
   w.dice = n;
   w.sides = s;
   w.hit = CLASS_TABLES[c.build.cls].attack[c.level - 1]! + (w.ranged ? c.bonuses.rangedHit : c.bonuses.meleeHit);
   w.bonus = (w.ranged ? 0 : c.bonuses.damage) + (c.build.specialization === (w.ranged ? "ranged" : "melee") ? 2 : 0);
+  const plus = !gear ? 0 : gear.dwarf && c.race.name.startsWith("Dwarf") ? gear.dwarf : gear.plus;
+  w.hit += plus;
+  if (!gear?.hitOnly) w.bonus += plus;
+  if (gear?.con) w.bonus += c.conPerDie;
+  w.plus = plus;
+  w.item = item;
+  w.fury = 0;
   w.average = (n * (s + 1)) / 2 + w.bonus;
-  w.slashing = rule.type === "S";
+  w.types = rule.types;
+  w.twoHanded = rule.twoHanded;
+  w.slashing = rule.slashing;
   w.worn = 0;
-  w.loading = rule.traits.includes("Loading");
-  w.heavyPenalty = isSmall(c.race.name) && rule.traits.includes("Heavy");
+  w.loading = rule.loading && !gear?.fast;
+  w.heavyPenalty = isSmall(c.race.name) && rule.heavy;
   return w;
 }
 
-/** Numbers that change with level or equipment. */
-export function refresh(c: Character): void {
-  const t = CLASS_TABLES[c.build.cls];
+/** Best first. */
+const BLUNT = ["Maul", "Warhammer", "Quarterstaff", "Mace", "Club"];
+const HANDS = ["main", "melee", "off", "spare"] as const;
+/** What magic items do about damage. */
+function protect(c: Character): void {
+  c.solid = c.spellguard = false;
+  c.soak = null;
+  const add = (type: Damage, share: number) => {
+    c.soak ??= {};
+    c.soak[type] = Math.min(c.soak[type] ?? 1, share);
+  };
+  for (const s of ["armour", "shield", "main", "melee", "off"] as const) {
+    const item = c.worn[s];
+    if (!item) continue;
+    const { gear } = item;
+    if (gear.solid) c.solid = true;
+    if (gear.spellguard) c.spellguard = true;
+    if (gear.resistsOne) add(item.foe as Damage, 0.5);
+    if (gear.resists) add(gear.resists, 0.5);
+    if (gear.immune) add(gear.immune, 0);
+    if (gear.tough) for (const t of ["bludgeoning", "piercing", "slashing"] as const) add(t, 0.5);
+  }
+}
+
+/** Weapons and armour. */
+function arms(c: Character): void {
+  const { worn } = c;
   const cls = c.build.cls;
+  const t = CLASS_TABLES[cls];
   c.attacks = t.attacks[c.level - 1]!;
   c.cleaveDl = t.cleaveDl[c.level - 1]!;
   const small = isSmall(c.race.name) && c.build.small;
-  setWeapon(c.main, small ? small.weapon : c.build.weapon, c, !c.shield && !c.build.offHand);
-  c.melee = c.build.meleeWeapon ? setWeapon(c.melee ?? new Weapon(), c.build.meleeWeapon, c, true) : null;
-  c.off = c.build.offHand ? setWeapon(c.off ?? new Weapon(), c.build.offHand, c, false) : null;
-  c.ac = armourClass([cls], c.armour, c.shield, c.bonuses.ac).total - c.armourWorn;
+  const twoHands = !(c.shield && !worn.shield?.gear.handsFree) && !c.build.offHand;
+  setWeapon(c.main, small ? small.weapon : c.build.weapon, c, twoHands, worn.main);
+  c.melee = c.build.meleeWeapon ? setWeapon(c.melee ?? new Weapon(), c.build.meleeWeapon, c, twoHands, worn.melee) : null;
+  c.off = c.build.offHand ? setWeapon(c.off ?? new Weapon(), c.build.offHand, c, false, worn.off) : null;
+  c.dancer = worn.dancer ? setWeapon(c.dancer ?? new Weapon(), "", c, false, worn.dancer) : null;
+  c.opener = worn.opener ? setWeapon(c.opener ?? new Weapon(), "", c, false, worn.opener) : null;
+  c.pack.length = 0;
+  // Everyone carries something blunt for skeletons and the like.
+  const close = c.melee ?? c.main;
+  if (!(close.types & 1)) c.pack.push(setWeapon(new Weapon(), BLUNT.find((n) => mayWield(cls, c.elf, 1, n) && (twoHands && !small ? true : n !== "Maul") && (n === "Maul" ? close.twoHanded : true))!, c, twoHands));
+  if (worn.spare) c.pack.push(setWeapon(new Weapon(), "", c, twoHands, worn.spare));
+  // A magic weapon may be a poor choice against one monster, so the old one stays in the pack.
+  if (worn.main) c.pack.push(setWeapon(new Weapon(), small ? small.weapon : c.build.weapon, c, twoHands));
+  c.armourPlus = worn.armour?.gear.plus ?? 0;
+  c.shieldPlus = worn.shield?.gear.plus ?? 0;
+  c.ac = armourClass([cls], c.armour, c.shield, c.bonuses.ac).total - c.armourWorn + c.armourPlus + c.shieldPlus;
   c.metal = c.armour !== null && !/Padded|Leather|Hide/.test(c.armour);
+  protect(c);
+}
+/** Numbers that change with level or equipment. */
+export function refresh(c: Character): void {
+  arms(c);
+  const { worn } = c;
+  const cls = c.build.cls;
+  const t = CLASS_TABLES[cls];
   const s = saves(c.race.name, [{ cls, level: c.level }], c.bonuses);
   // Danger Sense doubles the Dexterity bonus.
   const danger = cls === "Barbarian" && c.level >= 3 ? c.bonuses.blastSave : 0;
   c.saves = { death: s.deathParalyze, item: s.magicItem, petri: s.petrificationPolymorph, blast: { base: s.blastBarrage.base, bonus: s.blastBarrage.bonus + danger }, spell: s.spell };
+  const luck = Math.max(0, ...HANDS.map((h) => worn[h]?.gear.saves ?? 0));
+  if (luck) for (const k in c.saves) {
+    const x = c.saves[k as SaveKind];
+    c.saves[k as SaveKind] = { base: x.base, bonus: x.bonus + luck };
+  }
   c.evasion = cls === "Thief" && c.level >= 7;
   c.backstab = cls === "Thief" ? t.backstab[c.level - 1]! : 1;
   c.barbarian = cls === "Barbarian";
@@ -238,6 +340,10 @@ export function refresh(c: Character): void {
   if (casting) {
     c.spellAttack = (cls === "Wizard" ? classes.Wizard.spellAttack![c.level - 1]! : t.attack[c.level - 1]!) + (casting.spellAttackStat === "INT" ? c.bonuses.spellAttack : 0);
     c.potency = casting.potency === "arcane" ? c.bonuses.arcanePotency : c.bonuses.divinePotency;
+  }
+  if (HANDS.some((h) => worn[h]?.gear.caster) && (cls === "Druid" || cls === "Ranger")) {
+    c.spellAttack += 3;
+    c.potency -= 3; // lower is harder to save against
   }
   c.critDice = c.barbarian ? (c.level >= 17 ? 3 : c.level >= 13 ? 2 : 0) : 0;
 }
@@ -322,7 +428,7 @@ export function bestArmour(c: Character, gold: number): { name: string; cost: nu
   let top = 0;
   for (const a of ARMOUR) {
     if (!canWear([c.build.cls], a.name) || (a.strReq !== null && c.scores.STR < a.strReq)) continue;
-    const ac = armourClass([c.build.cls], a.name, c.shield, c.bonuses.ac).total;
+    const ac = armourClass([c.build.cls], a.name, c.shield, c.bonuses.ac).total + c.shieldPlus;
     if (ac > top) top = ac;
     if (ac > c.ac && a.cost! <= gold && (!best || ac > best.ac || (ac === best.ac && a.cost! < best.cost))) best = { name: a.name, cost: a.cost!, ac };
   }
@@ -330,19 +436,24 @@ export function bestArmour(c: Character, gold: number): { name: string; cost: nu
   return best;
 }
 
-/** Puts on new or other armour. */
-export function wear(c: Character, name: string): void {
+/** Puts on new or other armour. Returns the magic armour it replaces, if any. */
+export function wear(c: Character, name: string, item: Found | null = null): Found | null {
+  const old = c.worn.armour;
+  if (old) old.eaten = c.armourWorn;
+  c.worn.armour = item;
   c.armour = name;
-  c.armourWorn = 0;
+  c.armourWorn = item?.eaten ?? 0;
+  c.armourDone = false;
   refresh(c);
+  return old;
 }
 /** Acid takes 1 AC off worn armour. Armour whose own AC falls to 10 is destroyed. */
 export function corrode(c: Character): boolean {
   if (!c.armour) return false;
   c.armourWorn++;
   c.armourDone = false;
-  if (armourByName(c.armour).baseAC! - c.armourWorn <= 10) {
-    c.armour = null;
+  if (armourByName(c.armour).baseAC! + c.armourPlus - c.armourWorn <= 10) {
+    c.armour = c.worn.armour = null;
     c.armourWorn = 0;
   }
   refresh(c);
@@ -350,7 +461,7 @@ export function corrode(c: Character): boolean {
 }
 /** Rust: metal armour, or else the weapon in hand. Destroyed at -5. */
 export function rust(c: Character): boolean {
-  if (c.metal) {
+  if (c.metal && !c.worn.armour) {
     c.armourWorn++;
     c.armourDone = false;
     if (c.armourWorn >= 5) {
@@ -364,7 +475,7 @@ export function rust(c: Character): boolean {
 }
 /** A point of damage off a corroded weapon, for the rest of this fight. */
 export function wearWeapon(w: Weapon): boolean {
-  if (w.worn >= 5) return false;
+  if (w.worn >= 5 || w.plus) return false; // only nonmagical weapons (Monster Manual)
   w.worn++;
   w.bonus--;
   w.average--;
@@ -379,4 +490,148 @@ export function drainStrength(c: Character, n: number): void {
     c.bonuses = statBonuses({ ...c.scores, STR: Math.max(3, c.scores.STR) });
     refresh(c);
   }
+}
+
+// ---- Sharing out magic items ----
+
+/** The typical AC at each character level: the average of monsters of that DL. */
+const TYPICAL_AC = Array.from({ length: LEVELS + 1 }, (_, l) => {
+  const m = MONSTERS.filter((x) => Math.abs(x.dl - l) <= 1);
+  return m.reduce((t, x) => t + x.ac, 0) / m.length;
+});
+/** What a critical hit adds on average, roughly, to compare items when the party shares them out. */
+const CRIT_WORTH: Record<string, number> = { smite: 7, slay: 40, behead: 80, leech: 20, wither: 30 };
+const swings = (c: Character, w: Weapon) => (w.loading ? 1 : c.attacks) + (w.item?.gear.attacks ?? 0);
+/** Roughly the damage a turn with this weapon against a typical enemy of the character's level. */
+export function worth(c: Character, w: Weapon, far: boolean): number {
+  let p = Math.min(0.95, Math.max(0.05, (21 + w.hit - TYPICAL_AC[c.level]!) / 20));
+  if (w.heavyPenalty) p *= p;
+  const g = w.item?.gear;
+  let dmg = w.average;
+  if (g?.extra) {
+    const [n, s] = g.extra.dmg;
+    dmg += ((n * (s + 1)) / 2) * (g.extra.only ? 0.15 : 1);
+  }
+  if (g?.builds) dmg += 2;
+  dmg *= (g?.times ?? 1) * (far ? (g?.hurls?.times ?? 1) : 1);
+  if (g?.foe) dmg += 0.5;
+  let t = p * dmg * swings(c, w);
+  if (g?.crit) t += 0.05 * CRIT_WORTH[g.crit]! * swings(c, w);
+  if (g?.caster && (c.build.cls === "Druid" || c.build.cls === "Ranger")) t += 5;
+  if (g?.aura || g?.saves) t += 2;
+  return t;
+}
+
+const trial = new Weapon();
+const canUse = (c: Character, item: Found) => mayWield(c.build.cls, c.elf, c.level, item.base) && (!item.gear.only || item.gear.only === c.build.cls || (c.build.cls === "Thief" && c.level >= 10)) && c.scores.STR >= (item.gear.str ?? 0);
+const twoHanded = (name: string) => WEAPONS.get(name)!.twoHanded;
+
+/** How much better off this character would be with the item in this place. 0 or less: no use. */
+export function gain(c: Character, item: Found, slot: Slot): number {
+  const { gear, base } = item;
+  const thief = c.build.cls === "Thief" && c.level >= 10;
+  if (gear.kind === "Armour") {
+    if (gear.shield) {
+      if (slot !== "shield" || !(canWear([c.build.cls], "Shield") || thief)) return 0;
+      if (!gear.handsFree && (!c.build.shield || c.main.twoHanded || !!c.off?.twoHanded)) return 0;
+      const now = c.shield ? 2 + c.shieldPlus : 0;
+      return (2 + gear.plus - now + (gear.spellguard ? 1 : 0) - (c.spellguard ? 1 : 0) + (gear.handsFree && !c.shield ? 0.01 : 0)) * (c.front ? 1.5 : 1);
+    }
+    if (slot !== "armour") return 0;
+    const rule = armourByName(base);
+    if (!(canWear([c.build.cls], base) || thief || (gear.elven && ["Wizard", "Bard", "Thief"].includes(c.build.cls)))) return 0;
+    if (!gear.elven && rule.strReq !== null && c.scores.STR < rule.strReq) return 0;
+    const ac = armourClass([c.build.cls], base, c.shield, c.bonuses.ac).total + gear.plus - item.eaten + c.shieldPlus;
+    const good = (g: Found["gear"] | undefined) => (!g ? 0 : g.tough ? 6 : (g.solid ? 0.5 : 0) + (g.resistsOne ? 0.5 : 0) + (g.immune ? 1 : 0) + (g.coat ? 0.5 : 0));
+    return (ac + good(gear) - c.ac - good(c.worn.armour?.gear)) * (c.front ? 1.5 : 1);
+  }
+  if (gear.shield || !canUse(c, item)) return 0;
+  const bow = /Bow$/.test(base);
+  if (gear.slays) return slot === "arrow" && !c.worn.arrow && /Bow$/.test(c.main.name) ? 1 : 0;
+  const share = c.caster ? 0.5 : 1; // casters seldom swing
+  if (gear.dances) {
+    if (slot !== "dancer" || c.worn.dancer) return 0;
+    setWeapon(trial, "", c, false, item);
+    return (worth(c, trial, false) / c.attacks) * share;
+  }
+  if (gear.opener) return slot === "opener" && !c.worn.opener ? 0.5 * share : 0;
+  if (slot === "dancer" || slot === "opener" || slot === "arrow" || slot === "armour" || slot === "shield") return 0;
+  const hands = c.shield && !c.worn.shield?.gear.handsFree;
+  if (twoHanded(base) && (hands || c.build.offHand)) return 0;
+  setWeapon(trial, "", c, !hands && !c.build.offHand, item);
+  const shoots = c.main.ranged || (c.melee !== null && c.build.meleeWeapon !== null);
+  if (slot === "main") {
+    if (shoots ? !trial.ranged && !gear.hurls : trial.ranged) return 0;
+    return (worth(c, trial, shoots) - worth(c, c.main, shoots)) * share;
+  }
+  if (trial.ranged || bow) return 0;
+  if (slot === "melee") return c.melee ? (worth(c, trial, false) - worth(c, c.melee, false)) * 0.25 * share : 0;
+  if (slot === "off") return c.off ? (worth(c, trial, false) - worth(c, c.off, false)) / c.attacks : 0;
+  // A spare for monsters that ordinary weapons do not hurt.
+  const best = c.melee ?? c.main;
+  return trial.plus > Math.max(best.plus, c.worn.spare?.gear.plus ?? 0) ? 0.01 * trial.plus : 0;
+}
+
+/** Puts a magic item in its place. Returns what it replaces. */
+export function equip(c: Character, item: Found, slot: Slot): Found | null {
+  if (slot === "armour") return wear(c, item.base, item);
+  const old = c.worn[slot];
+  c.worn[slot] = item;
+  if (slot === "shield") c.shield = true;
+  if ([old, item].some((x) => x?.gear.saves || x?.gear.caster)) refresh(c);
+  else arms(c);
+  return old;
+}
+const WEAPON_SLOTS: Slot[] = ["main", "off", "melee", "dancer", "opener", "arrow", "spare"];
+export const slotsOf = (item: Found): Slot[] => (item.gear.kind === "Weapon" ? WEAPON_SLOTS : [item.gear.shield ? "shield" : "armour"]);
+
+interface Offer { n: number; slot: Slot | null }
+/**
+ * Shares out magic items: each goes to whoever gains most, until nobody would gain from a change.
+ * What nobody wants goes on the pile. The pile itself is looked through only when it is passed as `stash`.
+ */
+export function outfit(party: Character[], stash: Found[], pile: Found[], log: ((c: Character, item: Found) => void) | null = null): void {
+  // The best place for each item with each character. Only the character that changed is looked at again.
+  const best = (c: Character, item: Found): Offer => {
+    const o: Offer = { n: 0.005, slot: null };
+    if (!c.dead && !c.stone) for (const slot of slotsOf(item)) {
+      const n = gain(c, item, slot);
+      if (n > o.n) [o.n, o.slot] = [n, slot];
+    }
+    return o;
+  };
+  const offers = stash.map((item) => party.map((c) => best(c, item)));
+  for (;;) {
+    let top: Offer | null = null;
+    let at = 0;
+    let who = 0;
+    offers.forEach((row, i) => row.forEach((o, k) => {
+      if (o.slot && (!top || o.n > top.n)) [top, at, who] = [o, i, k];
+    }));
+    if (!top) break;
+    const c = party[who]!;
+    const { slot } = top as Offer;
+    const [item] = stash.splice(at, 1);
+    offers.splice(at, 1);
+    const old = equip(c, item!, slot!);
+    if (old) {
+      stash.push(old);
+      offers.push(party.map((x) => best(x, old)));
+    }
+    stash.forEach((x, i) => (offers[i]![who] = best(c, x)));
+    if (log && slot !== "spare") log(c, item!);
+  }
+  pile.push(...stash);
+}
+/** Everything magic a character has on, for the party to keep. */
+export function strip(c: Character): Found[] {
+  const out: Found[] = [];
+  for (const k in c.worn) {
+    const item = c.worn[k as Slot];
+    if (!item) continue;
+    if (k === "armour") item.eaten = c.armourWorn;
+    out.push(item);
+    c.worn[k as Slot] = null;
+  }
+  return out;
 }

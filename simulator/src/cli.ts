@@ -5,13 +5,14 @@ import { fileURLToPath } from "node:url";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import { Campaign, type Failure, type Options } from "./campaign";
 import { BUILDS } from "./character";
+import { GEAR } from "./magic";
 import { writeReport } from "./report";
 import { STYLES, type Style } from "./settings";
 import { Stats, add } from "./stats";
 
-interface Job { from: number; to: number; seed: number; styles: number[]; options: Options; check: number }
-/** levels: the level check, all start levels together. */
-interface Done { stats: Stats[]; failures: Failure[]; levels: Stats }
+interface Job { from: number; to: number; seed: number; styles: number[]; options: Options; check: number; items: number; /** This worker, and how many share the two checks. */ core: number; cores: number }
+/** levels: the level check, all start levels together. items: the item check. */
+interface Done { stats: Stats[]; failures: Failure[]; levels: Stats; items: Stats }
 
 /** Runs a slice of campaigns. Even seeds are cautious and odd seeds reckless when both are asked for. */
 function work(job: Job): Done {
@@ -28,9 +29,16 @@ function work(job: Job): Done {
   const levels = new Stats();
   for (let l = 1; job.check > 0 && l <= 19; l++) {
     const c = new Campaign(levels, { ...job.options, startLevel: l });
-    for (let i = job.from; i < job.to; i++) if (i < job.check) c.run(job.seed + i, STYLES[job.styles[(job.seed + i) % job.styles.length]!]!);
+    for (let i = job.core; i < job.check; i += job.cores) c.run(job.seed + i, STYLES[job.styles[(job.seed + i) % job.styles.length]!]!);
   }
-  return { stats, failures, levels };
+  // The item check: every magic weapon in the hands of someone it suits, and every item offered to random characters.
+  const items = new Stats();
+  const shop = new Campaign(items, job.options);
+  for (const g of GEAR) for (let i = job.core; i < job.items; i += job.cores) {
+    shop.offerGear(g, job.seed + i);
+    if (g.kind === "Weapon") shop.testGear(g, job.seed + i);
+  }
+  return { stats, failures, levels, items };
 }
 
 async function main(): Promise<void> {
@@ -54,6 +62,9 @@ async function main(): Promise<void> {
   const retreat = flag("retreat") ?? "on";
   if (retreat !== "on" && retreat !== "off") throw new Error("--retreat is on or off");
   if (retreat === "off") options.noRetreat = true;
+  const items = flag("items") ?? "on";
+  if (items !== "on" && items !== "off") throw new Error("--items is on or off");
+  if (items === "off") options.noItems = true;
   const party = flag("party");
   if (party) {
     options.party = party.split(",").map((id) => {
@@ -77,13 +88,14 @@ async function main(): Promise<void> {
 
   const total = number("campaigns", 10000);
   const check = options.startLevel ? 0 : Math.min(total, number("level-check", 2000));
+  const itemCheck = options.startLevel || options.noItems ? 0 : Math.min(total, number("item-check", 1000));
   const seed = number("seed", 1);
   const cores = Math.max(1, Math.min(number("cores", cpus().length), total));
   const out = flag("out") ?? "simulator/results";
   const began = performance.now();
   const parts = await Promise.all(
     Array.from({ length: cores }, (_, i) => {
-      const job: Job = { from: Math.floor((total * i) / cores), to: Math.floor((total * (i + 1)) / cores), seed, styles, options, check };
+      const job: Job = { from: Math.floor((total * i) / cores), to: Math.floor((total * (i + 1)) / cores), seed, styles, options, check, items: itemCheck, core: i, cores };
       return new Promise<Done>((resolve, reject) => {
         const w = new Worker(fileURLToPath(import.meta.url), { workerData: job });
         w.once("message", resolve);
@@ -94,11 +106,12 @@ async function main(): Promise<void> {
   const seconds = (performance.now() - began) / 1000;
   const stats = STYLES.map((_, s) => parts.map((p) => p.stats[s]!).reduce(add, new Stats()));
   const levels = parts.map((p) => p.levels).reduce(add, new Stats());
+  const itemStats = parts.map((p) => p.items).reduce(add, new Stats());
   const failures = parts.flatMap((p) => p.failures).sort((a, b) => a.seed - b.seed);
   mkdirSync(out, { recursive: true });
   writeFileSync(`${out}/failures.jsonl`, failures.map((f) => JSON.stringify(f)).join("\n") + "\n");
-  writeReport(`${out}/report.html`, { stats, levels, check, failures, total, seed, seconds, cores, options });
-  const fights = [...stats, levels].reduce((t, s) => t + [...s.level.roomFights, ...s.level.wanderFights].reduce((a, b) => a + b, 0), 0);
+  writeReport(`${out}/report.html`, { stats, levels, check, items: itemStats, itemCheck, failures, total, seed, seconds, cores, options });
+  const fights = [...stats, levels, itemStats].reduce((t, s) => t + [...s.level.roomFights, ...s.level.wanderFights].reduce((a, b) => a + b, 0), 0);
   console.log(`${total} campaigns, ${fights} fights in ${seconds.toFixed(1)} s on ${cores} cores (${Math.round(fights / seconds)} fights a second${check ? `, including a level check of ${check} parties at each level` : ""})`);
   stats.forEach((s, i) => s.campaigns && console.log(`${STYLES[i]!.name}: ${s.campaigns} campaigns, ${s.finished} reached level 20, ${s.stalled} stopped at the room limit\n  parties reaching each level: ${s.level.reached.slice(1).join(" ")}`));
   console.log(`Report: ${out}/report.html`);

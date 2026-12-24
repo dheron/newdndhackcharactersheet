@@ -51,7 +51,7 @@ The approved character sheet layout and the rules decisions behind it are in [`d
 
 Plan: [`docs/development-plan.md`](docs/development-plan.md).
 
-Dungeon simulator (a separate app in `simulator/`; campaign loop, damage and healing spells and monster abilities built, base characters awaiting David's review): [`docs/simulator-plan.md`](docs/simulator-plan.md), [`simulator/README.md`](simulator/README.md). Run `npm run sim:check` before committing changes to it, or to `src/rules` and `src/engine`, which it shares.
+Dungeon simulator (a separate app in `simulator/`; campaign loop, damage and healing spells, monster abilities, and magic weapons and armour built, base characters awaiting David's review): [`docs/simulator-plan.md`](docs/simulator-plan.md), [`simulator/README.md`](simulator/README.md). Run `npm run sim:check` before committing changes to it, or to `src/rules` and `src/engine`, which it shares.
 
 - Stack: TypeScript, Vite, Preact; Tauri 2 desktop shell in `src-tauri/`.
 - `npm run dev`: front end in a browser at http://localhost:1420.

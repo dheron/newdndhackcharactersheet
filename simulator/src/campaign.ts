@@ -1,6 +1,7 @@
 // One campaign: a random party from level 1 until everyone reaches level 20 or everyone is dead.
 import { spells } from "../../src/rules";
-import { CLASS_TABLES, bestArmour, drainStrength, levelUp, newCharacter, refresh, wear, type Character } from "./character";
+import { CLASS_TABLES, bestArmour, drainStrength, equip, gain, levelUp, newCharacter, outfit, refresh, slotsOf, strip, wear, type Character } from "./character";
+import { GEAR, fromTable, make, ofRarity, type Found, type Gear } from "./magic";
 import { COIN_SETS, MAX_DUNGEON_LEVEL, emptyRoomDl, rollCoins, rollEncounter, rollItems, rollRoom, rollWandering, type Encounter, type FightKind, type Item } from "./dungeon";
 import { mends, save } from "./conditions";
 import { Fight, slotFor, type Log } from "./fight";
@@ -30,6 +31,8 @@ export interface Options {
   startLevel?: number;
   /** Fight to the death, to compare with. */
   noRetreat?: boolean;
+  /** Nobody uses magic items, to compare with. */
+  noItems?: boolean;
   /** Build ids for a fixed party; random when missing. */
   party?: number[];
 }
@@ -47,6 +50,8 @@ export class Campaign {
   private spent = 0;
   private hoard = 0; // treasure not yet counted as XP
   private spareArmour = new Map<string, number>();
+  /** Magic weapons and armour nobody is using. */
+  private stash: Found[] = [];
   private hours = 0;
   private restedAt = -999;
   private missing = 0;
@@ -69,7 +74,7 @@ export class Campaign {
   run(seed: number, style: Style, log: Log = null): Result {
     const { dice, stats } = this;
     dice.seed(seed);
-    Object.assign(this, { party: [], gold: 0, spent: 0, hoard: 0, hours: 0, restedAt: -999, missing: 0, bodies: [], roomsSince: 0, failure: null, seed, rooms: 0, style, log });
+    Object.assign(this, { party: [], gold: 0, spent: 0, hoard: 0, hours: 0, restedAt: -999, missing: 0, bodies: [], stash: [], roomsSince: 0, failure: null, seed, rooms: 0, style, log });
     this.spareArmour.clear();
     for (let i = 0; i < SETTINGS.partySize; i++) this.join(this.options.party?.[i]);
     if (this.options.startLevel) this.raise(this.options.startLevel);
@@ -132,6 +137,71 @@ export class Campaign {
       if (c.build.cls === "Paladin") c.layOnHands = 5 * c.level;
       c.slots = [...c.slotsMax];
     }
+    if (this.options.noItems) return;
+    // What David's Loot and Magic Item Economy expects a party to have found by now, +1 to +3.
+    EXPECTED[level - 1]!.forEach((n, i) => {
+      for (; n > 0; n--) this.stash.push(ofRarity(i >> 1, i % 2 ? "Armour" : "Weapon", this.dice));
+    });
+    this.shareOut(this.stash.splice(0));
+  }
+
+  /**
+   * One fight at the item's own level, with the item in the hands of whoever in the party gains most from it.
+   * The rest of the party has what a party of that level is expected to have.
+   */
+  testGear(g: Gear, seed: number): void {
+    const { dice, stats } = this;
+    dice.seed(seed * GEAR.length + g.id);
+    const level = GEAR_LEVEL[g.rarity]!;
+    for (let tries = 0; ; tries++) {
+      Object.assign(this, { party: [], gold: 0, spent: 0, hoard: 0, hours: 0, restedAt: -999, missing: 0, bodies: [], stash: [], roomsSince: 0, failure: null, seed, rooms: 0, style: STYLES[seed % 2]!, log: null });
+      for (let i = 0; i < SETTINGS.partySize; i++) this.join();
+      this.raise(level);
+      const item = make(g, dice);
+      let top = tries < 20 ? 0 : -Infinity;
+      let who: Character | null = null;
+      let where = slotsOf(item)[0]!;
+      for (const slot of slotsOf(item)) if (slot !== "spare") for (const c of this.party) {
+        const n = gain(c, item, slot);
+        if (n > top && n !== 0) [top, who, where] = [n, c, slot];
+      }
+      if (!who) {
+        if (tries > 40) return;
+        continue;
+      }
+      equip(who, item, where);
+      break;
+    }
+    const e = rollWandering(level, dice);
+    const before = stats.level.wipes[level]!;
+    this.battle(level, e);
+    stats.gear.fights[g.id]!++;
+    if (stats.level.wipes[level]! > before) stats.gear.wipes[g.id]!++;
+  }
+
+  /** Would a random character of the item's level, with ordinary gear, be better off with it? */
+  offerGear(g: Gear, seed: number): void {
+    const { dice, stats } = this;
+    dice.seed(seed * GEAR.length + g.id);
+    const c = newCharacter(dice);
+    c.xp = CLASS_TABLES[c.build.cls].xp[GEAR_LEVEL[g.rarity]! - 1]!;
+    levelUp(c, dice);
+    const a = bestArmour(c, Infinity);
+    if (a) wear(c, a.name);
+    const item = make(g, dice);
+    let top = 0;
+    let where = slotsOf(item)[0]!;
+    for (const slot of slotsOf(item)) if (slot !== "spare") {
+      const n = gain(c, item, slot);
+      if (n > top) [top, where] = [n, slot];
+    }
+    stats.gear.tried[g.id]!++;
+    if (top <= 0) return;
+    stats.gear.useful[g.id]!++;
+    if (g.kind === "Weapon") return;
+    const { ac } = c;
+    equip(c, item, where);
+    stats.gear.ac[g.id]! += c.ac - ac;
   }
 
   private room(level: number): boolean {
@@ -282,6 +352,7 @@ export class Campaign {
         // The party saves a petrified friend, even when it runs (David).
         this.bodies.push(c);
       } else if (c.dead) {
+        // Left behind, with everything it had on.
         if (this.fled && !this.carried.includes(c)) this.missing++;
         else this.bodies.push(c);
       } else this.party[n++] = c;
@@ -291,6 +362,7 @@ export class Campaign {
 
   private lose(c: Character): void {
     this.missing++;
+    this.stash.push(...strip(c));
     this.stats.stoneLost++;
     if (this.log) this.log(`  ${c.build.name} is lost as a statue`);
   }
@@ -342,6 +414,7 @@ export class Campaign {
       this.fight.die(c, this.stats, MONSTERS[c.downedBy] ?? null, this.log);
       this.stats.level.deaths[this.averageLevel()]!++;
       this.missing++;
+      this.stash.push(...strip(c));
     }
     this.party = this.party.filter((c) => !c.dead);
   }
@@ -358,10 +431,20 @@ export class Campaign {
     items.length = 0;
     rollItems(row, itemKey, dice, items);
     let value = 0;
+    const fresh: Found[] = [];
     for (const i of items) {
       value += i.value;
       stats.itemsFound[i.id]!++;
+      if (this.options.noItems || !/ (Weapon|Armour) /.test(i.name)) continue;
+      const item = fromTable(i.name, dice);
+      if (!item) stats.blanks++;
+      else {
+        stats.gear.found[item.gear.id]!++;
+        fresh.push(item);
+        if (this.log) this.log(`  Found: ${called(item)}`);
+      }
     }
+    this.shareOut(fresh);
     this.gold += coins;
     this.hoard += coins + value;
     stats.level.coins[level]! += coins;
@@ -369,6 +452,10 @@ export class Campaign {
     stats.level.items[level]! += items.length;
     if (this.log) this.log(`  Treasure: ${coins} gp in coins, gems and art; ${items.map((i) => i.name).join(", ")}`);
     this.shop(level);
+  }
+
+  private shareOut(items: Found[]): void {
+    if (items.length) outfit(this.party, items, this.stash, this.log && ((c, item) => this.log!(`  ${c.build.name} takes the ${called(item)}`)));
   }
 
   /** Better armour, bought between fights: the front line first. */
@@ -382,7 +469,8 @@ export class Campaign {
         this.gold -= a.cost;
         this.spent += a.cost;
         this.stats.level.armourSpend[level]! += a.cost;
-        wear(c, a.name);
+        const old = wear(c, a.name);
+        if (old) this.stash.push(old);
       }
   }
 
@@ -492,7 +580,9 @@ export class Campaign {
       }
       if (c.dead) {
         this.missing++;
-        if (c.armour) this.spareArmour.set(c.armour, (this.spareArmour.get(c.armour) ?? 0) + 1);
+        const magic = c.worn.armour !== null;
+        this.stash.push(...strip(c));
+        if (c.armour && !magic) this.spareArmour.set(c.armour, (this.spareArmour.get(c.armour) ?? 0) + 1);
         continue;
       }
       c.weak = 4;
@@ -565,11 +655,19 @@ export class Campaign {
       if (c.build.cls === "Paladin") c.layOnHands = 5 * c.level;
       c.slots = [...c.slotsMax];
       if (c.weak > 0) c.weak--;
+      for (const item of Object.values(c.worn)) {
+        if (!item) continue;
+        item.used = false;
+        if (item.gear.coat) item.charges = Math.min(3, item.charges + this.dice.d(3));
+      }
     }
     this.sicken();
     if (this.party.length === 0) return false;
     this.raiseBodies();
+    // Someone new, or items from someone who is gone: look through everything again.
+    const changed = this.missing > 0;
     this.replace();
+    if (changed) this.shareOut(this.stash.splice(0));
     this.shop(Math.min(level, 20));
     this.stats.level.unspent[level]! += this.gold;
     return true;
@@ -598,11 +696,23 @@ export class Campaign {
 function upgrade(c: Character, name: string): boolean {
   const a = bestArmour(c, Infinity);
   if (!a || a.name !== name) return false;
-  wear(c, name);
+  const old = wear(c, name);
+  if (old) throw new Error("A new character already has magic armour");
   return true;
 }
 
-const describe = (c: Character) => `${c.build.name}, ${c.race.name}, level ${c.level}, ${c.hp}/${c.maxHp} hp, AC ${c.ac}, ${c.armour ?? "no armour"}${c.shield ? " and shield" : ""}, ${c.main.name} +${c.main.hit}`;
+/** Weapons and armour a party is expected to have found in all by each level: Weapon +1, Armour +1, Weapon +2, Armour +2, Weapon +3, Armour +3 (Loot and Magic Item Economy). */
+const EXPECTED = [
+  [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0], [2, 0, 0, 0, 0, 0], [3, 1, 0, 0, 0, 0],
+  [4, 1, 0, 0, 0, 0], [5, 2, 1, 0, 0, 0], [6, 2, 1, 1, 0, 0], [8, 3, 2, 1, 0, 0], [8, 4, 2, 2, 0, 0],
+  [8, 4, 3, 2, 0, 0], [8, 4, 3, 3, 1, 0], [8, 4, 3, 3, 2, 0], [8, 4, 4, 3, 3, 0], [8, 4, 5, 4, 3, 1],
+  [8, 4, 5, 4, 4, 1], [8, 4, 5, 4, 4, 2], [8, 4, 5, 4, 5, 2], [8, 4, 5, 4, 5, 3], [8, 4, 5, 4, 5, 3],
+];
+/** The level each rarity is tested at: the middle of its band in the same document. */
+export const GEAR_LEVEL = [3, 6, 8, 11, 14, 18];
+const called = (item: Found) => `${item.gear.name}${item.gear.bases.length > 1 ? ` (${item.base})` : ""}${item.foe ? `, ${item.foe}` : ""}`;
+
+const describe = (c: Character) => `${c.build.name}, ${c.race.name}, level ${c.level}, ${c.hp}/${c.maxHp} hp, AC ${c.ac}, ${c.armour ?? "no armour"}${c.shield ? " and shield" : ""}, ${c.main.item ? c.main.item.gear.name : c.main.name} +${c.main.hit}`;
 function list(e: Encounter): string {
   const count = new Map<string, number>();
   for (const m of e.monsters) count.set(m.name, (count.get(m.name) ?? 0) + 1);
