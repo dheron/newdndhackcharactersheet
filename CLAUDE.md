@@ -51,6 +51,8 @@ The approved character sheet layout and the rules decisions behind it are in [`d
 
 Plan: [`docs/development-plan.md`](docs/development-plan.md).
 
+Dungeon simulator (a separate app, proposal awaiting David's approval): [`docs/simulator-plan.md`](docs/simulator-plan.md).
+
 - Stack: TypeScript, Vite, Preact; Tauri 2 desktop shell in `src-tauri/`.
 - `npm run dev`: front end in a browser at http://localhost:1420.
 - `npx tauri dev`: the desktop app with live reload.
