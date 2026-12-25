@@ -328,9 +328,9 @@ If most parties die early, few will reach the high levels. The report always sho
 - **Turn Undead:** the handbook does not say what turned undead do, or for how long. David: they flee for good and give full XP.
 - **Wild Shape:** the class table says "larger forms" at 3rd level, and nothing says how large a form can be before that. Medium at most is assumed.
 - **Divine Intervention:** what the deity does is up to the DM. Raising a dead friend, or healing the party, is a placeholder.
-- **Aura of Protection:** characters have no alignment here, so the whole party counts as good.
 - **Potions:** no doc says how long drinking one takes, or whether one can be given to a dying ally. David: an action for both.
-- **Scrolls:** no doc says whether costly materials are still needed, or whether reading one can be interrupted. Yes to both is assumed.
+- **Scrolls:** no doc says whether costly materials are still needed, or whether reading one can be interrupted. David: scrolls need nothing, taken to mean neither.
+- **Class abilities:** David: Wild Shape and giving Bardic Inspiration take no action, and the whole party counts as good for a Paladin's aura.
 - **Magic items worn:** no doc says how many a character can use. One in each place on the body and two rings are assumed.
 - **Horn of Blasting:** the sheet gives no limit on uses and no damage type. David: force damage, and a 20% chance to be destroyed with each use. **Ring of the Ram:** David: a save avoids all damage. **Ring of Shocking Grasp:** no attack bonus. **Gem of Brightness** and **Robe of Scintillating Colors:** no number of uses.
 - The Cloak of the Manta Ray is in the sheet twice, as Uncommon B and Uncommon C.

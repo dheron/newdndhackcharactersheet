@@ -605,19 +605,24 @@ export class Campaign {
     this.stats.stoneLost++;
     if (this.log) this.log(`  ${c.build.name} is lost as a statue`);
   }
+  /** Takes the gold a spell cast through the fight's own code has used. */
+  private pay(): void {
+    const n = this.gold - this.fight.gold;
+    this.gold -= n;
+    this.spent += n;
+    this.stats.level.raiseSpend[this.averageLevel()]! += n;
+  }
   /** Greater Restoration for anyone turned to stone. */
   private restore(group: Character[]): void {
     const id = spellByName.get("Greater Restoration")!;
     const s = SPELLS[id]!;
     for (const c of this.party) {
       if (c.hp <= 0 || !c.ready.includes(id)) continue;
-      for (let slot = slotFor(c, s, false); slot && this.gold >= s.cure!.gold && group.some((t) => t.stone); slot = slotFor(c, s, false)) {
+      for (let slot = slotFor(c, s, false); slot && this.gold >= this.fight.cost(c, s, s.cure!.gold) && group.some((t) => t.stone); slot = slotFor(c, s, false)) {
         this.fight.spend(c, id, slot, this.stats);
         this.fight.gold = this.gold;
         this.fight.cureOne(c, group, id, this.stats, this.log);
-        this.gold -= s.cure!.gold;
-        this.spent += s.cure!.gold;
-        this.stats.level.raiseSpend[this.averageLevel()]! += s.cure!.gold;
+        this.pay();
       }
     }
   }
@@ -830,7 +835,9 @@ export class Campaign {
       for (const id of c.ready) {
         const s = SPELLS[id]!;
         const k = s.shelter;
-        if (!k || k.when !== "before" || k.gold > this.gold) continue;
+        if (!k || k.when !== "before") continue;
+        const gold = this.fight.cost(c, s, k.gold);
+        if (gold > this.gold) continue;
         const slot = slotFor(c, s, false);
         if (!slot || slot > s.level + 1) continue;
         const help = (t: Character) => (t.hp <= 0 || t.wards & k.state ? 0 : k.state === W.MAGE ? mageGain(t) - 1 : k.state === W.BARK ? (15 - defence(t)) * (t.front ? 3 : 1) : k.state === W.LIFE ? +(t === c) : 1 + (t.front ? 100 : 0) - t.hp / 1000);
@@ -838,8 +845,8 @@ export class Campaign {
         // Aid waits until it helps at least half the party.
         if (!who.length || (k.n > 1 && who.length < 2)) continue;
         this.fight.spend(c, id, slot, this.stats);
-        this.gold -= k.gold;
-        this.spent += k.gold;
+        this.gold -= gold;
+        this.spent += gold;
         for (const t of who) {
           shelter(t, { state: k.state, id, ends: this.hours + k.lasts, left: 0 });
           this.stats.spell.enemies[id]!++;
@@ -883,14 +890,12 @@ export class Campaign {
     const s = SPELLS[id]!;
     for (const c of this.party) {
       if (c.hp <= 0 || !c.ready.includes(id)) continue;
-      for (let slot = slotFor(c, s, false); slot && this.gold >= s.revive!.gold && group.some((t) => t.dead); slot = slotFor(c, s, false)) {
+      for (let slot = slotFor(c, s, false); slot && this.gold >= this.fight.cost(c, s, s.revive!.gold) && group.some((t) => t.dead); slot = slotFor(c, s, false)) {
         if (this.log) this.log(`  ${c.build.name} casts ${name}`);
         this.fight.spend(c, id, slot, this.stats);
         this.fight.gold = this.gold;
         this.fight.healOne(c, group, id, slot, this.stats, this.log);
-        this.gold -= s.revive!.gold;
-        this.spent += s.revive!.gold;
-        this.stats.level.raiseSpend[this.averageLevel()]! += s.revive!.gold;
+        this.pay();
       }
     }
   }

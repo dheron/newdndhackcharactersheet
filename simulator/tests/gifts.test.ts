@@ -393,3 +393,39 @@ test("a Horn of Blasting is destroyed one time in five", () => {
   expect(gone / uses).toBeGreaterThan(0.17);
   expect(gone / uses).toBeLessThan(0.23);
 });
+
+test("changing shape takes no action: the beast attacks in the same turn (David)", () => {
+  const dice = seeded(19);
+  for (let i = 0; i < 20; i++) {
+    const c = at(dice, "druid-shield", 5, { hp: 1e5, maxHp: 1e5 });
+    const lines: string[] = [];
+    play([c], [dummy({ dl: 20, ac: 1 })], 2, dice, { lines });
+    const k = lines.findIndex((l) => l.includes(" becomes a "));
+    expect(k).toBeGreaterThan(0);
+    expect(lines[k + 1]).toMatch(/ (hits|misses) /);
+  }
+});
+
+test("a scroll needs no materials and cannot be spoiled by damage (David)", () => {
+  const dice = seeded(20);
+  const bolt = spellByName.get("Lightning Bolt")!;
+  for (let i = 0; i < 20; i++) {
+    const w = at(dice, "wizard-blaster", 5, { hp: 1e5, maxHp: 1e5 });
+    w.slots = [0, 0, 0];
+    w.scores.CON = 1; // would always fail the check
+    const s = play([w], [puncher(1, { dl: 20 })], 3, dice, { scrolls: [paper("Lightning Bolt")] });
+    expect([s.scrollsRead[bolt], s.spell.spoiled[bolt]]).toEqual([1, 0]);
+  }
+  // Raise Dead uses up a 500 gp diamond, unless it is read.
+  const run = new Campaign(new Stats()) as unknown as { party: Character[]; scrolls: Scroll[]; gold: number; dice: Dice; sortScrolls(): void; revive(n: string, g: Character[]): void };
+  run.dice.seed(21);
+  const c = at(run.dice, "cleric-war", 9);
+  const friend = at(run.dice, "fighter-great", 9, { dead: true, hp: 0 });
+  run.party = [c];
+  run.scrolls = [paper("Raise Dead")];
+  run.gold = 10;
+  c.slots = c.slots.map(() => 0);
+  run.sortScrolls();
+  run.revive("Raise Dead", [friend]);
+  expect([friend.dead, run.gold, run.scrolls.length]).toEqual([false, 10, 0]);
+});

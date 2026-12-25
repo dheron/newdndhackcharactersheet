@@ -428,7 +428,9 @@ export class Fight extends MonsterSide {
       if (this.beaten()) return true;
       if (c.lost > 1) this.wild(c);
       else if (spent || c.casting >= 0 || c.lost) c.reckless = false;
-      else if (!this.shake(c, party) && !this.revives(c, party) && !this.help(c, party, log) && !(this.turning.includes(c) && this.turnUndead(c)) && !this.quaff(c) && !this.shift(c) && !this.useThing(c)) {
+      else if (!this.shake(c, party) && !this.revives(c, party) && !this.help(c, party, log) && !(this.turning.includes(c) && this.turnUndead(c)) && !this.quaff(c) && !this.useThing(c)) {
+        // Changing shape takes no action (David), so the beast attacks at once.
+        this.shift(c);
         if (c.shape) this.maulAs(c, charging++ >= this.standingFoes(false) * SETTINGS.heldByEachFront);
         else {
         c.reckless = c.barbarian && c.hp > c.maxHp * style.recklessAbove;
@@ -1020,9 +1022,15 @@ export class Fight extends MonsterSide {
   // ---- Scrolls ----
 
   /** Would casting this now use up a scroll? */
-  private byScroll(c: Character, s: Spell): boolean {
+  byScroll(c: Character, s: Spell): boolean {
     return c.reads.includes(s) || (c.copies.includes(s) && !bookFor(c, s).slots.some((n, i) => n > 0 && i >= s.level - 1));
   }
+  /** What a spell's materials cost this character now. A scroll needs nothing (David). */
+  cost(c: Character, s: Spell, gold: number): number {
+    return this.byScroll(c, s) ? 0 : gold;
+  }
+  /** The spell being cast comes from a scroll. */
+  private scrolled = false;
   /** Who can use the scrolls: the campaign's party. */
   readers: Character[] = [];
   private useUp(id: number, stats: Stats): void {
@@ -1041,9 +1049,10 @@ export class Fight extends MonsterSide {
     if (!level) return false;
     const low = c.hp < c.maxHp / 2;
     if (!low && !this.serious(foes, standing)) return false;
-    // Claws are not magical, and a good weapon may beat them.
+    // Claws are not magical.
     for (let i = 0; i < this.n; i++) if (this.foes[i]!.hp > 0 && this.foes[i]!.def.guard?.immune) return false;
-    return low || beastsFor(level)[0]!.melee!.average >= 0.75 * c.attacks * c.main.average;
+    // Another body's hit points for free are worth somewhat weaker attacks.
+    return low || beastsFor(level)[0]!.melee!.average >= 0.5 * c.attacks * c.main.average;
   }
   private shift(c: Character): boolean {
     if (c.shifts < 1 || c.shape) return false;
@@ -1172,7 +1181,7 @@ export class Fight extends MonsterSide {
     return c.ready.filter((id) => {
       const s = SPELLS[id]!;
       if (!stone && (s.special === "dispel" || s.special === "calm")) return !!this.patient(this.party, id) && slotFor(c, s, false) > 0;
-      return s.cure && (s.cure.stone ? stone && this.gold >= s.cure.gold : !stone && !!this.patient(this.party, id)) && slotFor(c, s, false) > 0;
+      return s.cure && (s.cure.stone ? stone && this.gold >= this.cost(c, s, s.cure.gold) : !stone && !!this.patient(this.party, id)) && slotFor(c, s, false) > 0;
     });
   }
   /** Can this character be healed now? A dracolich near by stops all healing. */
@@ -1186,7 +1195,7 @@ export class Fight extends MonsterSide {
     return c.ready.filter((id) => {
       const s = SPELLS[id]!;
       if (s.use !== "heal" || s.cure || !!s.revive !== dead || !slotFor(c, s, false) || c.running.some((r) => r.id === id)) return false;
-      if (s.revive) return this.gold >= s.revive.gold;
+      if (s.revive) return this.gold >= this.cost(c, s, s.revive.gold);
       return s.name !== "Life Transference" || c.hp > 32; // 4d8 to the caster: never enough to drop it
     });
   }
@@ -1246,7 +1255,7 @@ export class Fight extends MonsterSide {
     if (f.hp <= 0 || f.state & F.GONE || !affects(s, slot, f)) return false;
     if (s.special === "word") return OUTSIDERS.includes(d.type) || f.hp <= 40;
     if (k.tags.some((t) => d.immune.includes(t)) || (k.shape && d.abilities.includes("Immutable Form")) || d.size > (k.maxSize ?? 9) || d.int > (k.maxInt ?? 99) || f.hp > (k.maxHp ?? Infinity)) return false;
-    if (k.gold && this.gold < k.gold) return false;
+    if (k.gold && this.gold < this.cost(c, s, k.gold)) return false;
     if ((k.only || k.mammals) && !(k.only?.includes(d.type) || k.only?.includes(d.name) || (k.mammals && MAMMALS.has(d.name)))) return false;
     if (s.name === "Stinking Cloud" && d.takes.poison === 0) return false;
     if (f.warded.length && f.warded.includes(s.level * 1000 + this.party.indexOf(c))) return false;
@@ -1306,7 +1315,7 @@ export class Fight extends MonsterSide {
     const above = slot - s.level;
     const main = this.controlTarget(c, s, slot);
     if (!main) return;
-    if (k.gold) this.gold -= k.gold;
+    if (k.gold && !this.scrolled) this.gold -= k.gold;
     let targets = [main];
     if (s.area || k.all) {
       for (let i = 0; i < this.n; i++) {
@@ -1500,7 +1509,8 @@ export class Fight extends MonsterSide {
       const s = SPELLS[id]!;
       if (!this.byScroll(c, s) && !(bookFor(c, s).slots[c.castSlot - 1]! > 0)) continue; // someone else has read the scroll
       if (c.state & C.SLOWED && this.dice.next() < 0.5) continue; // takes effect too late: no slot spent
-      if (c.hurt && !check(c, "CON", this.dice)) {
+      // Reading a scroll cannot be spoiled (David: a scroll needs nothing).
+      if (c.hurt && !this.byScroll(c, s) && !check(c, "CON", this.dice)) {
         stats.spell.spoiled[id]!++;
         if (log) log(`    ${c.build.name} was hurt this round and loses ${s.name}`);
         continue;
@@ -1524,7 +1534,8 @@ export class Fight extends MonsterSide {
   }
 
   spend(c: Character, id: number, slot: number, stats: Stats): void {
-    if (this.byScroll(c, SPELLS[id]!)) this.useUp(id, stats);
+    this.scrolled = this.byScroll(c, SPELLS[id]!);
+    if (this.scrolled) this.useUp(id, stats);
     else bookFor(c, SPELLS[id]!).slots[slot - 1]!--;
     stats.spell.casts[id]!++;
     stats.spell.slots[id]! += slot;
@@ -1557,7 +1568,7 @@ export class Fight extends MonsterSide {
       if (log) log(`    ${c.build.name} calms the party`);
       return;
     }
-    this.gold -= s.cure!.gold;
+    if (!this.scrolled) this.gold -= s.cure!.gold;
     if (s.cure!.stone) {
       t.stone = false;
       wake(t, Math.max(1, t.stoneHp));
@@ -1575,7 +1586,7 @@ export class Fight extends MonsterSide {
     const above = slot - s.level;
     if (s.revive) {
       const t = party.find((x) => x.dead)!;
-      this.gold -= s.revive.gold;
+      if (!this.scrolled) this.gold -= s.revive.gold;
       t.dead = false;
       wake(t, s.revive.full ? t.maxHp : 1);
       stats.spell.revived[id]!++;
