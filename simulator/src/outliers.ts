@@ -82,6 +82,23 @@ function against(t: Table, split: (key: string) => { where: string; name: string
   return [...out.values()];
 }
 
+/** One kind of fight only: 0 one monster, 1 a group of the same monster. The kind is the second part of the key. */
+const only = (t: Table, kind: 0 | 1): Map<string, Found> => new Map(compare(new Map([...t].filter(([key]) => key.split("|")[1] === String(kind)))).map((f) => [f.name, f]));
+/**
+ * Monsters that go with more wipes, deaths or running than others when several come together. here: only then. both: alone too.
+ * Which of the three it is: 1 wiped, 2 ran, 3 dead. Rare things do not count, however far above the others: wiped in 0.5% of fights (1% alone), ran in 20%, or 5 dead per 100.
+ */
+export function crowds(t: Table): { name: string; alone: Found; group: Found; by: number[]; both: boolean }[] {
+  const [one, many] = [only(t, 0), only(t, 1)];
+  const odd = (f: Found, i: number, sigma: number, least: number[]) => f.seen[i]! >= least[i]! * f.seen[0] && times(f, i) >= 1.5 && sure(f, i) > sigma;
+  return [...many.values()].flatMap((group) => {
+    const alone = one.get(group.name);
+    const by = [1, 2, 3].filter((i) => odd(group, i, 4, [0, 0.005, 0.2, 0.05]));
+    if (!alone || alone.seen[0] < 100 || group.seen[0] < 200 || !by.length) return [];
+    return [{ name: group.name, alone, group, by, both: [1, 2, 3].some((i) => odd(alone, i, 2, [0, 0.01, 0.2, 0.05])) }];
+  }).sort((a, b) => sure(b.group, 1) - sure(a.group, 1));
+}
+
 const times = (f: Found, i: number) => f.seen[i]! / Math.max(0.5, f.expected[i]!);
 /** How sure it is: about 2 is a hint, 4 or more is not luck. */
 const sure = (f: Found, i: number) => (f.seen[i]! - f.expected[i]!) / Math.sqrt(f.expected[i]! + 1);
@@ -103,6 +120,11 @@ export function describe(t: Tables, total: number): string {
   out.push("## Monsters that wipe out parties", table(["Monster", "DL", "Fights", "Wiped", "Against others", "Of all wipes"], top(1, 20).map((f) => [...row(f, 1), `${((100 * f.seen[1]) / all[1]).toFixed(1)}%`])));
   out.push("## Monsters that kill characters without wiping out the party", table(["Monster", "DL", "Fights", "Dead per 100 fights", "Against others"], top(3, 15).map((f) => row(f, 3))));
   out.push("## Monsters that parties run from", table(["Monster", "DL", "Fights", "Ran", "Against others"], top(2, 15).map((f) => row(f, 2))));
+  const per = (f: Found) => [share(f, 1), x(times(f, 1)), share(f, 2), x(times(f, 2)), ((100 * f.seen[3]) / f.seen[0]).toFixed(0), x(times(f, 3))];
+  const packs = crowds(t.monster);
+  const heads = ["Monster", "DL", "Met", "Fights", "Wiped", "Against others", "Ran", "Against others", "Dead per 100 fights", "Against others"];
+  const pair = (both: boolean) => table(heads, packs.filter((p) => p.both === both).flatMap((p) => [[p.name, dl.get(p.name)!, "group", p.group.seen[0], ...per(p.group)], ["", "", "alone", p.alone.seen[0], ...per(p.alone)]]));
+  out.push("## Monsters that stand out only in groups", "Groups are compared with other groups, and one alone with others alone. Alone counts as a problem from 1.5 times the others, and 1% wiped, 20% ran or 5 dead per 100 fights.", pair(false), "### In groups and alone", pair(true));
   // Too easy: far fewer wipes and escapes together than others in their place.
   const soft = (f: Found) => (f.seen[1] + f.seen[2]) / Math.max(0.5, f.expected[1] + f.expected[2]);
   out.push("## Monsters that are weak for their place", table(["Monster", "DL", "Fights", "Wiped or ran", "Against others"], enough.filter((f) => f.expected[1] + f.expected[2] >= 30).sort((a, b) => soft(a) - soft(b)).slice(0, 15).map((f) => [f.name, dl.get(f.name)!, f.seen[0], `${((100 * (f.seen[1] + f.seen[2])) / f.seen[0]).toFixed(1)}%`, x(soft(f))])));

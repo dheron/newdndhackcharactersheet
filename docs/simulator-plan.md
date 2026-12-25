@@ -244,7 +244,7 @@ Claude's assumptions, waiting for David:
 
 - **When they use them:** abilities with a recharge or a daily limit as soon as they can do something. Abilities they can use every turn are picked at random against their attacks.
 - **A killed caster's ongoing spells end** (David): on characters, enemies and allies, with the creatures it called. What a spell with no duration did stays. A caster at 0 hit points who is not dead keeps its spells going.
-- **Spells:** from the highest slot down, picking at random among spells that would do something. Monsters announce spells and can lose them, like characters.
+- **Spells:** from the highest slot down (kept by David, so Hold Person takes more targets from a higher slot), picking at random among spells that would do something. Monsters announce spells and can lose them, like characters.
 - **Legendary actions:** all taken after the party's turn, picked at random.
 - **Reach:** a breath or blast hits two random characters (David). Auras of 30 feet or more reach everyone, and smaller ones the front line.
 - **Getting free of a hold** takes an action (David). Someone who is only held, by a monster that does nothing more with it, keeps fighting instead. So does someone restrained whose Strength check is more likely to fail than not. A Giant Spider's web is cut by attacking it, by the character or an ally, and an ally can pull someone out of a Gelatinous Cube.

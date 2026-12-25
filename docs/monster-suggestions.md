@@ -4,7 +4,7 @@ Suggestions for David. Nothing here is in the Monster Manual or in `simulator/da
 
 Step one is the Dungeon Level. Step two is damage, only where it is far above other monsters at that DL (David). No ability or spell is changed.
 
-Tried in 10,000 campaigns with `npm run -s sim -- outliers --changes simulator/changes/suggestions.json`, against 10,000 without. The number in brackets compares a monster with others met in the same situation, so x1 is normal.
+The figures for new DLs and damage are from before the Archmage moved to DL 9. Tried in 10,000 campaigns with `npm run -s sim -- outliers --changes simulator/changes/suggestions.json`, against 10,000 without. The number in brackets compares a monster with others met in the same situation, so x1 is normal.
 
 | | Reach level 5 | Level 8 | Level 10 |
 |---|---|---|---|
@@ -16,7 +16,9 @@ These two lines are from 5,000 campaigns each.
 ## Decided or in hand (David)
 
 - **Gelatinous Cube** is DL 6 and **Ankheg** DL 4. The simulator uses these from `simulator/data/rulings.json` until the Monster Manual has them. At DL 6 the Cube wipes out 3.4% of parties (x1.8), and at DL 4 the Ankheg 0.7% (x0.7).
-- **Court Wizard** and **Hedge Wizard**: David is changing them.
+- **Archmage** is DL 9, also in `rulings.json`.
+- **Court Wizard** and **Hedge Wizard**: David is changing them. The figures here are for the versions in the manual now.
+- **Hold Person** from a higher slot takes more targets, as its Higher line says. Monsters keep casting it that way.
 - **Priest** at caster level 4: 0.8% (x4.5) at DL 2, against 7.3% before.
 - **Basilisk**: the suggested DL 9 is withdrawn. 95% of its wipes come when the party is surprised and cannot look away. Otherwise it is fair at DL 6.
 
@@ -30,7 +32,59 @@ These two lines are from 5,000 campaigns each.
 | High Priest | 8 | 3.3% | 0.7% |
 | Court Wizard | 6 | 4.4% | 0.5% |
 
-Monsters cast from their highest slot down (Claude's assumption), so a 3rd level slot holds two people. From 6,000 campaigns each way.
+Monsters cast from their highest slot down (kept by David), so a 3rd level slot holds two people. From 6,000 campaigns each way.
+
+## Problems mainly in groups
+
+From 24,000 campaigns with `npm run -s sim -- outliers`, which now lists these. A group is several of the same monster. Groups are compared with other groups in the same situation, and one alone with others alone. Alone counts as a problem from 1.5 times the others, and 1% wiped, 20% ran or 5 dead per 100 fights.
+
+| Monster | DL | Wiped: group | Wiped: alone | Ran: group | Dead per 100: group | Dead per 100: alone |
+|---|---|---|---|---|---|---|
+| Templar | 4 | 17.1% (x9.7) | 0.8% | 35.6% (x0.8) | 16 (x2.5) | 1 |
+| Intellect Devourer | 3 | 2.1% (x4.6) | 0.1% | 63.8% (x1.6) | 3 (x1.0) | 3 |
+| Hedge Wizard | 0.5 | 1.7% (x7.8) | 0.0% | 32.6% (x1.0) | 8 (x3.6) | 1 |
+| Priest | 2 | 1.6% (x6.9) | 0.0% | 32.9% (x0.9) | 6 (x3.3) | 0 |
+| Cloaker | 7 | 6.0% (x2.3) | 0.5% | 52.8% (x0.8) | 19 (x2.4) | 2 |
+| Court Wizard | 6 | 7.4% (x2.4) | 0.3% | 44.8% (x0.8) | 14 (x1.6) | 1 |
+| Cockatrice | 1 | 1.2% (x4.3) | 0.1% | 49.8% (x1.3) | 5 (x2.8) | 1 |
+| Hobgoblin Warlord | 7 | 5.5% (x2.1) | 0.1% | 73.7% (x1.1) | 13 (x1.7) | 0 |
+| Bullywug | 0.25 | 0.6% (x3.4) | 0.0% | 41.3% (x1.7) | 6 (x4.1) | 0 |
+| Gelatinous Cube | 6 | 6.2% (x2.0) | 0.3% | 59.3% (x1.0) | 39 (x4.5) | 3 |
+| Carrion Crawler | 4 | 3.2% (x1.9) | 0.2% | 60.2% (x1.3) | 22 (x3.4) | 2 |
+| Sahuagin | 1 | 0.8% (x3.0) | 0.1% | 47.3% (x1.2) | 4 (x2.1) | 0 |
+| Pteranodon | 1 | 0.8% (x2.8) | 0.0% | 53.2% (x1.3) | 5 (x2.5) | 1 |
+| Ghast | 3 | 0.8% (x1.8) | 0.1% | 45.0% (x1.1) | 6 (x1.8) | 1 |
+| Medusa | 9 | 12.1% (x1.8) | 1.5% | 65.9% (x0.9) | 6 (x0.4) | 4 |
+| Velociraptor | 0.5 | 0.6% (x2.7) | 0.1% | 40.9% (x1.3) | 2 (x0.9) | 0 |
+| Tyrannosaurus Rex | 10 | 12.5% (x2.4) | 1.3% | 72.1% (x1.0) | 9 (x1.0) | 1 |
+| Giant Spider | 2 | 0.5% (x2.1) | 0.0% | 34.8% (x1.0) | 6 (x3.3) | 1 |
+| High Priest | 8 | 5.3% (x1.4) | 0.4% | 51.7% (x0.8) | 33 (x3.1) | 2 |
+| Ghoul King | 6 | 3.8% (x1.3) | 0.5% | 54.7% (x0.9) | 14 (x1.6) | 2 |
+| Kobold Wizard | 2 | 0.4% (x1.6) | 0.2% | 29.2% (x0.8) | 11 (x5.4) | 2 |
+| Hydra | 10 | 6.9% (x1.4) | 1.6% | 75.5% (x1.0) | 28 (x3.0) | 4 |
+| Svirfneblin | 0.5 | 0.3% (x1.2) | 0.0% | 30.6% (x0.9) | 12 (x5.0) | 1 |
+| Mimic | 4 | 1.8% (x1.0) | 0.3% | 42.0% (x0.9) | 14 (x2.2) | 2 |
+| Legendary Mage | 10 | 4.6% (x0.9) | 1.3% | 67.4% (x0.9) | 18 (x2.0) | 5 |
+| Grick | 3 | 0.3% (x0.7) | 0.0% | 37.6% (x1.0) | 7 (x2.3) | 1 |
+| Grell | 4 | 1.2% (x0.7) | 0.2% | 54.7% (x1.2) | 21 (x3.2) | 3 |
+| Gibbering Mouther | 4 | 0.5% (x0.3) | 0.1% | 81.8% (x1.7) | 9 (x1.4) | 1 |
+| Will-o'-Wisp | 3 | 0.1% (x0.1) | 0.0% | 36.4% (x0.9) | 8 (x2.4) | 3 |
+
+### In groups and alone
+
+| Monster | DL | Wiped: group | Wiped: alone | Ran: group | Dead per 100: group | Dead per 100: alone |
+|---|---|---|---|---|---|---|
+| Mummy | 5 | 9.5% (x7.3) | 0.3% | 48.0% (x0.9) | 47 (x7.7) | 8 |
+| War Priest | 6 | 14.1% (x4.5) | 1.5% | 44.2% (x0.7) | 36 (x4.1) | 3 |
+| Basilisk | 6 | 12.2% (x4.0) | 1.6% | 60.4% (x1.0) | 3 (x0.4) | 5 |
+| Gorgon | 8 | 15.0% (x4.0) | 1.4% | 73.9% (x1.1) | 19 (x1.9) | 6 |
+| Harpy | 4 | 4.6% (x2.7) | 2.0% | 37.2% (x0.8) | 18 (x2.8) | 4 |
+| Mind Flayer | 9 | 20.8% (x2.9) | 3.3% | 47.8% (x0.7) | 40 (x3.0) | 10 |
+| Archpriest | 11 | 13.5% (x2.7) | 7.0% | 59.5% (x0.9) | 30 (x4.0) | 11 |
+| Scarecrow | 0.5 | 0.5% (x2.1) | 0.0% | 71.7% (x2.2) | 6 (x2.5) | 1 |
+| Banshee | 4 | 2.4% (x1.4) | 0.6% | 46.1% (x1.0) | 13 (x2.0) | 5 |
+| Roper | 8 | 5.2% (x1.5) | 1.1% | 66.3% (x1.0) | 20 (x1.9) | 6 |
+| Young White Dragon | 9 | 4.9% (x0.7) | 1.1% | 82.5% (x1.2) | 31 (x2.4) | 8 |
 
 ## Step one: raise the DL
 
@@ -38,7 +92,6 @@ Monsters cast from their highest slot down (Claude's assumption), so a 3rd level
 |---|---|---|---|---|
 | Mummy | 5 | 7 | 4.8% (x5.7) | 2.8% (x1.6) |
 | Cockatrice | 1 | 3 | 0.7% (x3.3) | 0.4% (x2.5) |
-| Archmage | 7 | 9 | 9.3% (x3.6) | 3.8% (x1.0) |
 | Harpy | 4 | 6 | 3.0% (x3.0) | 1.8% (x0.9) |
 | Gorgon | 8 | 10 | 8.6% (x3.2) | 6.1% (x1.4) |
 | Bullywug | 1/4 | 1/2 | 0.5% (x3.0) | 0.1% (x0.9) |

@@ -8,7 +8,7 @@ import { sourceOf } from "../src/foes";
 import { W, shelter } from "../src/protect";
 import { Fight } from "../src/fight";
 import { MONSTERS, type Monster } from "../src/monsters";
-import { describe, merge, note, tables } from "../src/outliers";
+import { crowds, describe, merge, note, tables } from "../src/outliers";
 import { Dice } from "../src/rng";
 import { STYLES } from "../src/settings";
 import { OUTLASTS, SPELLS, spellByName } from "../src/spells";
@@ -197,6 +197,19 @@ test("the suggested changes only move a monster's Dungeon Level or its damage (D
     // The same attacks, to hit as before.
     if (change.options) expect(plain(change.options), name).toEqual(plain(now.options));
   }
+});
+
+test("monsters that stand out only in groups are told from those that do alone too", () => {
+  const t = tables().monster;
+  // Wiped, ran and dead in 1,000 fights, alone (0) and in groups (1).
+  const add = (name: string, alone: number, group: number) => { t.set(`3|0|3|2|4|${name}`, [1000, alone, 100, 10]); t.set(`3|1|3|2|4|${name}`, [1000, group, 100, 10]); };
+  for (let i = 0; i < 20; i++) add(`Plain ${i}`, 10, 20);
+  add("Pack", 10, 100);
+  add("Terror", 80, 100);
+  add("Loner", 80, 20);
+  const found = crowds(t);
+  expect(found.map((f) => [f.name, f.both, f.by])).toEqual(expect.arrayContaining([["Pack", false, [1]], ["Terror", true, [1]]]));
+  expect(found).toHaveLength(2);
 });
 
 test("the outlier check counts every fight, and its groups add up", () => {
