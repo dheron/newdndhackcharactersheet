@@ -60,7 +60,7 @@ Other options: `--seed` (first seed), `--cores`, `--out` (folder), `--retreat of
 
 - `data/monsters.json`: from the Monster Manual, by `node simulator/tools/import-monsters.mjs <monster-manual.md>`. Numbers and ability names only.
 - `data/rulings.json`: David's decisions that the Monster Manual does not have yet, in the form `--changes` takes. Take a line out once the manual has it.
-- `data/groups.json`: monsters that come in numbers only well below the Primary DL (David).
+- `data/groups.json`: monsters that only come alone, and those that come in numbers only well below the Primary DL (David).
 - `data/tables.json`: copied from the DM SIM Worksheet and the Item Prices tab. The tests check the averages against the worksheet's own figures.
 - `data/builds.json`: the base characters. Run `node simulator/tools/builds-doc.mjs` after a change.
 - `data/combat-spells.json`: which spells count as combat spells, sorted by kind.

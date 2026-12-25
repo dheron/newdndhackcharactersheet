@@ -5,7 +5,7 @@ export const SETTINGS = {
   replacementXp: 0.8,
   /** A party that has run this many times since its last long rest drops back one dungeon level (David says "multiple times"; the number is an assumption), until a long rest it reaches without running again. */
   fleesBeforeDropping: 2,
-  /** The monsters in data/groups.json come in numbers only this many steps of DL below the Primary DL or lower. David says "significantly lower"; the number is Claude's. */
+  /** The monsters in data/groups.json come in numbers only this many steps of DL below the Primary DL or lower. (David) */
   rareBelow: 2,
   /** Wandering monsters arrive on a 1 on this die (approved by David). */
   wanderDie: 6,

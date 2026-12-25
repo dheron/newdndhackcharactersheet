@@ -19,21 +19,31 @@ const slotOdds = [w.single, w.group, w.boss].map(cumulative);
 const minionOdds = cumulative(w.minions);
 const grid = tables.dlByDungeonLevel as Record<string, number[]>;
 
-export interface Encounter { kind: FightKind; slot: number; monsters: Monster[]; treasure: boolean; wandering: boolean; dl: number }
+export interface Encounter { kind: FightKind; slot: number; monsters: Monster[]; treasure: boolean; wandering: boolean; /** The DL rolled, which sets the treasure. A group can be of a lower one. */ dl: number }
 
 export const rollRoom = (dice: Dice): RoomKind => ROOM_KINDS[dice.weighted(roomOdds)]!;
 
 /** Every DL there is, in order: 0, 1/4, 1/2, 1, 2 and so on. */
 const STEPS = [...BY_DL.keys()].sort((a, b) => a - b);
-const COMMON = new Map([...BY_DL].map(([dl, list]) => [dl, list.filter((m) => !groups.rare.includes(m.name))]));
-/** several: more than one of it will come, so some monsters only qualify well below the Primary DL (David). Another of the same DL comes instead. */
-const monsterAt = (level: number, slot: number, dice: Dice, several = false): Monster => {
-  const dl = grid[level]![slot]!;
-  const near = STEPS.indexOf(grid[level]![PRIMARY]!) - STEPS.indexOf(dl) < SETTINGS.rareBelow;
-  const list = (several && near ? COMMON : BY_DL).get(dl);
-  if (!list?.length) throw new Error(`No monster of DL ${dl}`);
-  return dice.pick(list);
+/** Those that may come in numbers at all, and those that may near the Primary DL (David). */
+const crowd = (not: string[]) => new Map([...BY_DL].map(([dl, list]) => [dl, list.filter((m) => !not.includes(m.name))]));
+const MANY = crowd(groups.solo);
+const COMMON = crowd([...groups.solo, ...groups.rare]);
+const listAt = (dl: number): Monster[] => {
+  const list = BY_DL.get(dl);
+  if (!list) throw new Error(`No monster of DL ${dl}`);
+  return list;
 };
+/** Monsters that may come in numbers, at the slot's DL or the nearest DL below that has any (the step down is Claude's). */
+function crowdAt(level: number, slot: number): { list: Monster[]; slot: number } {
+  const top = STEPS.indexOf(grid[level]![PRIMARY]!);
+  const from = STEPS.indexOf(grid[level]![slot]!);
+  for (let i = from; i >= 0; i--) {
+    const list = (top - i < SETTINGS.rareBelow ? COMMON : MANY).get(STEPS[i]!)!;
+    if (list.length) return { list, slot: Math.max(0, slot - (from - i)) };
+  }
+  throw new Error(`No group for dungeon level ${level}`);
+}
 
 /** The worksheet's slots run from Primary DL -3 to +3, so the Primary DL is slot 3. */
 const PRIMARY = 3;
@@ -45,15 +55,18 @@ export const primaryDl = (level: number): number => grid[level]![PRIMARY]!;
 export const topDl = (level: number): number => grid[level]![PRIMARY + 1]!;
 
 export function rollEncounter(level: number, kind: FightKind, treasure: boolean, wandering: boolean, dice: Dice): Encounter {
-  const slot = dice.weighted(slotOdds[kind]!);
-  const main = monsterAt(level, slot, dice, kind === 1);
+  let slot = dice.weighted(slotOdds[kind]!);
+  const dl = grid[level]![slot]!;
+  let list = listAt(dl);
+  if (kind === 1) ({ list, slot } = crowdAt(level, slot));
+  const main = dice.pick(list);
   const monsters = [main];
   if (kind === 1) for (let n = groupSize(slot, dice); monsters.length < n; ) monsters.push(main);
   if (kind === 2) {
-    const minion = monsterAt(level, dice.weighted(minionOdds), dice, true);
+    const minion = dice.pick(crowdAt(level, dice.weighted(minionOdds)).list);
     for (let n = dice.d(3) + 1; n > 0; n--) monsters.push(minion);
   }
-  return { kind, slot, monsters, treasure, wandering, dl: main.dl };
+  return { kind, slot, monsters, treasure, wandering, dl };
 }
 export const rollWandering = (level: number, dice: Dice) => rollEncounter(level, dice.weighted(wanderOdds) as FightKind, false, true, dice);
 

@@ -36,70 +36,71 @@ Monsters cast from their highest slot down (kept by David), so a 3rd level slot 
 
 ## Fewer in numbers (David, in the simulator)
 
-These hold, paralyze or petrify, and several at once end a party: Templar, War Priest, Priest, Court Wizard, Hedge Wizard, Mummy, Gelatinous Cube, Carrion Crawler, Intellect Devourer, Gorgon, Basilisk, Medusa, Cockatrice.
+These hold, paralyze or petrify, and several at once end a party: Templar, War Priest, Priest, Hedge Wizard, Mummy, Carrion Crawler, Intellect Devourer, Gorgon, Basilisk, Cockatrice. (The Medusa, Court Wizard and Gelatinous Cube were here too, and now only come alone.)
 
-They come in groups, or as a boss's followers, only when their DL is at least two steps below the Primary DL. Steps count DLs in order, with 1/4, 1/2 and 1 as three of them. Otherwise another monster of the same DL comes. One alone, or as a boss, is as before. David said "significantly lower"; two is Claude's number. The list is `simulator/data/groups.json`, the number `rareBelow` in `simulator/src/settings.ts`.
+They come in groups, or as a boss's followers, only when their DL is at least two steps below the Primary DL. Steps count DLs in order, with 1/4, 1/2 and 1 as three of them. Otherwise another monster of the same DL comes. One alone, or as a boss, is as before. David agreed to two. The list is `simulator/data/groups.json`, the number `rareBelow` in `simulator/src/settings.ts`.
 
 | | Reach level 5 | Level 8 | Level 10 |
 |---|---|---|---|
 | Before | 87% | 60% | 24% |
 | Two steps | 90% | 73% | 39% |
+| Two steps, and the solo list below | 90% | 74% | 41% |
 | Three steps | 91% | 76% | 45% |
 
 From 5,000 campaigns each. "Before" has Archmage at DL 9.
 
 The same aura never stacks (David). With several Hobgoblin Warlords each gets one 1d6, and a character makes one save a turn against the Stench of any number of Ghasts. A gaze is not an aura, so each Basilisk's still counts. Not covered yet: the Balor's Fire Aura, which would add up if two Balors met the party (DL 18).
 
-## Monsters that should only come alone (proposal)
+## Monsters that only come alone (David, in the simulator)
 
-Not in the simulator yet. The choice is Claude's, from the fiction; DL in brackets. They could still be a boss with other monsters as followers.
+87 monsters, DL in brackets: Bandit Captain (2), Goblin Boss (2), Tiger (2), Banshee (4), Gibbering Mouther (4), Gnoll Pack Leader (4), Lizardfolk War Leader (4), Mimic (4), Nothic (4), Bugbear Chief (5), Hobgoblin Captain (5), Necromancer (5), Orc War Chief (5), Assassin (6), Black Pudding (6), Court Wizard (6), Gelatinous Cube (6), Ghoul King (6), Mercenary Captain (6), Otyugh (6), Unicorn (6), Cloaker (7), Hobgoblin Warlord (7), Bulette (8), Cult Leader (8), Flesh Golem (8), Giant Crocodile (8), High Priest (8), Roper (8), Shambling Mound (8), Umber Hulk (8), Warlord (8), Archmage (9), Chimera (9), Clay Golem (9), Medusa (9), Mind Flayer (9), Spirit Naga (9), Young White Dragon (9), Giant Ape (10), Hill Giant Chieftain (10), Hydra (10), Legendary Mage (10), Oni (10), Tyrannosaurus Rex (10), Young Black Dragon (10), Young Blue Dragon (10), Young Green Dragon (10), Young Red Dragon (10), Archpriest (11), Horned Devil (11), Rakshasa (11), Roc (11), Stone Golem (11), Behir (12), Efreeti (12), Fire Giant Warmaster (12), Frost Giant Jarl (12), Iron Golem (12), Storm Giant (12), Treant (12), Adult White Dragon (13), Legendary Knight (13), Vampire (13), Adult Green Dragon (14), Beholder (14), Drow Matron Mother (14), Mummy Lord (14), Remorhaz (14), Vampire Wizard (14), Adult Black Dragon (15), Death Knight (15), Ice Devil (15), Purple Worm (15), Adult Blue Dragon (16), Adult Red Dragon (16), Archdruid (17), Lich (17), Balor (18), Storm Giant King (18), Ancient White Dragon (19), Dracolich (19), Pit Fiend (19), Ancient Green Dragon (20), Ancient Black Dragon (21), Ancient Blue Dragon (22), Ancient Red Dragon (22).
 
-| Kind | Why | Monsters |
+Each can still be a boss with other monsters as followers. Those that could be a mated pair, the Ettin and the Cyclops still come in groups.
+
+### Gaps in the Monster Manual
+
+Groups need a DL of up to one above the Primary DL, so up to 19 at dungeon level 19, and followers up to 17.
+
+| DL | Monsters | Can come in groups |
 |---|---|---|
-| Dragons | one to a lair and a territory | Young White Dragon (9), Young Black Dragon (10), Young Blue Dragon (10), Young Green Dragon (10), Young Red Dragon (10), Adult White Dragon (13), Adult Green Dragon (14), Adult Black Dragon (15), Adult Blue Dragon (16), Adult Red Dragon (16), Ancient White Dragon (19), Dracolich (19), Ancient Green Dragon (20), Ancient Black Dragon (21), Ancient Blue Dragon (22), Ancient Red Dragon (22) |
-| Giant beasts and monsters | one fills a territory | Bulette (8), Chimera (9), Giant Ape (10), Hydra (10), Tyrannosaurus Rex (10), Roc (11), Behir (12), Remorhaz (14), Purple Worm (15) |
-| Unique masterminds | each is a villain with a name | Medusa (9), Spirit Naga (9), Oni (10), Rakshasa (11), Efreeti (12), Vampire (13), Beholder (14), Mummy Lord (14), Vampire Wizard (14), Death Knight (15), Lich (17), Balor (18), Pit Fiend (19) |
-| Rulers and legends | there is one in charge | Ghoul King (6), Hobgoblin Warlord (7), Cult Leader (8), High Priest (8), Warlord (8), Archmage (9), Hill Giant Chieftain (10), Legendary Mage (10), Archpriest (11), Fire Giant Warmaster (12), Frost Giant Jarl (12), Legendary Knight (13), Drow Matron Mother (14), Archdruid (17), Storm Giant King (18) |
-| Loners | the manual calls the first three Solitary | Tiger (2), Banshee (4), Unicorn (6), Storm Giant (12) |
-| Leaders of a band | one to a band, with followers | Bandit Captain (2), Goblin Boss (2), Gnoll Pack Leader (4), Lizardfolk War Leader (4), Bugbear Chief (5), Hobgoblin Captain (5), Orc War Chief (5), Court Wizard (6), Mercenary Captain (6) |
-
-### David's call
-
-| Kind | Monsters |
-|---|---|
-| Could be a mated pair | Black Bear (1), Brown Bear (2), Cave Bear (5), Basilisk (6), Displacer Beast (6), Owlbear (6), Allosaurus (7), Manticore (7), Gorgon (8), Wyvern (8) |
-| Lone hunters and lurkers | Gibbering Mouther (4), Mimic (4), Nothic (4), Black Pudding (6), Gelatinous Cube (6), Otyugh (6), Cloaker (7), Giant Crocodile (8), Roper (8), Shambling Mound (8), Umber Hulk (8) |
-| Guardians, which could stand in pairs | Flesh Golem (8), Clay Golem (9), Stone Golem (11), Iron Golem (12), Treant (12) |
-| Schemers who might have peers | Necromancer (5), Assassin (6), Mind Flayer (9), Horned Devil (11), Ice Devil (15) |
-| Big and quarrelsome | Ettin (7), Cyclops (8) |
-
-### What is left for groups
-
-Without the first table. Groups go up to one DL above the Primary DL.
-
-| DL | Monsters | Left for groups |
-|---|---|---|
-| 6 | 21 | 17 |
-| 7 | 8 | 7: Allosaurus, Cloaker, Elephant, Ettin, Hook Horror, Manticore, Troll |
-| 8 | 18 | 14 |
-| 9 | 11 | 6: Clay Golem, Frost Giant, Mammoth, Mind Flayer, Stone Giant, Triceratops |
+| 7 | 8 | 6: Allosaurus, Elephant, Ettin, Hook Horror, Manticore, Troll |
+| 8 | 18 | 9: Barbed Devil, Barlgura, Bodak, Cyclops, Drow Priestess, Gorgon, Hill Giant, Mud Golem, Wyvern |
+| 9 | 11 | 4: Frost Giant, Mammoth, Stone Giant, Triceratops |
 | 10 | 12 | 2: Fire Giant, Frost Giant Shaman |
-| 11 | 6 | 3: Cloud Giant, Horned Devil, Stone Golem |
-| 12 | 7 | 2: Iron Golem, Treant |
+| 11 | 6 | 1: Cloud Giant |
+| 12 | 7 | 0 |
 | 13 | 3 | 0 |
 | 14 | 6 | 0 |
-| 15 | 4 | 1: Ice Devil |
+| 15 | 4 | 0 |
 | 16 | 2 | 0 |
 | 17 | 2 | 0 |
 | 18 | 2 | 0 |
 | 19 | 3 | 0 |
-| 20 | 1 | 0 |
-| 21 | 1 | 0 |
-| 22 | 2 | 0 |
+
+Share of rolls that find no monster at their DL:
+
+| Dungeon level | Groups | Followers of a boss |
+|---|---|---|
+| 1 to 11 | 0% | 0% |
+| 12 | 20% | 0% |
+| 13 | 45% | 0% |
+| 14 | 75% | 10% |
+| 15 | 90% | 80% |
+| 16 to 19 | 100% | 100% |
+
+Until there are more, the simulator takes the nearest lower DL that has one, with the group size for that DL and the treasure for the DL rolled (Claude's choice). From dungeon level 16 that is always Cloud Giants.
+
+That makes the highest levels far too easy, so results from dungeon level 12 up mean little until the gaps are filled. Parties that start at a level and reach 20 (1,000 campaigns each):
+
+| Start at | Before the solo list | After |
+|---|---|---|
+| 11 | 0% | 0.6% |
+| 15 | 0% | 11% |
+| 19 | 6% | 79% |
 
 ## Problems mainly in groups
 
-From before the rule above and before auras stopped stacking.
+From before the two rules above and before auras stopped stacking.
 
 From 24,000 campaigns with `npm run -s sim -- outliers`, which now lists these. A group is several of the same monster. Groups are compared with other groups in the same situation, and one alone with others alone. Alone counts as a problem from 1.5 times the others, and 1% wiped, 20% ran or 5 dead per 100 fights.
 

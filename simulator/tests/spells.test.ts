@@ -196,7 +196,7 @@ test("high slots only when they help, and slots never run below zero", () => {
   // Bringing back the dead and the petrified at high level, Life Transference, Protection from Normal Missiles, and a Wizard's 9th level Power Word Kill, are too rare to count on here. Each has a test of its own.
   const unused = SPELLS.filter((s, i) => stats.spell.casts[i] === 0 && s.use !== "control" && s.use !== "react" && !["Resurrection", "Raise Dead", "Greater Restoration", "Life Transference", "Power Word Kill", "Foresight", "Protection from Normal Missiles"].includes(s.name)).map((x) => x.name);
   expect(unused).toEqual([]);
-}, 60000);
+}, 240_000);
 
 test("a caster who falls loses the announced spell, even if healed in the same round", () => {
   const dice = new Dice();

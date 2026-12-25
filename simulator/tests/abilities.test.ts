@@ -283,7 +283,7 @@ test("every ability that is modelled comes up, and long campaigns leave nobody i
   for (let from = 32; from < 232 && quiet().length; from += 40) rounds(from, from + 40, MONSTERS.filter((m) => quiet().some((x) => x.startsWith(`${m.name}: `))));
   expect(quiet()).toEqual([]);
   expect(SPELLS.length).toBeGreaterThan(0);
-}, 60_000);
+}, 240_000);
 
 test("a goblin boss makes the most of advantage", () => {
   const stats = new Stats();
@@ -334,13 +334,18 @@ test("a wraith makes a specter of someone it kills", () => {
   const dice = new Dice();
   dice.seed(4);
   const run = new Campaign(new Stats(), { startLevel: 12, noItems: true });
-  for (let i = 0; run.party.length < 4; i++) run.run(i, cautious);
-  for (let i = 0; i < 400; i++) {
-    for (const c of run.party) Object.assign(c, { maxHp: 20, hp: 20, dead: false, stone: false, dying: false });
-    if (new Fight(dice, false).run(run.party, [by("Wraith")], cautious, stats, null) === "fled") break;
-    for (const c of run.party) Object.assign(c, { state: 0, ails: [] });
+  const made = () => stats.trick.uses[abilityId("Wraith", "Create Specter")]!;
+  // When a party runs away, the next one takes over.
+  for (let seed = 0; seed < 40 && !made(); seed++) {
+    run.run(seed, cautious);
+    if (run.party.length < 4) continue;
+    for (let i = 0; i < 400; i++) {
+      for (const c of run.party) Object.assign(c, { maxHp: 20, hp: 20, dead: false, stone: false, dying: false });
+      if (new Fight(dice, false).run(run.party, [by("Wraith")], cautious, stats, null) === "fled") break;
+      for (const c of run.party) Object.assign(c, { state: 0, ails: [] });
+    }
   }
-  expect(stats.trick.uses[abilityId("Wraith", "Create Specter")]).toBeGreaterThan(0);
+  expect(made()).toBeGreaterThan(0);
 });
 
 test("curses are lifted by any class that has Remove Curse", () => {

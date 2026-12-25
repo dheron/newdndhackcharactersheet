@@ -47,6 +47,25 @@ test("groups are 1d3+2 below the Primary DL, 1d3+1 at it and 1d2+1 above it", ()
   }
 });
 
+test("solo monsters never come in numbers, and a group steps down to a DL that has one", () => {
+  dice.seed(5);
+  for (const n of groups.solo) expect(MONSTERS.some((m) => m.name === n), n).toBe(true);
+  expect(groups.solo.filter((n) => groups.rare.includes(n))).toEqual([]);
+  const seen = new Set<string>();
+  for (let level = 1; level <= 19; level++) for (let i = 0; i < 6000; i++) {
+    const e = rollEncounter(level, (i % 3) as FightKind, false, false, dice);
+    for (const m of new Set(e.monsters)) if (groups.solo.includes(m.name)) {
+      seen.add(m.name);
+      expect(e.monsters.filter((x) => x === m), `${m.name} at level ${level}`).toHaveLength(1);
+    }
+    if (e.kind === 1) {
+      expect(e.monsters.length).toBeGreaterThan(1);
+      expect(e.monsters[0]!.dl).toBeLessThanOrEqual(e.dl);
+    } else expect(e.monsters[0]!.dl).toBe(e.dl);
+  }
+  expect(seen.size).toBeGreaterThan(groups.solo.length * 0.9);
+});
+
 test("monsters that hold or petrify come in numbers only two steps below the Primary DL", () => {
   dice.seed(4);
   const steps = [...new Set(MONSTERS.map((m) => m.dl))].sort((a, b) => a - b);
