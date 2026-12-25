@@ -416,7 +416,8 @@ export class Campaign {
     const strength = Math.max(level, this.lowestLevel());
     fight.tooStrong = [topDl(strength), primaryDl(strength)];
     const outcome = this.options.charmed || this.climbing ? fight.skip() : fight.run(party, e.monsters, this.style, stats, this.log);
-    const won = outcome !== "lost";
+    // A summoned creature may win alone. With everyone else dead or turned to stone, that is still the end.
+    const won = outcome !== "lost" && party.some((c) => !c.dead && !c.stone);
     this.watch?.({ level, e, hp: hp / max, outcome, deaths: fight.deaths, party });
     S.raiseSpend[at]! += this.gold - fight.gold;
     this.spent += this.gold - fight.gold;
@@ -1240,7 +1241,10 @@ export class Campaign {
       }
     }
     this.sicken();
-    if (this.party.length === 0) return false;
+    if (this.party.length === 0) {
+      this.stats.level.wipes[level]!++;
+      return false;
+    }
     this.copyScrolls();
     this.sortScrolls();
     this.raiseBodies();

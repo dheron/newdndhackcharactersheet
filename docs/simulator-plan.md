@@ -402,7 +402,7 @@ If most parties die early, few will reach the high levels. The report always sho
 
 **Class abilities**, in a fixed party of the class with a Two-handed Sword Fighter, a War Cleric and a Blaster Wizard, reaching level 8 with the ability and without (5,000 campaigns each, so about a point either way is luck): Bardic Inspiration 50% and 47%, Wild Shape 51% and 50%, Aura of Protection 57% and 57%. Scrolls and Divine Intervention make no difference that shows in random parties.
 
-**Wands**, if every party started with one (3,000 campaigns each, so a point or two either way is luck). Reached level 8, against 50% with none: Frost 59%, Fire 57%, Lightning 57%, Web 57%, Fear 56%, Entangle 55%, Magic Missiles 51%.
+**Wands** (an early test; the current one is in [`wands.md`](wands.md)), if every party started with one (3,000 campaigns each, so a point or two either way is luck). Reached level 8, against 50% with none: Frost 59%, Fire 57%, Lightning 57%, Web 57%, Fear 56%, Entangle 55%, Magic Missiles 51%.
 
 No party reached level 20. Even with these rules, 39% of the parties that reach level 8 end there, 53% at level 9 and 66% at level 10. A drop is one level at most. In a trial of 1,500 campaigns where parties could keep dropping, 58% reached level 8 and 34% level 10, but by level 10 they were playing at dungeon level 3 or 4 on average and took 174 rooms to gain a level.
 

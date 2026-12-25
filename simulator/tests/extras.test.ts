@@ -232,3 +232,11 @@ test("Cordon of Arrows and Enhance Ability have the numbers of the Spell Compend
   expect([cordon.rays, cordon.upRays, cordon.save, cordon.half]).toEqual([4, 2, "blast", false]);
   expect(SPELLS[id("Enhance Ability")]!.shelter!.lasts).toBe(1);
 });
+
+test("a summoned creature that wins alone does not save a party of the dead and petrified", () => {
+  // In this campaign an Air Elemental beats the last Basilisks after everyone else has fallen or turned to stone.
+  const s = new Stats();
+  const c = new Campaign(s);
+  for (let i = 230; i < 240; i++) c.run(i, STYLES[i % 2]!);
+  expect(s.level.wipes.reduce((a, b) => a + b, 0) + s.finished + s.stalled).toBe(10);
+});

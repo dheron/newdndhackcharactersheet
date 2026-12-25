@@ -181,7 +181,7 @@ Whichever is chosen, filling Common Armour A is a small fix that helps at once.
 
 ## Limits
 
-- Wands, scrolls, potions and other magic items are rolled and counted for XP, but nobody uses them in fights yet. That affects real play, not the treasure-only results.
+- When these figures were made, nobody used wands, scrolls, potions or other magic items in fights. They do now. That affects real play, not the treasure-only results.
 - Six weapons and armours have no rarity or price, so they never drop: Mace of Disruption, Sun Blade, Sword of Quickness, Trident of Fish Command, Armor of Etherealness and Armor of Invulnerability.
 - No proposed change to the loot tables has been tested yet.
 - Everything above was measured with the worksheet's group size, 1d3+2. David has since made groups of stronger monsters smaller in the simulator. Less XP per room means more rooms per level (342 to reach level 20, up from 321), so parties find about 5% to 10% more by each level. The conclusions hold: at level 10 a party has 6.4 of 8 weapons of +1 and 0.5 of 2 armours of +2.
