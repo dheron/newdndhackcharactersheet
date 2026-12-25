@@ -123,6 +123,11 @@ const PATHS: Path[][] = BY_RACE.map((o) => {
   const cleric = multi.some((p) => p.ways[0]!.id === "fighter-cleric");
   return [...SINGLES.map((p) => (cleric && p.ways[0]!.cls === "Ranger" ? { ...p, ways: p.ways.filter((b) => b.row === "back") } : p)), ...multi];
 });
+/** Whose players a class of opportunity is open to, alone or in a combination (David): those who wanted one of these. */
+const FIGHTING: ClassName[] = ["Fighter", "Ranger", "Paladin", "Barbarian"];
+export const OPEN_TO: Partial<Record<ClassName, ClassName[]>> = { Ranger: FIGHTING, Paladin: FIGHTING, Barbarian: FIGHTING, Bard: ["Thief", "Bard"] };
+const offered = (all: Path[], first: Path) =>
+  all.filter((p) => p === first || p.ways[0]!.classes.every((c) => !OPEN_TO[c] || OPEN_TO[c]!.some((x) => first.ways[0]!.classes.includes(x))));
 const top = (s: Known) => Math.max(...DRIVES.map((k) => s[k] ?? 0));
 /** Every score the build needs is good enough, or still to be rolled in one of the first four rounds, and the best score can still be one that leads to it. */
 function open(b: Build, s: Known): boolean {
@@ -168,9 +173,9 @@ export const order = (b: Build): Stat[] => [...new Set([...b.needs.map(([k]) => 
 
 /** Rolls six scores one at a time. roll gives a score with its racial modifier. */
 export function follow(raceId: number, dice: Dice, place: (order: Stat[]) => void, roll: (s: Stat, round: number) => number): { build: Build; scores: Scores; meant: Build } {
-  const paths = PATHS[raceId]!;
-  let path = pickPath(paths, SETTINGS.multiclass, dice);
-  const first = path;
+  const first = pickPath(PATHS[raceId]!, SETTINGS.multiclass, dice);
+  const paths = offered(PATHS[raceId]!, first);
+  let path = first;
   const way = dice.pick(path.ways);
   const meant = way;
   let queue = order(way);
