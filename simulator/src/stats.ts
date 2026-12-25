@@ -46,8 +46,12 @@ export type TrickField = (typeof TRICK_FIELDS)[number];
 export const TRICKS = ABILITIES.length + SPELLS.length + HEX_NAMES.length;
 
 // A cell is one like-for-like situation: dungeon level, kind of fight, and where the DL fell on the worksheet row.
-export const CELLS = 20 * 3 * 7;
-export const cellOf = (level: number, kind: number, slot: number) => (level * 3 + kind) * 7 + slot;
+/** The worksheet's 7 places on a row, and one for many weaker monsters. */
+const PLACES = 8;
+export const CELLS = 20 * 3 * PLACES;
+export const cellOf = (level: number, kind: number, slot: number) => (level * 3 + kind) * PLACES + slot;
+/** Room for the largest group there can be. */
+export const SIZES = 12;
 
 export class Stats {
   campaigns = 0;
@@ -68,8 +72,8 @@ export class Stats {
   mainDeaths = new Array<number>(MONSTERS.length).fill(0);
   itemsFound = new Array<number>(ITEMS.length).fill(0);
   /** Fights and wipes by number of monsters (1 to 6) and dungeon level. */
-  sizeFights = new Array<number>(20 * 7).fill(0);
-  sizeWipes = new Array<number>(20 * 7).fill(0);
+  sizeFights = new Array<number>(20 * SIZES).fill(0);
+  sizeWipes = new Array<number>(20 * SIZES).fill(0);
   /** Fights and wipes by the party's share of hit points when the fight began, in tenths. */
   hpFights = new Array<number>(11).fill(0);
   hpWipes = new Array<number>(11).fill(0);

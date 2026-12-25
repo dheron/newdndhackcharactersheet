@@ -7,6 +7,12 @@ export const SETTINGS = {
   fleesBeforeDropping: 2,
   /** The monsters in data/groups.json come in numbers only this many steps of DL below the Primary DL or lower. (David) */
   rareBelow: 2,
+  /** From this dungeon level most groups are many weaker monsters, and every boss has weaker followers (approved by David). */
+  hordesFrom: 10,
+  /** Share of groups from that level that stay strong (approved by David). */
+  strongGroups: 0.2,
+  /** Steps of DL below the Primary DL, how many come as a group and how many follow a boss: 1d3 plus this. (approved by David) */
+  hordes: [{ below: 5, group: 3, followers: 1 }, { below: 6, group: 5, followers: 3 }, { below: 7, group: 7, followers: 5 }],
   /** Wandering monsters arrive on a 1 on this die (approved by David). */
   wanderDie: 6,
   roomsPerCheck: 3,

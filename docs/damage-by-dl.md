@@ -1,6 +1,6 @@
 # Damage by DL, and what to do about high levels
 
-For David, 2026-12-25. Nothing in the rules or the simulator was changed. The Danger Level table and benchmarks are from DM Guide - Monsters, read the same day. Three monsters added to the manual that day (Blackguard, Fire Giant Dreadnought, Battle Horror) are not included.
+For David, 2026-12-25. The Danger Level table and benchmarks are from DM Guide - Monsters, read the same day. Three monsters added to the manual that day (Blackguard, Fire Giant Dreadnought, Battle Horror) are not included.
 
 **Short answer.** Option 2. Damage does outgrow the party, but it is at or below the guide's own table, cutting it helps little, and it pushes monsters down in DL. Larger numbers of monsters 5 to 7 DLs below the Primary work much better.
 
@@ -88,6 +88,19 @@ Changes apply once the party's average level is 10. Out of 100 parties that reac
 | The same as the row before last, with 20% less damage | 93 | 64 | 22 | 5 |
 
 With weaker groups and followers, parties run from 36% of fights instead of 54%, and gain levels as fast (32 fights a level).
+
+## Built into the simulator
+
+David approved it on 2026-12-25: from dungeon level 10, with one group in five staying strong. The trial above switched when the party's average level was 10. The dungeon level goes by the lowest character, so in the real rule the change comes later. Parties that reach each level, out of 100 that start:
+
+| Weaker groups and followers from | 8 | 9 | 10 | 11 | 12 | 13 | 15 | 17 |
+|---|---|---|---|---|---|---|---|---|
+| Never (before) | 84 | 72 | 55 | 35 | 19 | 9 | 1 | 0 |
+| Dungeon level 10 (now) | 84 | 72 | 55 | 37 | 25 | 19 | 6 | 1 |
+| Dungeon level 9 (not built) | 85 | 73 | 60 | 49 | 39 | 29 | 9 | 2 |
+| Dungeon level 8 (not built) | 85 | 76 | 70 | 62 | 50 | 37 | 12 | 2 |
+
+10,000 campaigns for the first two rows and 5,000 for the others. In every row about half of the parties that reach level 14 end there.
 
 ## Limits
 

@@ -11,7 +11,7 @@ import { MONSTERS } from "./monsters";
 import { COMBAT_SPELLS } from "./spellbook";
 import { NOT_MODELLED, NOT_USED, NOT_YET, SPELLS, type Spell } from "./spells";
 import { SETTINGS, STYLES } from "./settings";
-import { CELLS, Stats, add } from "./stats";
+import { CELLS, SIZES, Stats, add } from "./stats";
 
 export interface ReportData {
   stats: Stats[]; levels: Stats; check: number; items: Stats; /** Parties that win every fight unhurt, for the loot tables. */ treasure: Stats; itemCheck: number; failures: Failure[];
@@ -113,7 +113,7 @@ export function buildReport(d: ReportData): string {
 
   h("What failures share", "How often a fight wiped the party out, by how the fight began. This compares failures with fights that were won.");
   const rate = (label: string, f: number, w: number): Cell[] => [label, int(f), pct(w, f)];
-  const size = [1, 2, 3, 4, 5].map((n) => [LEVELS.reduce((t, l) => t + all.sizeFights[l * 7 + n]!, 0), LEVELS.reduce((t, l) => t + all.sizeWipes[l * 7 + n]!, 0)] as const);
+  const size = Array.from({ length: SIZES - 1 }, (_, i) => i + 1).map((n) => [LEVELS.reduce((t, l) => t + all.sizeFights[l * SIZES + n]!, 0), LEVELS.reduce((t, l) => t + all.sizeWipes[l * SIZES + n]!, 0)] as const);
   parts.push(table(["", "Fights", "Party wiped"], [
     ...size.flatMap(([f, w], i) => (f ? [rate(`${i + 1} monster${i ? "s" : ""}`, f, w)] : [])),
     rate("Party surprised", all.surprisedFights, all.surprisedWipes),

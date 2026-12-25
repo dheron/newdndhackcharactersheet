@@ -19,6 +19,8 @@ const slotOdds = [w.single, w.group, w.boss].map(cumulative);
 const minionOdds = cumulative(w.minions);
 const grid = tables.dlByDungeonLevel as Record<string, number[]>;
 
+/** The slot of a group of many weaker monsters. The worksheet's own slots are 0 to 6. */
+export const HORDE = 7;
 /** kind: 2 for a group that turned into a boss with followers. Its treasure is still the group room's. */
 export interface Encounter { kind: FightKind; slot: number; monsters: Monster[]; treasure: boolean; wandering: boolean; dl: number }
 
@@ -47,6 +49,13 @@ function followers(level: number, dl: number): Monster[] {
   throw new Error(`No followers for dungeon level ${level}`);
 }
 
+/** Many weaker monsters of one kind, 5 to 7 steps below the Primary DL: the lower, the more of them (David's idea, Claude's numbers). */
+function horde(level: number, as: "group" | "followers", dice: Dice): Monster[] {
+  const h = dice.pick(SETTINGS.hordes);
+  const m = dice.pick(followers(level, STEPS[STEPS.indexOf(primaryDl(level)) - h.below]!));
+  return new Array<Monster>(dice.d(3) + h[as]).fill(m);
+}
+
 /** The worksheet's slots run from Primary DL -3 to +3, so the Primary DL is slot 3. */
 const PRIMARY = 3;
 /** Fewer monsters in a group when each one is stronger (David, 2026-12-25). The worksheet says 1d3+2 for all. */
@@ -59,6 +68,8 @@ export const topDl = (level: number): number => grid[level]![PRIMARY + 1]!;
 export function rollEncounter(level: number, kind: FightKind, treasure: boolean, wandering: boolean, dice: Dice): Encounter {
   const slot = dice.weighted(slotOdds[kind]!);
   const dl = grid[level]![slot]!;
+  // Deep down most groups are many weaker monsters (David). Their treasure is still that of the DL rolled.
+  if (kind === 1 && level >= SETTINGS.hordesFrom && dice.d(100) > 100 * SETTINGS.strongGroups) return { kind, slot: HORDE, monsters: horde(level, "group", dice), treasure, wandering, dl };
   let list = listAt(dl);
   if (kind === 1) {
     const many = crowdAt(level, dl);
@@ -69,7 +80,8 @@ export function rollEncounter(level: number, kind: FightKind, treasure: boolean,
   const main = dice.pick(list);
   const monsters = [main];
   if (kind === 1) for (let n = groupSize(slot, dice); monsters.length < n; ) monsters.push(main);
-  if (kind === 2) {
+  if (kind === 2 && level >= SETTINGS.hordesFrom) monsters.push(...horde(level, "followers", dice));
+  else if (kind === 2) {
     const minion = dice.pick(followers(level, grid[level]![dice.weighted(minionOdds)]!));
     for (let n = dice.d(3) + 1; n > 0; n--) monsters.push(minion);
   }

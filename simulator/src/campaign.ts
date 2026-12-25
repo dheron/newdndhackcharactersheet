@@ -17,7 +17,7 @@ import { Dice } from "./rng";
 import { combatSpellId, type Book } from "./spellbook";
 import { SETTINGS, STYLES, type Style } from "./settings";
 import { MONSTERS } from "./monsters";
-import { CELLS, Stats, cellOf } from "./stats";
+import { CELLS, SIZES, Stats, cellOf } from "./stats";
 
 export interface Failure {
   seed: number;
@@ -395,7 +395,7 @@ export class Campaign {
     stats.cellFights[cell]!++;
     stats.monsterCell[main.id * CELLS + cell]!++;
     stats.mainFights[main.id]!++;
-    stats.sizeFights[level * 7 + e.monsters.length]!++;
+    stats.sizeFights[level * SIZES + e.monsters.length]!++;
     stats.hpFights[tenth]!++;
     if (full && tenth === 10) stats.freshFights[level * 3 + e.kind]!++;
     if (full) stats.frontFights[front]!++;
@@ -437,7 +437,7 @@ export class Campaign {
       S.wipes[at]!++;
       stats.cellWipes[cell]!++;
       stats.mainWipes[main.id]!++;
-      stats.sizeWipes[level * 7 + e.monsters.length]!++;
+      stats.sizeWipes[level * SIZES + e.monsters.length]!++;
       stats.hpWipes[tenth]!++;
       if (full && tenth === 10) stats.freshWipes[level * 3 + e.kind]!++;
       if (full) stats.frontWipes[front]!++;

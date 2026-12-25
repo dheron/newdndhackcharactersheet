@@ -277,6 +277,7 @@ Claude's assumptions, waiting for David:
 - **Acid** does not harm magic weapons, but it does eat magic armour. The manual says "nonmagical" only for weapons.
 - **Level check:** no party is created at a high level. It plays up from level 1, winning every fight until it reaches the level being tested, and keeps only what it found and bought (David, 2026-12-25). `--start-level` works the same way.
 - **Group sizes:** 1d2+1 monsters at PM +1, 1d3+1 at the Primary Monster DL and 1d3+2 below it (David, 2026-12-25). The worksheet still says 1d3+2 for all, and its own averages for groups assume that.
+- **Many weaker monsters** (David, 2026-12-25): from dungeon level 10, four groups in five are 4 to 6 monsters of 5 steps of DL below the Primary, 6 to 8 of 6 below or 8 to 10 of 7 below. The rest are as before. Every boss there has 2 to 4, 4 to 6 or 6 to 8 of the same as followers. Treasure stays that of the DL the worksheet rolled, and XP is that of the monsters. The idea is David's; the numbers are Claude's, approved by David. See `docs/damage-by-dl.md`.
 - **Monsters that rarely come in numbers** (David, 2026-12-25): thirteen that hold, paralyze or petrify, listed in `simulator/data/groups.json`. They come in groups or as followers only two steps of DL or more below the Primary DL. Three of them later moved to the next list.
 - **Monsters that only come alone** (David, 2026-12-25): 85, in the same file. When a DL has no monster for a group, a boss of that DL with followers comes instead (David), with the group room's treasure. Followers with the same gap come from the nearest lower DL (Claude's choice). See `docs/monster-suggestions.md`.
 - **Item check:** the one place where parties are still made at a level. They get as many items as Loot and Magic Item Economy expects: a random Common item for each +1, Uncommon for +2 and Rare for +3.
@@ -392,6 +393,7 @@ If most parties die early, few will reach the high levels. The report always sho
 | With the new clerics, Cube at DL 6, Ankheg at DL 4, and spells ending with their caster (5,000 campaigns) | 94% | 87% | 60% | 21% |
 | The same, with lone monsters kept alone, and bosses with followers where a DL has no group monster (10,000 campaigns) | 94% | 90% | 74% | 41% |
 | The same, going to town after running with someone to replace (10,000 campaigns) | 97% | 94% | 84% | 55% |
+| The same, with many weaker monsters from dungeon level 10 (10,000 campaigns) | 97% | 94% | 84% | 55% |
 | The same, with what is left in `monster-suggestions.md` (5,000 campaigns) | 95% | 92% | 67% | 29% |
 
 **Class abilities**, in a fixed party of the class with a Two-handed Sword Fighter, a War Cleric and a Blaster Wizard, reaching level 8 with the ability and without (5,000 campaigns each, so about a point either way is luck): Bardic Inspiration 50% and 47%, Wild Shape 51% and 50%, Aura of Protection 57% and 57%. Scrolls and Divine Intervention make no difference that shows in random parties.
