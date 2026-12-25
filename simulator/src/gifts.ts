@@ -4,6 +4,7 @@ import { C } from "./abilities";
 import { Weapon, levelIn, type Character } from "./character";
 import type { Guard } from "./control";
 import { MONSTERS, type Attack, type Monster } from "./monsters";
+import { W } from "./protect";
 import type { Dice } from "./rng";
 import type { Damage } from "./spells";
 
@@ -113,6 +114,13 @@ export function revert(c: Character): void {
   const { aid } = c;
   Object.assign(c, shape.own);
   c.shape = null;
+  // Aid or a feast that ended meanwhile ends for its own body too.
+  for (const [k, state] of [["aid", W.AID], ["feast", W.FEAST]] as const) {
+    if (!c[k] || c.wards & state) continue;
+    c.maxHp = Math.max(1, c.maxHp - c[k]);
+    c.hp = Math.min(c.hp, c.maxHp);
+    c[k] = 0;
+  }
   if (aid) {
     c.aid += aid;
     c.maxHp += aid;

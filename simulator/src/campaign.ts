@@ -90,6 +90,8 @@ export class Campaign {
   private readonly haul = [0, 0, 0, 0, 0, 0];
   private restedAt = -999;
   private missing = 0;
+  /** On the way to town, and safe there: the party ran and someone has to be replaced (David). Until the rest there ends. */
+  private toTown = false;
   /** The dead whose bodies the party has, until the next long rest. */
   private bodies: Character[] = [];
   private carried: Character[] = [];
@@ -120,7 +122,7 @@ export class Campaign {
   run(seed: number, style: Style, log: Log = null): Result {
     const { dice, stats } = this;
     dice.seed(seed);
-    Object.assign(this, { party: [], gold: 0, spent: 0, hoard: 0, hours: 0, restedAt: -999, wary: false, flights: 0, missing: 0, bodies: [], stash: [], pile: [], bag: [], scrolls: [], roomsSince: 0, failure: null, seed, rooms: 0, style, log });
+    Object.assign(this, { party: [], gold: 0, spent: 0, hoard: 0, hours: 0, restedAt: -999, wary: false, toTown: false, flights: 0, missing: 0, bodies: [], stash: [], pile: [], bag: [], scrolls: [], roomsSince: 0, failure: null, seed, rooms: 0, style, log });
     this.spareArmour.clear();
     this.fight.pets = [];
     this.fight.hour = 0;
@@ -282,7 +284,7 @@ export class Campaign {
     dice.seed(seed * GEAR.length + g.id);
     const level = GEAR_LEVEL[g.rarity]!;
     for (let tries = 0; ; tries++) {
-      Object.assign(this, { party: [], gold: 0, spent: 0, hoard: 0, hours: 0, restedAt: -999, wary: false, flights: 0, missing: 0, bodies: [], stash: [], pile: [], bag: [], scrolls: [], roomsSince: 0, failure: null, seed, rooms: 0, style: STYLES[seed % 2]!, log: null });
+      Object.assign(this, { party: [], gold: 0, spent: 0, hoard: 0, hours: 0, restedAt: -999, wary: false, toTown: false, flights: 0, missing: 0, bodies: [], stash: [], pile: [], bag: [], scrolls: [], roomsSince: 0, failure: null, seed, rooms: 0, style: STYLES[seed % 2]!, log: null });
       for (let i = 0; i < SETTINGS.partySize; i++) this.join();
       this.raise(level);
       const item = make(g, dice);
@@ -355,7 +357,7 @@ export class Campaign {
 
   /** Rolls for wandering monsters. False if the party is wiped out. */
   private wander(checks: number): boolean {
-    for (let i = 0; i < checks; i++) {
+    for (let i = 0; i < checks && !this.toTown; i++) {
       if (this.dice.d(SETTINGS.wanderDie) !== 1) continue;
       const level = this.dungeonLevel();
       const e = rollWandering(level, this.dice);
@@ -484,7 +486,14 @@ export class Campaign {
     S.monsterXp[at]! += xp;
     this.share(xp);
     if (this.log) this.log(`  ${this.fled ? "Got away" : "Won"} after ${fight.rounds} rounds. ${xp} XP. ${this.party.map((c) => `${c.build.name} ${c.hp}/${c.maxHp}`).join(", ")}`);
-    if (this.fled) this.ranAgain();
+    if (this.fled) {
+      this.ranAgain();
+      if (this.party.length < SETTINGS.partySize) {
+        this.toTown = true;
+        stats.towns++;
+        if (this.log) this.log("  The party goes back to town.");
+      }
+    }
     if (out) {
       // Stable characters come round with 1 hit point after 1d4 hours.
       const h = this.dice.d(4);
@@ -1035,7 +1044,7 @@ export class Campaign {
   private longRest(): boolean {
     // Only one long rest in 24 hours, so the party may have to wait.
     let wait = this.restedAt + SETTINGS.waitAfterLongRest - this.hours;
-    while (wait > 0) {
+    while (wait > 0 && !this.toTown) {
       const h = Math.min(wait, SETTINGS.waitHoursPerCheck);
       this.pass(h);
       if (!this.wander(1)) return false;
@@ -1048,11 +1057,14 @@ export class Campaign {
     if (this.log) this.log("Long rest.");
     this.pass(8);
     if (!this.wander(SETTINGS.longRestChecks)) return false;
+    // Checked only now: the party may have run from wandering monsters while it waited or rested.
+    const town = this.toTown;
+    this.toTown = false;
     this.restedAt = this.hours;
     this.roomsSince = 0;
     this.store();
     // It has not run since it dropped back: ready for its own level again.
-    if (this.flights === 0) this.wary = false;
+    if (this.flights === 0 || town) this.wary = false;
     this.flights = 0;
     // Treasure counts as XP once the party has rested in safety.
     this.stats.level.treasureXp[level]! += this.hoard;
@@ -1094,6 +1106,13 @@ export class Campaign {
     this.replace();
     if (changed) this.shareOut(this.stash.splice(0));
     this.shop(Math.min(level, 20));
+    // Town is a full reset, also for anyone just raised or hired. A curse still has to be lifted.
+    if (town) for (const c of this.party) {
+      while (c.hitDice < c.hitDiceMax) regainDice(c);
+      if (!c.cursed) c.hp = c.maxHp;
+      if (c.build.cls === "Paladin") c.layOnHands = 5 * c.level;
+      fillSlots(c);
+    }
     this.sortScrolls();
     this.stats.level.unspent[level]! += this.gold;
     return true;

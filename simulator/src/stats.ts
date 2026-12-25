@@ -133,6 +133,8 @@ export class Stats {
   leftBehind = 0;
   /** Times a party dropped back a dungeon level after running. */
   droppedBack = 0;
+  /** Times a party ran with someone to replace, and went to town. */
+  towns = 0;
   /** Why the party ran: a strong group on sight, a dead friend, too few hit points, someone down and outnumbered, or an enemy it cannot hurt. */
   ran = [0, 0, 0, 0, 0];
   /** Magic items on characters who died or were left: kept by the party, and lost. */

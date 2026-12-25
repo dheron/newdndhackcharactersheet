@@ -113,3 +113,33 @@ test("a party that has dropped back judges monsters by its own level", () => {
   x.battle(8, rollWandering(8, new Dice()));
   expect(x.fight.tooStrong).toEqual([topDl(9), primaryDl(9)]);
 });
+
+test("a party that runs and has someone to replace goes to town: no monsters, all restored, someone new (David)", () => {
+  const stats = new Stats();
+  const run = new Campaign(stats, {});
+  let trips = 0;
+  let fights = 0;
+  let inTown = false;
+  const x = run as unknown as { party: Character[]; toTown: boolean; longRest(): boolean };
+  const rest = x.longRest.bind(run);
+  run.watch = () => { fights++; expect(inTown).toBe(false); expect(x.toTown).toBe(false); };
+  x.longRest = () => {
+    if (!x.toTown) return rest();
+    inTown = true;
+    const ok = rest();
+    inTown = false;
+    trips++;
+    expect(ok).toBe(true);
+    expect(x.toTown).toBe(false);
+    expect(x.party).toHaveLength(4);
+    for (const c of x.party) {
+      expect(c.hitDice).toBe(c.hitDiceMax);
+      if (!c.cursed && !c.rot) expect(c.hp).toBe(c.maxHp);
+    }
+    return ok;
+  };
+  for (let i = 0; i < 150; i++) run.run(i, STYLES[i % 2]!);
+  expect(trips).toBeGreaterThan(50);
+  expect(stats.towns).toBeGreaterThanOrEqual(trips);
+  expect(fights).toBeGreaterThan(1000);
+});

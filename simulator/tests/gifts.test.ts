@@ -7,6 +7,7 @@ import { build, deviceByName } from "../src/devices";
 import { Fight } from "../src/fight";
 import { BEASTS, ELEMENTALS, beastsFor, chooseForm, inspirationDie, inspirations, revert, transform, type Gift } from "../src/gifts";
 import { MONSTERS, type Monster } from "../src/monsters";
+import { W, lapse, shelter } from "../src/protect";
 import { Dice } from "../src/rng";
 import { SCROLL_LEVELS, canCopy, canRead, scroll, unroll, type Scroll } from "../src/scrolls";
 import { STYLES } from "../src/settings";
@@ -90,6 +91,21 @@ test("a form has the beast's body and the Druid's mind, and gives everything bac
   revert(c);
   expect({ hp: c.hp, max: c.maxHp, ac: c.ac, str: c.scores.STR, wis: c.scores.WIS, main: c.main, front: c.front, armour: c.armour }).toEqual(before);
   expect(c.ready.length).toBe(1);
+});
+
+test("Aid that ends while a Druid is transformed ends for its own body too, and otherwise goes on", () => {
+  for (const ends of [true, false]) {
+    const c = at(seeded(5), "druid-shield", 8);
+    const max = c.maxHp;
+    shelter(c, { state: W.AID, id: spellByName.get("Aid")!, by: c, ends: 8, left: 0 });
+    c.aid = 5;
+    c.maxHp += 5;
+    c.hp = c.maxHp;
+    transform(c, by("Giant Boar"));
+    if (ends) lapse(c, () => true);
+    revert(c);
+    expect([c.aid, c.maxHp, c.hp]).toEqual(ends ? [0, max, max] : [5, max + 5, max + 5]);
+  }
 });
 
 test("damage a beast cannot take carries over to the Druid", () => {

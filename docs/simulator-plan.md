@@ -321,6 +321,7 @@ If most parties die early, few will reach the high levels. The report always sho
 
 - Buying covers the handbook's armour table, a blunt weapon and a silvered one. Magic armour has to be found.
 - Replacements arrive with starting equipment, after the next long rest.
+- **Going to town (David):** a party that runs and is short of a character goes to town. No wandering monsters on the way or there, no waiting for a long rest to be allowed, all hit points, Hit Dice and spell slots back, and the new character joins. It also ends a drop to a shallower dungeon level. If a friend's body was carried out and can be raised, that happens there instead. Curses, diseases and the weakness after being raised work as after any long rest. A party that wins but loses someone still rests in the dungeon.
 - Raise Dead and similar spells are used when the party can cast them and pay for them.
 
 ## Gaps in the docs that affect results
@@ -389,6 +390,8 @@ If most parties die early, few will reach the high levels. The report always sho
 | The same, with held characters breaking free before the party runs | 94% | 84% | 54% | 22% |
 | The same, with the first list of new DLs and damage | 96% | 93% | 79% | 43% |
 | With the new clerics, Cube at DL 6, Ankheg at DL 4, and spells ending with their caster (5,000 campaigns) | 94% | 87% | 60% | 21% |
+| The same, with lone monsters kept alone, and bosses with followers where a DL has no group monster (10,000 campaigns) | 94% | 90% | 74% | 41% |
+| The same, going to town after running with someone to replace (10,000 campaigns) | 97% | 94% | 84% | 55% |
 | The same, with what is left in `monster-suggestions.md` (5,000 campaigns) | 95% | 92% | 67% | 29% |
 
 **Class abilities**, in a fixed party of the class with a Two-handed Sword Fighter, a War Cleric and a Blaster Wizard, reaching level 8 with the ability and without (5,000 campaigns each, so about a point either way is luck): Bardic Inspiration 50% and 47%, Wild Shape 51% and 50%, Aura of Protection 57% and 57%. Scrolls and Divine Intervention make no difference that shows in random parties.

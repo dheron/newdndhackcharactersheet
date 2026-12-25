@@ -88,6 +88,8 @@ One monster at the Primary DL wipes out 7% or less at all of these. The workshee
 | One more monster | x1.5 | x2.1 | x2.0 |
 | One DL higher | x1.6 | x1.3 | x1.3 |
 
+These campaigns were run before David's rule that a party goes to town when it runs and has someone to replace. With it, 99.9% of fights are at full strength, so the row for a missing character hardly comes up any more.
+
 DL looks small here partly because the worksheet already keeps it close to the party's level, and because parties run from fights they are losing. The tests above show that it still matters.
 
 **What the DL formula leaves out.** Each change, in party levels of danger, with abilities off:
