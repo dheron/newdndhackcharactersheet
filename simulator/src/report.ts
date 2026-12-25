@@ -82,8 +82,8 @@ export function buildReport(d: ReportData): string {
   h("How far parties get", "Share of parties that reached each level.");
   parts.push(table(["Level", ...shown.map((x) => x.name)], Array.from({ length: 20 }, (_, i) => i + 1).filter((l) => l === 1 || l === 20 || L.reached[l]! > 0).map((l) => [l, ...shown.map((x) => pct(x.s.level.reached[l]!, x.s.campaigns, 1))])));
 
-  h("Losing a fresh fight, at every level", d.check
-    ? `Chance the whole party dies in a fight it starts at full hit points. ${int(d.check)} new parties were started at each level, with the best ordinary armour${d.options.noItems ? "" : " and as many magic weapons and armour as your Loot and Magic Item Economy expects by that level. A random Common item stands in for each +1, Uncommon for +2 and Rare for +3"}. Blank means fewer than ${FEW} fights.`
+  h("Losing a fight at full strength, at every level", d.check
+    ? `Chance the whole party dies in a fight it starts at full hit points. ${int(d.check)} parties for each level played up from level 1, winning every fight on the way so that enough of them got there, and fought for real from then on (David). They have only the items and gold they found. Nobody died on the way, so they are somewhat better off than real survivors. Blank means fewer than ${FEW} fights.`
     : "Chance the whole party dies in a fight it starts at full hit points.");
   parts.push(table(["Dungeon level", "Single monster", "Group of 3 to 5", "Boss and minions"], LEVELS.filter((l) => sum(fresh.freshFights.slice(l * 3, l * 3 + 3)) > 0).map((l) => [l, ...[0, 1, 2].map((k) => (fresh.freshFights[l * 3 + k]! < FEW ? "" : pct(fresh.freshWipes[l * 3 + k]!, fresh.freshFights[l * 3 + k]!)))])));
 

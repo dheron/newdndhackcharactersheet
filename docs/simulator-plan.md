@@ -260,7 +260,8 @@ Claude's assumptions, waiting for David:
 - **Dancing Sword:** one more attack each turn while its owner fights with another weapon. **Defender:** the bonus goes to AC while its owner is below half hit points.
 - **Vorpal Sword:** cannot behead oozes, plants, elementals, swarms, hydras, beholders and will-o'-wisps.
 - **Acid** does not harm magic weapons, but it does eat magic armour. The manual says "nonmagical" only for weapons.
-- **Level check:** a party started at a high level gets as many items as Loot and Magic Item Economy expects. A random Common item stands in for each +1, Uncommon for +2 and Rare for +3.
+- **Level check:** no party is created at a high level. It plays up from level 1, winning every fight until it reaches the level being tested, and keeps only what it found and bought (David, 2026-12-25). `--start-level` works the same way.
+- **Item check:** the one place where parties are still made at a level. They get as many items as Loot and Magic Item Economy expects: a random Common item for each +1, Uncommon for +2 and Rare for +3.
 
 ## Base characters (draft for review)
 
@@ -329,7 +330,7 @@ If most parties die early, few will reach the high levels. The report always sho
 | The same, with control spells, and monsters' Counterspell and Dispel Magic | 57% | 15% | 0.9% | 0.02% |
 | The same, controlling whoever would survive an attack spell, and no Sleep on undead or constructs | 57% | 14% | 0.9% | 0.05% |
 
-No party reached level 20. Groups of 3 to 5 monsters are still the main cause of failure. A party at full hit points loses 3% of those fights at dungeon level 1, 26% at level 10 and 59% at level 15. Before monster abilities it was 3%, 16% and 39%.
+No party reached level 20. Groups of 3 to 5 monsters are still the main cause of failure. A party at full hit points loses 4% of those fights at dungeon level 1, 27% at level 10 and 58% at level 15. Before monster abilities it was 3%, 16% and 39%.
 
 What gear is worth, 10,000 campaigns each, before control spells:
 

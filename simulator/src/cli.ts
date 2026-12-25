@@ -26,7 +26,7 @@ function work(job: Job): Done {
     const r = runs[s]!.run(seed, STYLES[s]!);
     if (r.failure) failures.push(r.failure);
   }
-  // The level check: fresh parties at every level, so high levels are tested even if no campaign gets there.
+  // The level check: parties that play up from level 1 to every level, so high levels are tested even if no campaign gets there.
   const levels = new Stats();
   for (let l = 1; job.check > 0 && l <= 19; l++) {
     const c = new Campaign(levels, { ...job.options, startLevel: l });

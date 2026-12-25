@@ -27,7 +27,7 @@ export interface Failure {
 }
 export interface Result { outcome: "finished" | "wiped" | "stalled"; level: number; failure: Failure | null }
 export interface Options {
-  /** Start every character at this level, with the best ordinary armour, to test high levels directly. */
+  /** The party plays up from level 1 to this level, winning every fight untouched, and only then fights for real. For testing high levels. */
   startLevel?: number;
   /** Fight to the death, to compare with. */
   noRetreat?: boolean;
@@ -75,7 +75,12 @@ export class Campaign {
   private style: Style = STYLES[0]!;
   private log: Log = null;
 
-  constructor(readonly stats: Stats, readonly options: Options = {}) {
+  /** Counts for the way up to a start level, which nobody reads. */
+  private readonly unread = new Stats();
+  /** On the way up to the start level, every fight is won untouched. */
+  private climbing = false;
+
+  constructor(public stats: Stats, readonly options: Options = {}) {
     this.fight = new Fight(this.dice, !options.noRetreat);
   }
 
@@ -86,8 +91,9 @@ export class Campaign {
     this.spareArmour.clear();
     this.haul.fill(0);
     for (let i = 0; i < SETTINGS.partySize; i++) this.join(this.options.party?.[i]);
-    if (this.options.startLevel) this.raise(this.options.startLevel);
-    else this.shop(1);
+    this.climbing = false;
+    this.shop(1);
+    if (this.options.startLevel) this.climb(this.options.startLevel);
     stats.campaigns++;
     let level = this.dungeonLevel();
     let best = level;
@@ -123,6 +129,26 @@ export class Campaign {
     }
     stats.stalled++;
     return end("stalled");
+  }
+
+  /** Plays from level 1 up to the start level, winning every fight untouched. The party has only what it found and bought on the way (David). */
+  private climb(target: number): void {
+    const { stats, log } = this;
+    this.stats = this.unread;
+    this.log = null;
+    this.climbing = true;
+    while (this.averageLevel() < target && this.rooms < SETTINGS.maxRooms) {
+      this.rooms++;
+      this.roomsSince++;
+      this.hours += SETTINGS.hoursPerRoom;
+      this.room(Math.min(this.averageLevel(), MAX_DUNGEON_LEVEL));
+      if (this.rooms % SETTINGS.roomsPerCheck === 0) this.wander(1);
+      this.recover();
+    }
+    this.climbing = false;
+    this.stats = stats;
+    this.log = log;
+    this.rooms = 0;
   }
 
   /** What the party has found so far against what it should have by this level. */
@@ -309,7 +335,7 @@ export class Campaign {
       last = m.id;
     }
     fight.gold = this.gold;
-    const outcome = this.options.charmed ? fight.skip() : fight.run(party, e.monsters, this.style, stats, this.log);
+    const outcome = this.options.charmed || this.climbing ? fight.skip() : fight.run(party, e.monsters, this.style, stats, this.log);
     const won = outcome !== "lost";
     S.raiseSpend[level]! += this.gold - fight.gold;
     this.spent += this.gold - fight.gold;

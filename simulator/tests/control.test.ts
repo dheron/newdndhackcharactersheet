@@ -278,7 +278,13 @@ test("casters use every control spell in ordinary play", () => {
     for (let i = 0; i < 500; i++) run.run(i, STYLES[i % 2]!);
   }
   // In the approved casting order these wait until no area spell fits, or need the right enemy. The tests above cast each of them directly.
-  const rare = ["Otiluke's Resilient Sphere", "Control Winds", "Maze", "Eyebite", "Hold Plant", "Crown of Madness", "Dominate Person", "True Polymorph", "Power Word Pain"];
+  const rare = ["Wall of Water", "Otiluke's Resilient Sphere", "Control Winds", "Maze", "Eyebite", "Hold Plant", "Crown of Madness", "Dominate Person", "True Polymorph", "Power Word Pain"];
   const unused = CONTROL.filter((s: Spell) => stats.spell.casts[spellByName.get(s.name)!] === 0 && !rare.includes(s.name)).map((s) => s.name);
   expect(unused).toEqual([]);
 }, 60000);
+
+test("Power Word Kill kills at 100 hit points or fewer, and is not wasted on more", () => {
+  const id = spellByName.get("Power Word Kill")!;
+  expect(cast("Power Word Kill", [dummy({ hp: 100, melee: null })], { over: { attacks: 0 } }).stats.spell.kills[id]).toBe(1);
+  expect(cast("Power Word Kill", [dummy({ hp: 1e6, melee: null })], { over: { attacks: 0 } }).stats.spell.casts[id]).toBe(0);
+});
