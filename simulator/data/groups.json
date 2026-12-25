@@ -1,0 +1,18 @@
+{
+  "note": "Monsters that several of take too many characters out of the fight or petrify them. They only come in numbers when their DL is well below the Primary DL (David, 2026-12-25).",
+  "rare": [
+    "Templar",
+    "War Priest",
+    "Priest",
+    "Court Wizard",
+    "Hedge Wizard",
+    "Mummy",
+    "Gelatinous Cube",
+    "Carrion Crawler",
+    "Intellect Devourer",
+    "Gorgon",
+    "Basilisk",
+    "Medusa",
+    "Cockatrice"
+  ]
+}

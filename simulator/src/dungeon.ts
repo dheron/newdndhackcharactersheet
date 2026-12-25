@@ -1,4 +1,5 @@
 // Rooms, monsters and treasure, rolled on the DM SIM Worksheet's tables.
+import groups from "../data/groups.json";
 import tables from "../data/tables.json";
 import { SETTINGS } from "./settings";
 import { BY_DL, type Monster } from "./monsters";
@@ -22,9 +23,15 @@ export interface Encounter { kind: FightKind; slot: number; monsters: Monster[];
 
 export const rollRoom = (dice: Dice): RoomKind => ROOM_KINDS[dice.weighted(roomOdds)]!;
 
-const monsterAt = (level: number, slot: number, dice: Dice): Monster => {
-  const list = BY_DL.get(grid[level]![slot]!);
-  if (!list) throw new Error(`No monster of DL ${grid[level]![slot]}`);
+/** Every DL there is, in order: 0, 1/4, 1/2, 1, 2 and so on. */
+const STEPS = [...BY_DL.keys()].sort((a, b) => a - b);
+const COMMON = new Map([...BY_DL].map(([dl, list]) => [dl, list.filter((m) => !groups.rare.includes(m.name))]));
+/** several: more than one of it will come, so some monsters only qualify well below the Primary DL (David). Another of the same DL comes instead. */
+const monsterAt = (level: number, slot: number, dice: Dice, several = false): Monster => {
+  const dl = grid[level]![slot]!;
+  const near = STEPS.indexOf(grid[level]![PRIMARY]!) - STEPS.indexOf(dl) < SETTINGS.rareBelow;
+  const list = (several && near ? COMMON : BY_DL).get(dl);
+  if (!list?.length) throw new Error(`No monster of DL ${dl}`);
   return dice.pick(list);
 };
 
@@ -39,11 +46,11 @@ export const topDl = (level: number): number => grid[level]![PRIMARY + 1]!;
 
 export function rollEncounter(level: number, kind: FightKind, treasure: boolean, wandering: boolean, dice: Dice): Encounter {
   const slot = dice.weighted(slotOdds[kind]!);
-  const main = monsterAt(level, slot, dice);
+  const main = monsterAt(level, slot, dice, kind === 1);
   const monsters = [main];
   if (kind === 1) for (let n = groupSize(slot, dice); monsters.length < n; ) monsters.push(main);
   if (kind === 2) {
-    const minion = monsterAt(level, dice.weighted(minionOdds), dice);
+    const minion = monsterAt(level, dice.weighted(minionOdds), dice, true);
     for (let n = dice.d(3) + 1; n > 0; n--) monsters.push(minion);
   }
   return { kind, slot, monsters, treasure, wandering, dl: main.dl };

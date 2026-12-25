@@ -454,3 +454,30 @@ test("a blade splits an Ochre Jelly when there is nothing better to hand", () =>
   for (let i = 0; i < 20; i++) new Fight(dice, false).run([c], [{ ...jelly, picky: false }], cautious, stats, null);
   expect(stats.trick.uses[abilityId("Ochre Jelly", "Split")]).toBeGreaterThan(0);
 });
+
+test("the same aura never stacks (David)", () => {
+  const { kit } = by("Bodak");
+  const only = { ...kit, auras: { "Aura of Annihilation": kit.auras["Aura of Annihilation"]! } };
+  const id = abilityId("Bodak", "Aura of Annihilation");
+  const felt = (n: number) => {
+    const dice = new Dice();
+    dice.seed(21);
+    const stats = new Stats();
+    new Fight(dice, false).run([hero(dice, "fighter-great")], Array.from({ length: n }, () => idle({ kit: only })), cautious, stats, null);
+    return stats.trick.uses[id]!;
+  };
+  expect(felt(1)).toBeGreaterThan(400);
+  expect(Math.abs(felt(3) - felt(1))).toBeLessThanOrEqual(1);
+
+  // Three warlords: each has one 1d6 from the others, and none from itself alone.
+  const bonus = (n: number) => {
+    const dice = new Dice();
+    dice.seed(22);
+    const fight = new Fight(dice, false);
+    fight.run([hero(dice, "fighter-great")], Array.from({ length: n }, () => ({ ...by("Hobgoblin Warlord"), ac: 99, hp: 1e6 })), cautious, new Stats(), null);
+    const inside = fight as unknown as { foes: object[]; boost(f: object): number };
+    return [...new Set(Array.from({ length: 300 * n }, (_, i) => inside.boost(inside.foes[i % n]!)))].sort();
+  };
+  expect(bonus(1)).toEqual([0]);
+  expect(bonus(3)).toEqual([1, 2, 3, 4, 5, 6]);
+});

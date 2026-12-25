@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
+import groups from "../data/groups.json";
 import tables from "../data/tables.json";
-import { ITEMS, ROOM_KINDS, emptyRoomDl, rollCoins, rollEncounter, rollItems, rollRoom, type FightKind, type Item } from "../src/dungeon";
+import { ITEMS, ROOM_KINDS, emptyRoomDl, primaryDl, rollCoins, rollEncounter, rollItems, rollRoom, type FightKind, type Item } from "../src/dungeon";
 import { BY_DL, MONSTERS } from "../src/monsters";
 import { Dice } from "../src/rng";
 
@@ -44,6 +45,28 @@ test("groups are 1d3+2 below the Primary DL, 1d3+1 at it and 1d2+1 above it", ()
     const total = row.reduce((a, b) => a + b, 0);
     row.forEach((x, size) => expect(Math.abs(x / total - (sizes.includes(size) ? 1 / sizes.length : 0)), `DL ${dl}, ${size}`).toBeLessThan(0.03));
   }
+});
+
+test("monsters that hold or petrify come in numbers only two steps below the Primary DL", () => {
+  dice.seed(4);
+  const steps = [...new Set(MONSTERS.map((m) => m.dl))].sort((a, b) => a - b);
+  for (const n of groups.rare) expect(MONSTERS.some((m) => m.name === n), n).toBe(true);
+  const near = { alone: 0, many: 0 };
+  let far = 0;
+  for (let level = 1; level <= 12; level++) for (let i = 0; i < 6000; i++) {
+    const e = rollEncounter(level, (i % 3) as FightKind, false, false, dice);
+    const count = new Map<string, number>();
+    for (const m of e.monsters) count.set(m.name, (count.get(m.name) ?? 0) + 1);
+    for (const m of new Set(e.monsters)) if (groups.rare.includes(m.name)) {
+      const below = steps.indexOf(primaryDl(level)) - steps.indexOf(m.dl);
+      if (count.get(m.name) === 1) near.alone += below < 2 ? 1 : 0;
+      else if (below < 2) near.many++;
+      else far++;
+    }
+  }
+  expect(near.many).toBe(0);
+  expect(near.alone).toBeGreaterThan(500);
+  expect(far).toBeGreaterThan(500);
 });
 
 test("coins, gems and art average what the sheet says", () => {

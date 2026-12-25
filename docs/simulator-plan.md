@@ -246,7 +246,7 @@ Claude's assumptions, waiting for David:
 - **A killed caster's ongoing spells end** (David): on characters, enemies and allies, with the creatures it called. What a spell with no duration did stays. A caster at 0 hit points who is not dead keeps its spells going.
 - **Spells:** from the highest slot down (kept by David, so Hold Person takes more targets from a higher slot), picking at random among spells that would do something. Monsters announce spells and can lose them, like characters.
 - **Legendary actions:** all taken after the party's turn, picked at random.
-- **Reach:** a breath or blast hits two random characters (David). Auras of 30 feet or more reach everyone, and smaller ones the front line.
+- **Reach:** a breath or blast hits two random characters (David). Auras of 30 feet or more reach everyone, and smaller ones the front line. The same aura never stacks (David). A gaze is not an aura, so each one counts (Claude's reading).
 - **Getting free of a hold** takes an action (David). Someone who is only held, by a monster that does nothing more with it, keeps fighting instead. So does someone restrained whose Strength check is more likely to fail than not. A Giant Spider's web is cut by attacking it, by the character or an ally, and an ally can pull someone out of a Gelatinous Cube.
 - **Gazes:** characters look away. Their attacks have disadvantage and the monster's have advantage. Characters who are surprised cannot look away.
 - **Running away:** everyone who is stuck tries to get free first, and the party stays with them (David: held is not dead). Once someone is down as well, the party goes. Whoever is still held is lost with their items, and so are the swallowed and banished.
@@ -277,6 +277,7 @@ Claude's assumptions, waiting for David:
 - **Acid** does not harm magic weapons, but it does eat magic armour. The manual says "nonmagical" only for weapons.
 - **Level check:** no party is created at a high level. It plays up from level 1, winning every fight until it reaches the level being tested, and keeps only what it found and bought (David, 2026-12-25). `--start-level` works the same way.
 - **Group sizes:** 1d2+1 monsters at PM +1, 1d3+1 at the Primary Monster DL and 1d3+2 below it (David, 2026-12-25). The worksheet still says 1d3+2 for all, and its own averages for groups assume that.
+- **Monsters that rarely come in numbers** (David, 2026-12-25): thirteen that hold, paralyze or petrify, listed in `simulator/data/groups.json`. They come in groups or as followers only two steps of DL or more below the Primary DL. The two is Claude's number.
 - **Item check:** the one place where parties are still made at a level. They get as many items as Loot and Magic Item Economy expects: a random Common item for each +1, Uncommon for +2 and Rare for +3.
 
 ## Base characters (draft for review)

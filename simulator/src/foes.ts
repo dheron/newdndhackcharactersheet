@@ -683,7 +683,10 @@ export abstract class MonsterSide {
       if (a) S.trick.turns[a.src]!++;
     }
   }
+  /** Auras already felt this turn. The same aura never stacks (David); each gaze is its own monster's. */
+  private readonly felt: string[] = [];
   private auras(c: Character, asleep: boolean, at: "start" | "end"): void {
+    this.felt.length = 0;
     for (let i = 0; i < this.n; i++) {
       const f = this.foes[i]!;
       if (f.hp <= 0 || f.state & F.GONE) continue;
@@ -695,6 +698,10 @@ export abstract class MonsterSide {
         if (a.reach === "front" && !(c.front || c.crowded)) continue;
         const key = i * 1000 + f.kit.owner[name]!;
         if (a.immune && c.immune.includes(key)) continue;
+        if (!a.gaze) {
+          if (this.felt.includes(name)) continue;
+          this.felt.push(name);
+        }
         this.S.trick.uses[f.kit.owner[name]!]!++;
         if (!this.suffer(f, c, a.effect, f.kit.owner[name]!) && a.immune) c.immune.push(key);
         if (c.hp <= 0) return;
@@ -932,6 +939,10 @@ export abstract class MonsterSide {
       const l = this.foes[i]!.kit.leads;
       if (!l || this.foes[i]!.hp <= 0) continue;
       const own = this.foes[i] === f;
+      // The same aura never stacks (David): an earlier one that reaches f has done it.
+      let twice = false;
+      for (let j = 0; j < i; j++) if (this.foes[j]!.kit.leads === l && this.foes[j]!.hp > 0 && (this.foes[j] !== f || l.flat === 0)) twice = true;
+      if (twice) continue;
       if (l.flat === 0) n += saving ? 1 : 0; // Aura of Faith: saves only, and itself too
       else if (!own && (!l.who || l.who === f.def.name)) n += (saving && l.flat ? 0 : (l.flat ?? 0)) + (l.die ? this.dice.d(l.die) : 0);
     }
