@@ -104,6 +104,8 @@ function open(b: Build, s: Known): boolean {
   const ok = (k: Stat) => (s[k] === undefined ? ++left <= 4 : high(s[k]));
   return barbarian(b) ? ok("STR") && (high(s.DEX) || high(s.CON) || (s.DEX === undefined && ok("DEX")) || (s.CON === undefined && ok("CON"))) : b.keys.every(ok);
 }
+/** Combinations like Fighter/Thief live by one score. A player may want one, but the dice alone never lead there. */
+const shared = (p: Path) => p.kind === "multi" && p.ways[0]!.keys.length === 1;
 const top = (s: Known) => Math.max(...DRIVES.map((k) => s[k] ?? 0));
 /** The scores support it: all it lives by are high, and the best of Strength, Dexterity, Intelligence and Wisdom is one of them. */
 export const fits = (b: Build, s: Scores) => open(b, s) && b.keys.some((k) => s[k] === top(s));
@@ -117,31 +119,32 @@ function best(from: Build[], s: Scores, meant: Build | null, dice: Dice): Build 
   return meant && good.includes(meant) ? meant : dice.pick(good);
 }
 
+/** How many races allow each combination. */
+const allowed = new Map(COMBOS.map((c, i) => [c, BY_RACE.filter((r) => r.includes(i)).length]));
 const pickPath = (list: Path[], multi: number, dice: Dice): Path => {
   const many = list.filter((p) => p.kind === "multi");
   const one = list.filter((p) => p.kind !== "multi");
-  return dice.pick(!one.length || (many.length && dice.next() < multi) ? many : one);
+  if (one.length && !(many.length && dice.next() < multi)) return dice.pick(one);
+  // The fewer races allow a combination, the likelier it is for those that do, which evens out the totals.
+  let left = dice.next() * many.reduce((n, p) => n + 1 / allowed.get(p.ways)!, 0);
+  return many.find((p) => (left -= 1 / allowed.get(p.ways)!) < 0) ?? many.at(-1)!;
 };
-/** The order to roll in: what the build lives by, then the rest. The first round goes to a wanted score with no racial bonus, since a bonus on top of the best roll may be lost to the limit of 18 (David). */
-export function order(b: Build, mods: Partial<Record<Stat, number>>): Stat[] {
-  const list = [...new Set([...b.keys, ...b.stats])];
-  const first = list.slice(0, 3).findIndex((s) => !((mods[s] ?? 0) > 0));
-  if (first > 0) list.unshift(...list.splice(first, 1));
-  return list;
-}
+/** The order to roll in: what the build lives by, then the rest. */
+export const order = (b: Build): Stat[] => [...new Set([...b.keys, ...b.stats])];
 
 /** Rolls six scores one at a time. roll gives a score with its racial modifier. */
-export function follow(raceId: number, dice: Dice, mods: (order: Stat[]) => Partial<Record<Stat, number>>, roll: (s: Stat, round: number) => number): { build: Build; scores: Scores; meant: Build } {
+export function follow(raceId: number, dice: Dice, place: (order: Stat[]) => void, roll: (s: Stat, round: number) => number): { build: Build; scores: Scores; meant: Build } {
   const paths = PATHS[raceId]!;
   let path = pickPath(paths, SETTINGS.multiclass, dice);
   let way = dice.pick(path.ways);
   const meant = way;
-  let queue = order(way, mods(order(way, races[raceId]!.modifiers)));
+  let queue = order(way);
+  place(queue);
   const known: Known = {};
   const turn = (to: Path[], multi: number): void => {
     path = pickPath(to, multi, dice);
     way = dice.pick(path.ways.filter((b) => open(b, known)));
-    queue = [...new Set([...way.keys, ...way.stats])].filter((s) => known[s] === undefined);
+    queue = order(way).filter((s) => known[s] === undefined);
   };
   for (let round = 0; round < 6; round++) {
     const s = queue.shift()!;
@@ -151,11 +154,11 @@ export function follow(raceId: number, dice: Dice, mods: (order: Stat[]) => Part
     /** Still possible, and living by every high score so far, or by as many as two of them. */
     const uses = (p: Path) => p.ways.some((b) => open(b, known) && highs.filter((k) => b.keys.includes(k)).length >= Math.min(2, highs.length));
     if (!path.ways.some((b) => open(b, known))) {
-      const to = paths.filter(uses);
-      if (to.length) turn(to, SETTINGS.multiclass);
+      const to = paths.filter((p) => !shared(p) && uses(p));
+      if (to.length) turn(to, SETTINGS.multiclassTurn);
     } else if (path.kind === "simple" && highs.length >= 2 && highs.includes(s) && !uses(path) && dice.next() < SETTINGS.pivot) {
-      const to = paths.filter((p) => p.kind !== "simple" && uses(p));
-      if (to.length) turn(to, 0.5);
+      const to = paths.filter((p) => p.kind !== "simple" && !shared(p) && uses(p));
+      if (to.length) turn(to, SETTINGS.multiclassTurn);
     }
   }
   const scores = known as Scores;
@@ -165,15 +168,13 @@ export function follow(raceId: number, dice: Dice, mods: (order: Stat[]) => Part
 function settle(path: Path, way: Build, paths: Path[], scores: Scores, dice: Dice): Build {
   const good = (p: Path) => p.ways.some((b) => fits(b, scores));
   if (good(path)) return best(path.ways, scores, way, dice);
-  // Fighter/Thief and its like need only one high score, so they are no reason to change course.
-  const plain = (p: Path) => p.kind === "simple" || (p.kind === "multi" && p.ways[0]!.keys.length === 1);
-  const rich = paths.filter((p) => !plain(p) && good(p));
-  if (rich.length) return best(pickPath(rich, 0.5, dice).ways, scores, null, dice);
+  const rich = paths.filter((p) => p.kind !== "simple" && !shared(p) && good(p));
+  if (rich.length) return best(pickPath(rich, SETTINGS.multiclassTurn, dice).ways, scores, null, dice);
   const peak = top(scores);
-  let list = paths.filter((p) => plain(p) && p.ways.some((b) => scores[b.keys[0]!] === peak));
+  let list = paths.filter((p) => (p.kind === "simple" || p === path) && p.ways.some((b) => b.keys.length === 1 && scores[b.keys[0]!] === peak));
   // Good Strength or Constitution makes a Cleric rather than a Druid (David).
   if (!list.includes(path) && (high(scores.STR) || high(scores.CON)) && list.some((p) => p.ways[0]!.cls === "Cleric")) list = list.filter((p) => p.ways[0]!.cls !== "Druid");
-  const chosen = list.includes(path) ? path : pickPath(list, SETTINGS.multiclass, dice);
+  const chosen = list.includes(path) ? path : dice.pick(list);
   return best(chosen.ways.filter((b) => scores[b.keys[0]!] === peak), scores, way, dice);
 }
 export const lineOf = (b: Build) => LINES.findIndex((x) => x.id === b.id);

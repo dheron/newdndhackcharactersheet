@@ -287,12 +287,12 @@ Claude's assumptions, waiting for David:
 - **The scores decide (David, 2026-12-25).** In this order:
   1. Random race.
   2. Random class as an idea, a combination 25% of the time. It sets the order of the rolls.
-  3. The first roll goes to a wanted score with no racial bonus, so the bonus is not lost to the limit of 18. Humans and Half-Elves put their two +1s on the second and third scores rolled.
+  3. The scores the class lives by are rolled first. Humans and Half-Elves put their two +1s on the second and third scores rolled. Saving the first roll for a score with no racial bonus was tried and dropped: total scores averaged 74.8 with it and without it.
   4. After each roll, check that the idea still holds. If not, turn to a class the rolls so far suit. Paladin, Ranger, Bard, Barbarian and the combinations come first when two scores are high.
   5. A class must live by the character's best score of STR, DEX, INT and WIS. With good STR or CON, a character who turns to WIS is a Cleric and not a Druid.
 
   Claude's numbers: a score is high at 15 or more, where the ability tables start to give attack, damage and spell bonuses. A player whose simple class is going well moves to a class that uses a second high score half the time. If nothing reaches 15, the best score decides. The weapon and the row follow the scores as well.
-- **Multiclass (David, 2026-12-25).** When the race allows it, the idea is multiclass 25% of the time, with each of the race's combinations as likely as the next. The rolls then decide, so combinations that share a score, such as Fighter/Thief, come up more than those that need two. The handbook has 20 combinations in all. Each is put together from the base characters of its classes, so none had to be written by hand.
+- **Multiclass (David, 2026-12-25).** When the race allows it, the idea is multiclass 25% of the time, and the rolls then decide. To even out the combinations, those that few races allow are likelier for the races that do allow them, and rolls never push anyone into a combination like Fighter/Thief that needs only one high score. The handbook has 20 combinations in all. Each is put together from the base characters of its classes, so none had to be written by hand.
 - A multiclass character splits XP, averages hit points, and uses the best attack bonus and saves, as in the handbook. It wears nothing that switches off an ability of another class.
 - Weapons and armour are only the starting equipment. Once magic items are in, each character uses the best it has found.
 - David is reviewing the builds.
@@ -356,7 +356,7 @@ If most parties die early, few will reach the high levels. The report always sho
 | The same, with smaller groups of strong monsters | 74% | 35% | 4% | 0.1% |
 | The same, with the new rules for running, and the items of the dead recovered | 94% | 72% | 22% | 1.5% |
 | The same, with scores that decide the build, multiclass characters and protection spells | 95% | 75% | 27% | 2.1% |
-| The same, with characters rolled by a player who follows the dice | 93% | 71% | 23% | 1.7% |
+| The same, with characters rolled by a player who follows the dice | 93% | 72% | 24% | 2.0% |
 
 No party reached level 20. Groups are still the main cause of failure. A party at full hit points loses 0% of its fights with a group at dungeon level 1, 5% at level 10 and 20% at level 15. With the old rules for running it was 1%, 18% and 47%, and with the worksheet's group sizes before that 4%, 27% and 58%.
 
@@ -366,7 +366,6 @@ Over 5,000 campaigns each with the new way of rolling characters:
 
 - **Protection spells** help most: 24% of parties reach level 8 with them and 18% without.
 - **Changing class when a second high score turns up** helps a little: 71% reach level 5 with it and 69% without.
-- **Giving the first roll to a score with no racial bonus** does not raise the main score. The best key score averages 16.4 with the rule and 16.5 without, and 71% against 72% reach level 5, which is within chance. The better dice are worth slightly more than the bonus that is sometimes lost.
 
 Parties that start with a Barbarian or Paladin do best: 76% reach level 5, against 68% to 69% without one. Parties with a Thief do worst: 65% against 74%. Turn Undead, Wild Shape, Bardic Inspiration and Aura of Protection are not in yet, so Clerics, Druids, Bards and Paladins are weaker than they should be.
 

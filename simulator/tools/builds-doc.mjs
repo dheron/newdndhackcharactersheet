@@ -13,7 +13,7 @@ Two builds for each class, and three for the Fighter. Weapons and armour are the
 
 **Multiclass.** A quarter of characters whose race allows it are multiclass (David). The 20 combinations in the handbook are put together from the builds below: weapons from the best fighting class, spells from each casting class.
 
-**Stats.** The scores a build lives by are rolled first, then the rest in this order. The first roll, 7d6 keep 3, goes to a stat with no racial bonus. A Human or Half-Elf puts its two +1s on the second and third stats rolled. Race is random.
+**Stats.** The scores a build lives by are rolled first, then the rest in this order. A Human or Half-Elf puts its two +1s on the second and third stats rolled. Race is random.
 
 **Random picks.** Each time a character learns or prepares a spell, there is a 50% chance it takes a random combat spell from its class list instead of the next one on the priority list. That way every combat spell gets tested. The rules below describe the other half.
 

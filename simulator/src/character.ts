@@ -417,7 +417,8 @@ export function newCharacter(dice: Dice, line?: number): Character {
     c.meant = r.meant;
   } else {
     build = c.meant = line < BUILDS.length ? BUILDS[line]! : dice.pick(COMBOS[line - BUILDS.length]!);
-    const list = order(build, place(order(build, c.race.modifiers)));
+    const list = order(build);
+    place(list);
     c.scores = Object.fromEntries(list.map((stat, round) => [stat, roll(stat, round)])) as Record<Stat, number>;
   }
   c.build = build;

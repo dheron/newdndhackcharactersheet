@@ -109,22 +109,24 @@ test("about a quarter of characters are multiclass, in combinations their race a
   const dice = new Dice();
   dice.seed(8);
   const n = 60000;
-  const seen = new Set<string>();
+  const seen = new Map<string, number>();
   let multi = 0;
   for (let i = 0; i < n; i++) {
     const c = newCharacter(dice);
     if (c.classes.length === 1) continue;
     multi++;
     const label = c.classes.join("/");
-    seen.add(label);
+    seen.set(label, (seen.get(label) ?? 0) + 1);
     expect(multiclassOptions(c.race.name).map((o) => o.join("/")), c.race.name).toContain(label);
     if (c.armour) expect(restrictionsFor([...c.classes], c.armour)).toEqual([]);
     if (c.classes.includes("Wizard")) expect([c.armour, c.shield]).toEqual([null, false]);
   }
-  expect(multi / n).toBeGreaterThan(0.17);
-  expect(multi / n).toBeLessThan(0.3);
+  expect(multi / n).toBeGreaterThan(0.22);
+  expect(multi / n).toBeLessThan(0.28);
   expect(COMBOS.length).toBe(20);
   expect(seen.size).toBe(20);
+  // No combination crowds out the rest (David).
+  expect(Math.max(...seen.values()) / multi).toBeLessThan(0.2);
   expect(BY_RACE.map((o) => o.length)).toEqual(races.map((r) => multiclassOptions(r.name).length));
 });
 
@@ -171,10 +173,8 @@ test("the class follows the best score, and every score it lives by is high if a
   expect(kept / 40000).toBeGreaterThan(0.3);
 });
 
-test("the first roll goes to a score without a racial bonus (David)", () => {
-  const great = BUILDS.find((b) => b.id === "fighter-great")!;
-  expect(order(great, {})[0]).toBe("STR");
-  expect(order(great, { STR: 1, CON: 1 }).slice(0, 3)).toEqual(["DEX", "STR", "CON"]);
-  expect(order(BUILDS.find((b) => b.id === "wizard-blaster")!, { INT: 1, CHA: 1, WIS: -1 }).slice(0, 2)).toEqual(["CON", "INT"]);
-  for (const b of BUILDS) expect(new Set(order(b, { DEX: 1, WIS: 1 })).size).toBe(6);
+test("the scores a build lives by are rolled first", () => {
+  expect(order(BUILDS.find((b) => b.id === "paladin-great")!).slice(0, 2)).toEqual(["STR", "WIS"]);
+  expect(order(BUILDS.find((b) => b.id === "wizard-blaster")!)[0]).toBe("INT");
+  for (const b of [...BUILDS, ...COMBOS.flat()]) expect(new Set(order(b)).size).toBe(6);
 });

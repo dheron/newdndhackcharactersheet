@@ -10,6 +10,8 @@ export const SETTINGS = {
   multiclass: 0.25,
   /** A score is high from here: the ability tables give no attack, damage or spell bonus below it. */
   highScore: 15,
+  /** Share who take a combination over a single class when the dice make them change and both fit. */
+  multiclassTurn: 0.75,
   /** Chance that a player whose class is going well moves to one that uses a second high score too. */
   pivot: 0.5,
   /** Characters buy silvered weapons from this level. The first monsters that silver matters to are DL 4. */
