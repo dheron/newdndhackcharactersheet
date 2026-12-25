@@ -87,10 +87,13 @@ const other: Record<string, Stat> = { STR: "DEX", DEX: "STR" };
 function ways(classes: ClassName[]): Build[] {
   const lead = FIGHTS.find((c) => classes.includes(c))!;
   // A Wizard wears no armour, so it stands in the back (David).
-  return BUILDS.filter((b) => b.cls === lead && !(b.shield && !suits(classes, "Shield")) && !(b.row === "front" && classes.includes("Wizard"))).map((b) => {
-    const fights = weaponStat(b);
+  return BUILDS.filter((b) => b.cls === lead && !(b.shield && !suits(classes, "Shield")) && !(b.row === "front" && classes.includes("Wizard"))).flatMap((b) => {
+    // In the back it shoots with Dexterity, or keeps a sword for whoever gets through: a strong Fighter/Wizard is as good (David).
+    const stats: Stat[] = classes.includes("Wizard") && classes.some((c) => c === "Fighter" || c === "Ranger") && !classes.includes("Thief") ? ["DEX", "STR"] : [weaponStat(b)];
+    return stats.map((fights) => {
     const parts = classes.map((c) => (c === lead ? b : byId(SPELL_PART[c]?.[b.row === "front" ? 0 : 1] ?? BUILDS.find((x) => x.cls === c)!.id)));
     return { ...b, id: classes.join("-").toLowerCase(), name: classes.join("/"), style: b.style, classes, parts, ...wants(classes, fights), stats: ["CON", fights, other[fights]!, "WIS", "INT", "CHA"], armour: b.armour.filter((a) => suits(classes, a)) };
+    });
   });
 }
 /** The combinations each race may take, as places in COMBOS. */
@@ -133,13 +136,19 @@ export const fits = (b: Build, s: Scores) => open(b, s);
 const lone = (b: Build) => b.needs.length === 1;
 /** The ways to play it that use more than one good score. */
 const chances = (p: Path) => (p.kind === "simple" ? [] : p.ways.filter((b) => !lone(b)));
+/** What tempts a player who set out for something else: any class of opportunity, but a combination only for scores that are great and not just good (David). */
+const tempting = (p: Path, first: Path, s: Known) =>
+  chances(p).filter((b) => p.kind !== "multi" || first.kind === "multi" || b.needs.every(([k]) => s[k] === undefined || !DRIVES.includes(k) || s[k]! >= SETTINGS.greatScore));
 /** What the scores give its attacks: to hit, and damage in melee. */
 const arm = (b: Build, s: Scores) => (b.row === "back" ? abilityValue("DEX", "rangedHit", s.DEX) : abilityValue("STR", "meleeHit", s.STR) + abilityValue("STR", "damage", s.STR));
 /** Among the ways to play one class or combination, those whose weapons suit the scores best. The one first in mind wins a tie. */
 function best(from: Build[], s: Scores, meant: Build | null, dice: Dice): Build {
   const ok = from.filter((b) => fits(b, s));
   const most = Math.max(...(ok.length ? ok : from).map((b) => arm(b, s)));
-  const good = (ok.length ? ok : from).filter((b) => arm(b, s) === most);
+  const even = (ok.length ? ok : from).filter((b) => arm(b, s) === most);
+  // With no bonus either way, the higher score decides between the front and the back.
+  const higher = even.filter((b) => (b.row === "front" ? s.STR >= s.DEX : s.DEX >= s.STR));
+  const good = higher.length ? higher : even;
   return meant && good.includes(meant) ? meant : dice.pick(good);
 }
 
@@ -176,14 +185,13 @@ export function follow(raceId: number, dice: Dice, place: (order: Stat[]) => voi
     const used = (b: Build) => highs.filter((k) => b.needs.some(([x]) => x === k)).length;
     const uses = (b: Build) => open(b, known) && used(b) >= Math.min(2, highs.length);
     const lost = !path.ways.some((b) => open(b, known));
-    // With one high score, a player rolls next for the second that would open a combination or a class of opportunity (David).
-    const tempted = path.kind === "simple" && highs.includes(s);
+    // Those who did not set out for a combination do not roll for one. They take it when a second high score turns up (David).
+    const tempted = path.kind === "simple" && highs.includes(s) && highs.length > 1;
     if (!lost && !tempted) continue;
-    let to = paths.filter((p) => chances(p).some(uses));
-    if (!to.length && lost) to = paths.filter((p) => p.kind === "simple" && p.ways.some(uses));
+    const to = paths.filter((p) => tempting(p, first, known).some(uses) || (lost && highs.length < 2 && p.kind === "simple" && p.ways.some(uses)));
     if (!to.length) continue;
-    path = pickPath(to, SETTINGS.multiclassTurn, dice);
-    const ok = path.kind === "simple" ? path.ways.filter(uses) : chances(path).filter(uses);
+    path = pickPath(to, highs.length > 1 ? SETTINGS.multiclassTurn : SETTINGS.multiclass, dice);
+    const ok = path.kind === "simple" ? path.ways.filter(uses) : tempting(path, first, known).filter(uses);
     queue = order(dice.pick(ok)).filter((k) => known[k] === undefined);
   }
   const scores = known as Scores;
@@ -199,10 +207,10 @@ function settle(path: Path, first: Path, way: Build, paths: Path[], scores: Scor
     const holy = paths.map((p) => ({ ...p, ways: p.ways.filter((b) => both(b) && (b.classes.includes("Cleric") || b.cls === "Paladin")) })).filter((p) => ways(p).length);
     if (holy.length) return best(pickPath(holy, SETTINGS.multiclassTurn, dice).ways, scores, null, dice);
   }
-  const kept = path === first ? path.ways : chances(path);
+  const kept = path === first ? path.ways : tempting(path, first, scores);
   if (path.kind !== "simple" && kept.some((b) => fits(b, scores))) return best(kept, scores, way, dice);
-  const rich = paths.filter((p) => chances(p).some((b) => fits(b, scores)));
-  if (rich.length) return best(chances(pickPath(rich, SETTINGS.multiclassTurn, dice)), scores, null, dice);
+  const rich = paths.filter((p) => tempting(p, first, scores).some((b) => fits(b, scores)));
+  if (rich.length) return best(tempting(pickPath(rich, SETTINGS.multiclassTurn, dice), first, scores), scores, null, dice);
   if (ways(first).length) return best(first.ways, scores, way, dice);
   const peak = top(scores);
   let list = paths.filter((p) => p.ways.some((b) => lone(b) && scores[b.needs[0]![0]] === peak) && (p.kind === "simple" || p === first));

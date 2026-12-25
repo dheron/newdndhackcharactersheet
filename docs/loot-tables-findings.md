@@ -55,7 +55,7 @@ The item value per room falls as a result, so Loot Tables v12 and Coin Tables v3
 |---|---|---|---|---|---|---|---|---|
 | Item value per room | -3% | -5% | -18% | -12% | -11% | -9% | -5% | -1% or less |
 
-The tables above were measured before these limits and before the newer rules for choosing a class (41% multiclass characters). With both, unbeaten parties have 12.2 of 8 weapons of +1 by level 10.
+The tables above were measured before these limits and before the newer rules for choosing a class (41% multiclass characters). With both, unbeaten parties had 12.2 of 8 weapons of +1 by level 10. Multiclass characters are now back to about 23%.
 
 # Findings on Loot Tables v10
 

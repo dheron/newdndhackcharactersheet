@@ -79,8 +79,9 @@ test("prepared spells keep to the limit, the slots and the list, and every comba
   dice.seed(6);
   const seen = new Set<string>();
   for (let i = 0; i < 6000; i++) {
-    const c = newCharacter(dice);
-    c.xp = xpFor(c.classes, 1 + (i % 20));
+    // Half as the dice fall, and half one of each kind in turn, since some are rare.
+    const c = newCharacter(dice, i % 2 ? (i >> 1) % LINES.length : undefined);
+    c.xp = xpFor(c.classes, dice.d(20));
     levelUp(c, dice);
     if (c.two) for (const s of c.two.prepared) expect(c.prepared).not.toContain(s);
     for (const b of c.two ? [c, c.two] : [c]) {
@@ -105,7 +106,7 @@ test("prepared spells keep to the limit, the slots and the list, and every comba
   expect(COMBAT_SPELLS.filter((s) => !seen.has(s))).toEqual([]);
 });
 
-test("many characters are multiclass, in combinations their race allows (David)", () => {
+test("about a quarter of characters are multiclass, in combinations their race allows (David)", () => {
   const dice = new Dice();
   dice.seed(8);
   const n = 60000;
@@ -121,13 +122,12 @@ test("many characters are multiclass, in combinations their race allows (David)"
     if (c.armour) expect(restrictionsFor([...c.classes], c.armour)).toEqual([]);
     if (c.classes.includes("Wizard")) expect([c.armour, c.shield]).toEqual([null, false]);
   }
-  // A quarter start with the idea, and the dice lead more to it.
-  expect(multi / n).toBeGreaterThan(0.35);
-  expect(multi / n).toBeLessThan(0.45);
+  expect(multi / n).toBeGreaterThan(0.19);
+  expect(multi / n).toBeLessThan(0.28);
   expect(COMBOS.length).toBe(20);
   expect(seen.size).toBe(20);
   // No combination crowds out the rest (David).
-  expect(Math.max(...seen.values()) / multi).toBeLessThan(0.25);
+  expect(Math.max(...seen.values()) / multi).toBeLessThan(0.35); // Fighter/Cleric leads, by the rule for Strength and Wisdom
   expect(BY_RACE.map((o) => o.length)).toEqual(races.map((r) => multiclassOptions(r.name).length));
 });
 
@@ -166,7 +166,7 @@ test("the class follows the best score, and has every score it needs (David)", (
     const peak = Math.max(s.STR, s.DEX, s.INT, s.WIS);
     const weapon = build.row === "front" ? s.STR : s.DEX;
     const has = (x: ClassName) => classes.includes(x);
-    const leads = [weapon === peak && classes.some((x) => ["Fighter", "Paladin", "Ranger", "Bard"].includes(x)), has("Barbarian") && (s.STR === peak || s.DEX === peak), has("Thief") && s.DEX === peak, has("Wizard") && s.INT === peak, (has("Cleric") || has("Druid")) && s.WIS === peak];
+    const leads = [(weapon === peak || (has("Wizard") && s.STR === peak)) && classes.some((x) => ["Fighter", "Paladin", "Ranger", "Bard"].includes(x)), has("Barbarian") && (s.STR === peak || s.DEX === peak), has("Thief") && s.DEX === peak, has("Wizard") && s.INT === peak, (has("Cleric") || has("Druid")) && s.WIS === peak];
     expect(leads.some(Boolean), why).toBe(true);
     if (has("Wizard") || classes.join() === "Thief") expect(build.row, why).toBe("back");
     if (peak < 15) { expect(classes.length === 1 || classes.join() === "Fighter,Thief", why).toBe(true); continue; }
@@ -174,8 +174,9 @@ test("the class follows the best score, and has every score it needs (David)", (
     if (has("Thief")) expect(s.DEX, why).toBeGreaterThanOrEqual(15);
     if (has("Wizard") || has("Bard")) expect(s.INT, why).toBeGreaterThanOrEqual(15);
     if (has("Cleric") || has("Druid") || has("Ranger") || has("Paladin")) expect(s.WIS, why).toBeGreaterThanOrEqual(15);
-    if (has("Fighter") || has("Ranger") || has("Bard") || has("Paladin")) expect(weapon, why).toBeGreaterThanOrEqual(15);
-    if (has("Paladin")) expect(s.CHA, why).toBeGreaterThanOrEqual(12);
+    // A Fighter/Wizard in the back may live by its sword arm.
+    if (has("Fighter") || has("Ranger") || has("Bard") || has("Paladin")) expect(has("Wizard") ? Math.max(s.STR, s.DEX) : weapon, why).toBeGreaterThanOrEqual(15);
+    if (has("Paladin")) expect(s.CHA, why).toBeGreaterThanOrEqual(15);
     if (has("Barbarian")) expect(s.STR >= 15 && s.DEX >= 14 && s.CON >= 15, why).toBe(true);
     // Strength and Wisdom make a Fighter/Cleric where the race allows it, unless the idea already used both.
     if (Math.min(s.STR, s.WIS) >= Math.max(15, s.DEX, s.INT) && multiclassOptions(c.race.name).some((o) => o.join() === "Fighter,Cleric"))
@@ -207,6 +208,13 @@ test("David's own examples come out as he said", () => {
   expect([...becomes("Dragonborn", six(15, 12, 16, 7, 18, 10))]).toEqual(["Fighter/Cleric"]);
   // Intelligence is best, so a Wizard, alone or with a class that uses the Dexterity. Never a Bard.
   for (const x of becomes("Elf (High)", six(6, 16, 11, 17, 7, 9))) expect(x).toContain("Wizard");
+  // Two great scores make a combination, whatever the idea was. Merely good ones do so only for those who set out for it.
+  const both = becomes("Dragonborn", six(17, 12, 12, 17, 10, 10));
+  expect(both).toContain("Fighter/Wizard");
+  // The Bard lives by the same two scores.
+  expect([...both].every((x) => x === "Fighter/Wizard" || x === "Bard")).toBe(true);
+  expect([...becomes("Human", six(10, 12, 12, 17, 17, 10))].every((x) => x === "Cleric/Wizard" || x === "Druid/Wizard")).toBe(true);
+  expect(becomes("Dragonborn", six(15, 12, 12, 16, 10, 10))).toContain("Wizard");
   // An archer, not a Cleric: Dexterity is best.
   for (const x of becomes("Elf (Drow)", six(12, 18, 10, 11, 15, 7))) expect(x).toMatch(/Ranger|Thief|Fighter/);
 });

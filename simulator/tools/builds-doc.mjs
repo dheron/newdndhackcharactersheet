@@ -11,9 +11,9 @@ Two builds for each class, three for the Fighter and one for the Thief. Weapons 
 
 **The scores decide.** The build is only an idea until the scores are rolled. The player checks it after each roll and turns to another class if the rolls point there (David). The details are in \`docs/simulator-plan.md\`.
 
-**Multiclass.** The first idea is a combination a quarter of the time, and a player with one high score rolls next for a second that would open one (David). About 41% end up multiclass. The 20 combinations in the handbook are put together from the builds below: weapons from the best fighting class, spells from each casting class.
+**Multiclass.** The first idea is a combination a quarter of the time, and other players take one when two scores turn out 17 or more (David). About 23% end up multiclass. The 20 combinations in the handbook are put together from the builds below: weapons from the best fighting class, spells from each casting class.
 
-**Stats.** The scores a build needs are rolled first, then the rest in this order. Needs: Fighter STR or DEX, Thief DEX, Wizard INT, Cleric and Druid WIS, Ranger WIS with STR or DEX, Bard INT with STR or DEX, Paladin STR, WIS and a decent CHA, Barbarian STR, CON and a DEX that adds to AC. A combination needs what each of its classes needs. A Human or Half-Elf puts its two +1s on the second and third stats rolled. Race is random.
+**Stats.** The scores a build needs are rolled first, then the rest in this order. Needs: Fighter STR or DEX, Thief DEX, Wizard INT, Cleric and Druid WIS, Ranger WIS with STR or DEX, Bard INT with STR or DEX, Paladin STR, WIS and CHA, Barbarian STR, CON and a DEX that adds to AC. A combination needs what each of its classes needs. A Human or Half-Elf puts its two +1s on the second and third stats rolled. Race is random.
 
 **Random picks.** Each time a character learns or prepares a spell, there is a 50% chance it takes a random combat spell from its class list instead of the next one on the priority list. That way every combat spell gets tested. The rules below describe the other half.
 
