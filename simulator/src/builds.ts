@@ -161,21 +161,37 @@ function best(from: Build[], s: Scores, meant: Build | null, dice: Dice): Build 
 /** How many races allow each combination. */
 const allowed = new Map(COMBOS.map((c, i) => [c[0]!.id, BY_RACE.filter((r) => r.includes(i)).length]));
 const share = (p: Path) => 1 / allowed.get(p.ways[0]!.id)!;
-/** The idea a player starts with: each single class as often as the settings say, or a combination. */
-function wish(list: Path[], dice: Dice): Path {
+/** How a race's modifiers suit the scores a build needs: their sum. Humans and Half-Elves add the +1s they put on the second and third scores they roll. */
+const suited = (b: Build, raceId: number): number => {
+  const race = races[raceId]!;
+  const own = race.chooseTwo ? b.stats.slice(1, 3) : [];
+  return b.needs.reduce((n, [k]) => n + (race.modifiers[k] ?? 0) + (own.includes(k) ? 1 : 0), 0);
+};
+/** The idea a player starts with, and the way to play it: each single class as often as the settings say, or a combination. */
+function wish(raceId: number, dice: Dice): { first: Path; way: Build } {
+  const list = PATHS[raceId]!;
   const idea = pickPath(list, SETTINGS.multiclass, dice);
-  if (idea.kind === "multi") return idea;
-  const one = list.filter((p) => p.kind !== "multi");
-  const weight = (p: Path) => SETTINGS.wanted[p.ways[0]!.cls] ?? 1;
-  let left = dice.next() * one.reduce((n, p) => n + weight(p), 0);
-  return one.find((p) => (left -= weight(p)) < 0) ?? one.at(-1)!;
+  if (idea.kind === "multi") return { first: idea, way: dice.pick(idea.ways) };
+  const all = list.filter((p) => p.kind !== "multi").flatMap((first) => first.ways.map((way) => ({
+    first, way,
+    // Players of some races are keener on a Barbarian or a Ranger than others (David).
+    weight: ((SETTINGS.wanted[way.cls] ?? 1) / first.ways.length) * (SETTINGS.raceMatters.includes(way.cls) ? SETTINGS.racePull ** suited(way, raceId) : 1),
+  })));
+  let left = dice.next() * all.reduce((n, x) => n + x.weight, 0);
+  return all.find((x) => (left -= x.weight) < 0) ?? all.at(-1)!;
 }
 /** Where the scores lead: a Paladin whenever they allow it and the player is open to one (David). */
 const turn = (list: Path[], dice: Dice): Path => list.find((p) => p.ways[0]!.cls === "Paladin") ?? pickPath(list, SETTINGS.multiclassTurn, dice);
+/** One of several classes that suit the scores as well, a Fighter less often than the rest. */
+function even(list: Path[], dice: Dice): Path {
+  const weight = (p: Path) => (p.ways[0]!.cls === "Fighter" ? SETTINGS.turnFighter : 1);
+  let left = dice.next() * list.reduce((n, p) => n + weight(p), 0);
+  return list.find((p) => (left -= weight(p)) < 0) ?? list.at(-1)!;
+}
 const pickPath = (list: Path[], multi: number, dice: Dice): Path => {
   const many = list.filter((p) => p.kind === "multi");
   const one = list.filter((p) => p.kind !== "multi");
-  if (one.length && !(many.length && dice.next() < multi)) return dice.pick(one);
+  if (one.length && !(many.length && dice.next() < multi)) return even(one, dice);
   // The fewer races allow a combination, the likelier it is for those that do, which evens out the totals.
   let left = dice.next() * many.reduce((n, p) => n + share(p), 0);
   return many.find((p) => (left -= share(p)) < 0) ?? many.at(-1)!;
@@ -192,10 +208,9 @@ export function order(b: Build, dice: Dice): Stat[] {
 
 /** Rolls six scores one at a time. roll gives a score with its racial modifier. */
 export function follow(raceId: number, dice: Dice, place: (order: Stat[]) => void, roll: (s: Stat, round: number) => number): { build: Build; scores: Scores; meant: Build } {
-  const first = wish(PATHS[raceId]!, dice);
+  const { first, way } = wish(raceId, dice);
   const paths = offered(PATHS[raceId]!, first);
   let path = first;
-  const way = dice.pick(path.ways);
   const meant = way;
   let queue = order(way, dice);
   place(queue);
@@ -240,7 +255,7 @@ function settle(path: Path, first: Path, way: Build, paths: Path[], scores: Scor
   let list = paths.filter((p) => p.ways.some((b) => lone(b) && scores[b.needs[0]![0]] === peak) && (p.kind === "simple" || p === first));
   // Good Strength or Constitution makes a Cleric rather than a Druid (David).
   if (!list.includes(first) && (high(scores.STR) || high(scores.CON)) && list.some((p) => p.ways[0]!.cls === "Cleric")) list = list.filter((p) => p.ways[0]!.cls !== "Druid");
-  const chosen = list.includes(first) ? first : dice.pick(list);
+  const chosen = list.includes(first) ? first : even(list, dice);
   return best(chosen.ways.filter((b) => lone(b) && scores[b.needs[0]![0]] === peak), scores, way, dice);
 }
 export const lineOf = (b: Build) => LINES.findIndex((x) => x.id === b.id);

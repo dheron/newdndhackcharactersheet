@@ -20,8 +20,13 @@ export const SETTINGS = {
   barbarianDex: 14,
   /** A Paladin's Charisma must be this good (David). */
   paladinCha: 13,
-  /** How often a player sets out for a class, where 1 is the usual (David: more Paladins, and fewer of the other fighting classes). The numbers are Claude's. */
-  wanted: { Paladin: 1.6, Fighter: 0.15, Ranger: 0.25, Barbarian: 0.75 } as Record<string, number>,
+  /** How often a player sets out for a class, where 1 is the usual (David: 4 to 5% each of Paladins, Rangers and Barbarians, and no more than half fighting classes). The numbers are Claude's. */
+  wanted: { Paladin: 2.1, Fighter: 0.15, Ranger: 0.95, Barbarian: 1.25 } as Record<string, number>,
+  /** Classes that players want more or less often by race (David), and how much each point of racial modifier on a needed score changes that. */
+  raceMatters: ["Barbarian", "Ranger"] as string[],
+  racePull: 2,
+  /** How often a player whose idea did not work out turns to a Fighter when another class suits the scores as well, where 1 is an even pick. Mostly archer or Thief. */
+  turnFighter: 0.25,
   /** Characters buy silvered weapons from this level. The first monsters that silver matters to are DL 4. */
   silverFrom: 3,
   /** No artifact from a monster or room row below this (David), as in Loot Tables v10. */

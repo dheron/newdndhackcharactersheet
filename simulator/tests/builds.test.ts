@@ -190,19 +190,30 @@ test("the class follows the best score, and has every score it needs (David)", (
   expect(kept / good).toBeGreaterThan(0.2);
 });
 
-test("Paladins are 4 to 5%, and Fighters, Paladins, Rangers and Barbarians no more than half (David)", () => {
+test("Paladins, Rangers and Barbarians are 4 to 5% each, and Fighters, Paladins, Rangers and Barbarians no more than half (David)", () => {
   const dice = new Dice();
   dice.seed(13);
   const n = 60000;
-  let paladins = 0;
+  const alone: Record<string, number> = {};
+  const keen: Record<string, number> = {};
+  const born: Record<string, number> = {};
   let four = 0;
   for (let i = 0; i < n; i++) {
     const c = newCharacter(dice);
-    if (c.classes.includes("Paladin")) paladins++;
+    if (c.classes.length === 1) alone[c.classes[0]!] = (alone[c.classes[0]!] ?? 0) + 1;
+    born[c.race.name] = (born[c.race.name] ?? 0) + 1;
+    const wish = `${c.race.name} ${c.meant.classes.join("/")}`;
+    keen[wish] = (keen[wish] ?? 0) + 1;
     if (c.classes.some((x) => ["Fighter", "Paladin", "Ranger", "Barbarian"].includes(x))) four++;
   }
-  expect(paladins / n).toBeGreaterThan(0.04);
-  expect(paladins / n).toBeLessThan(0.05);
+  for (const x of ["Paladin", "Ranger", "Barbarian"]) {
+    expect(alone[x]! / n, x).toBeGreaterThan(0.04);
+    expect(alone[x]! / n, x).toBeLessThan(0.05);
+  }
+  // Races with bonuses to what the class needs want it more, and those with penalties less.
+  const wants = (race: string, cls: string) => keen[`${race} ${cls}`]! / born[race]!;
+  expect(wants("Goliath", "Barbarian")).toBeGreaterThan(2 * wants("Gnome (Forest)", "Barbarian"));
+  expect(wants("Elf (Wood)", "Ranger")).toBeGreaterThan(2 * wants("Tiefling", "Ranger"));
   // Half, give or take the luck of the dice.
   expect(four / n).toBeLessThan(0.505);
 });
@@ -248,7 +259,7 @@ test("scores are rolled in David's order", () => {
   dice.seed(12);
   const says: Record<string, string> = {
     "fighter-great": "STR CON DEX ?", "fighter-shield": "STR CON DEX ?", "fighter-archer": "DEX CON STR ?", "thief-sniper": "DEX INT WIS STR ?", "wizard-blaster": "INT CON DEX WIS STR CHA", "wizard-control": "INT DEX CON WIS STR CHA",
-    "cleric-healer": "WIS ? CHA", "cleric-war": "WIS STR CON ?", "druid-caster": "WIS CON DEX ?", "druid-shield": "WIS STR CON ?", "barbarian-great": "STR DEX CON ?", "barbarian-shield": "STR DEX CON ?",
+    "cleric-healer": "WIS ? CHA", "cleric-war": "WIS STR CON ?", "druid-caster": "WIS CON DEX ?", "druid-shield": "WIS STR CON ?", "barbarian-great": "CON STR DEX ?", "barbarian-shield": "CON STR DEX ?",
     "paladin-shield": "STR WIS CHA CON ?", "paladin-great": "STR WIS CHA CON ?", "ranger-two": "STR CON WIS DEX ?", "ranger-archer": "DEX WIS CON STR ?", "bard-blade": "STR INT CHA ?", "bard-caster": "DEX INT CHA ?",
   };
   for (const b of BUILDS) {
