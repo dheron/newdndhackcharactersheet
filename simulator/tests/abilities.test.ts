@@ -268,8 +268,8 @@ test("every ability that is modelled comes up, and long campaigns leave nobody i
       }
     }
   const quiet = MONSTERS.flatMap((m) => Object.entries(KITS[m.name] ?? {}).filter(([k]) => counted(m.name, k) && stats.trick.uses[abilityId(m.name, k)] === 0).map(([k]) => `${m.name}: ${k}`));
-  // Too rare to count on here. The Balor's Sword needs a critical hit, and has a test below. The Barbed Devil throws flame only when a control spell keeps it from reaching anyone: its claws and tail are better.
-  const rare = ["Death Knight: Reflect Spell", "Carrion Ghast: Feast", "Goblin Boss: Redirect Attack", "Spirit Naga: Poison", "Drow Priestess: Sleep Dart", "Will-o'-Wisp: Consume Life", "Stirge: Blood Drain", "Gnoll: Rampage", "Assassin: Backstab", "Barbed Devil: Hurl Flame", "Balor: Balor's Sword"];
+  // Too rare to count on here. The Balor's Sword needs a critical hit, and Create Specter needs a wraith to kill someone while the others fight on: both have a test below. The Barbed Devil throws flame only when a control spell keeps it from reaching anyone: its claws and tail are better.
+  const rare = ["Death Knight: Reflect Spell", "Carrion Ghast: Feast", "Goblin Boss: Redirect Attack", "Spirit Naga: Poison", "Drow Priestess: Sleep Dart", "Will-o'-Wisp: Consume Life", "Stirge: Blood Drain", "Gnoll: Rampage", "Assassin: Backstab", "Barbed Devil: Hurl Flame", "Balor: Balor's Sword", "Wraith: Create Specter"];
   // Only slashing weapons split them, which do them no damage, so characters switch to something blunt.
   rare.push("Ochre Jelly: Split", "Black Pudding: Split");
   expect(quiet.filter((x) => !rare.includes(x))).toEqual([]);
@@ -288,6 +288,20 @@ test("the Balor's sword can kill outright on a critical hit", () => {
     for (const c of run.party) Object.assign(c, { state: 0, ails: [] });
   }
   expect(stats.trick.uses[abilityId("Balor", "Balor's Sword")]).toBeGreaterThan(0);
+});
+
+test("a wraith makes a specter of someone it kills", () => {
+  const stats = new Stats();
+  const dice = new Dice();
+  dice.seed(4);
+  const run = new Campaign(new Stats(), { startLevel: 12, noItems: true });
+  for (let i = 0; run.party.length < 4; i++) run.run(i, cautious);
+  for (let i = 0; i < 400; i++) {
+    for (const c of run.party) Object.assign(c, { maxHp: 20, hp: 20, dead: false, stone: false, dying: false });
+    if (new Fight(dice, false).run(run.party, [by("Wraith")], cautious, stats, null) === "fled") break;
+    for (const c of run.party) Object.assign(c, { state: 0, ails: [] });
+  }
+  expect(stats.trick.uses[abilityId("Wraith", "Create Specter")]).toBeGreaterThan(0);
 });
 
 test("curses are lifted by any class that has Remove Curse", () => {

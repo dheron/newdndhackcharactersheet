@@ -2,9 +2,9 @@
 import { spells } from "../../src/rules";
 import { CLASS_TABLES, bestArmour, buyWeapon, drainStrength, equip, gain, levelUp, newCharacter, nextWeapon, outfit, refresh, slotsOf, strip, wear, type Character } from "./character";
 import { GEAR, fromTable, make, ofRarity, type Found, type Gear } from "./magic";
-import { COIN_SETS, MAX_DUNGEON_LEVEL, emptyRoomDl, rollCoins, rollEncounter, rollItems, rollRoom, rollWandering, type Encounter, type FightKind, type Item } from "./dungeon";
+import { COIN_SETS, MAX_DUNGEON_LEVEL, emptyRoomDl, primaryDl, topDl, rollCoins, rollEncounter, rollItems, rollRoom, rollWandering, type Encounter, type FightKind, type Item } from "./dungeon";
 import { mends, save } from "./conditions";
-import { Fight, slotFor, type Log } from "./fight";
+import { Fight, magicOn, slotFor, type Log } from "./fight";
 import { SPELLS, spellByName } from "./spells";
 import { Dice } from "./rng";
 import { combatSpellId } from "./spellbook";
@@ -46,6 +46,7 @@ export interface Options {
 const KIND_NAMES = ["single monster", "group", "boss and minions"];
 
 /** Classes with Remove Curse, a 3rd level spell, on their list. */
+const RAISES = ["Raise Dead", "Resurrection"].map((n) => spellByName.get(n)!);
 const REMOVES_CURSES = new Set(Object.entries(spells).filter(([, c]) => c?.levels[3]?.includes("Remove Curse")).map(([name]) => name));
 
 export class Campaign {
@@ -335,6 +336,7 @@ export class Campaign {
       last = m.id;
     }
     fight.gold = this.gold;
+    fight.tooStrong = [topDl(level), primaryDl(level)];
     const outcome = this.options.charmed || this.climbing ? fight.skip() : fight.run(party, e.monsters, this.style, stats, this.log);
     const won = outcome !== "lost";
     S.raiseSpend[level]! += this.gold - fight.gold;
@@ -373,7 +375,8 @@ export class Campaign {
       let hands = 0;
       for (const c of party) if (!c.dead && !c.stone) hands += c.hp > 0 ? 1 : -1;
       this.carried.length = 0;
-      for (const c of party) if (c.dead && !fight.left.includes(c) && hands-- > 0) this.carried.push(c);
+      const fallen = party.filter((c) => c.dead && !fight.left.includes(c)).sort((x, y) => y.xp - x.xp);
+      for (const c of fallen) if (hands-- > 0) this.carried.push(c);
     }
     if (won) this.revive("Revivify", this.fled ? this.carried : party);
     if (won && !this.fled) this.restore(party);
@@ -411,17 +414,41 @@ export class Campaign {
   /** Removes the dead. The party keeps the bodies if it won, or as many as it can carry if it ran. */
   private bury(): void {
     let n = 0;
+    let found = false;
     for (const c of this.party) {
       if (c.stone) {
         // The party saves a petrified friend, even when it runs (David).
         this.bodies.push(c);
       } else if (c.dead) {
-        // Left behind, with everything it had on.
-        if (this.fled && !this.carried.includes(c)) this.missing++;
-        else this.bodies.push(c);
+        // Left behind. The others get away with its magic items if they can reach them (David).
+        if (this.fled && !this.carried.includes(c)) {
+          this.missing++;
+          if (this.fight.beyond.includes(c)) this.stats.gearLost += magicOn(c);
+          else {
+            this.stats.gearKept += magicOn(c);
+            this.stash.push(...strip(c));
+            found = true;
+          }
+        } else this.bodies.push(c);
       } else this.party[n++] = c;
     }
     this.party.length = n;
+    if (!n) return;
+    // With nobody to raise the dead, their magic items are free too. The party puts them to use at once (David).
+    if (this.bodies.some((c) => c.dead) && !this.party.some((c) => RAISES.some((id) => c.ready.includes(id)))) {
+      this.bodies = this.bodies.filter((c) => !c.dead || this.part(c));
+      found = true;
+    }
+    if (found) this.shareOut(this.stash.splice(0));
+  }
+  /** Gives up on a body the party has, and keeps what it had on. */
+  private part(c: Character): false {
+    this.missing++;
+    const magic = c.worn.armour !== null;
+    this.stats.gearKept += magicOn(c);
+    this.stash.push(...strip(c));
+    if (c.armour && !magic) this.spareArmour.set(c.armour, (this.spareArmour.get(c.armour) ?? 0) + 1);
+    return false;
   }
 
   private lose(c: Character): void {
@@ -663,10 +690,7 @@ export class Campaign {
         continue;
       }
       if (c.dead) {
-        this.missing++;
-        const magic = c.worn.armour !== null;
-        this.stash.push(...strip(c));
-        if (c.armour && !magic) this.spareArmour.set(c.armour, (this.spareArmour.get(c.armour) ?? 0) + 1);
+        this.part(c);
         continue;
       }
       c.weak = 4;

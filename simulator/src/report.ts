@@ -96,7 +96,8 @@ export function buildReport(d: ReportData): string {
     })));
 
   h("Saving the fallen");
-  parts.push(`<p>Characters fell to 0 hit points ${int(all.fell)} times. In fights the party survived, ${int(all.fellDied)} characters died. ${int(all.finishedOff)} were finished off by a monster while down. The party ran from ${pct(sum(L.fled), sum(all.cellFights))} of its fights and left ${int(all.leftBehind)} living characters behind.</p>`);
+  parts.push(`<p>Characters fell to 0 hit points ${int(all.fell)} times. In fights the party survived, ${int(all.fellDied)} characters died. ${int(all.finishedOff)} were finished off by a monster while down. The party ran from ${pct(sum(L.fled), sum(all.cellFights))} of its fights and left ${int(all.leftBehind)} living characters behind. The dead had ${int(all.gearKept + all.gearLost)} magic weapons and armour on them, and the party got ${pct(all.gearKept, all.gearKept + all.gearLost)} of those back.</p>`);
+  parts.push(table(["Why the party ran", "Times", "Share"], ["The enemy looked too strong", "Someone was dead", "Below half hit points", "Someone down, and at least as many enemies as characters standing", "Nobody could hurt what was left"].map((w, i) => [w, int(all.ran[i]!), pct(all.ran[i]!, sum(all.ran))])));
 
   const fights = sum(all.cellFights);
   h("Surprise and Backstab");
@@ -269,7 +270,8 @@ ${MONSTERS.filter((m) => m.note).map((m) => `<li>${esc(m.name)}: ${esc(m.note)}.
 <li>Constrictor Snake, Giant Constrictor Snake and Water Elemental ask for a "STR save", which does not exist. They use a Strength check.</li>
 <li>Characters look away from a gaze, which gives disadvantage on their attacks and the monster advantage. The surprised cannot.</li>
 <li>An ally uses its action to shake someone awake.</li>
-<li>A paralyzed or sleeping ally is carried when the party runs.</li>
+<li>The party runs, and always gets away (David): on sight from 3 or more monsters at or above the dungeon level, or 4 or more at or above the Primary DL; when it is below half its hit points; when someone is dead; or when someone is down and at least as many enemies as characters are standing.</li>
+<li>When the party runs, each character who can walk carries one who cannot. Anyone over that is left behind and dies (David).</li>
 <li>The party always saves someone turned to stone, even when it runs (David). Greater Restoration (100 gp) brings them back at once or at the next long rest. Otherwise they are replaced.</li>
 <li>Hit point maximum and Strength lost come back with any rest, unless a mummy's curse or an otyugh's disease keeps them down. A character with Remove Curse on their class list and a slot for it lifts a curse at a long rest.</li>
 <li>Strength tables start at 3, so a drained score of 1 or 2 counts as 3.</li>
@@ -285,7 +287,7 @@ ${MONSTERS.filter((m) => m.note).map((m) => `<li>${esc(m.name)}: ${esc(m.note)}.
 <li>Exploring a room takes ${Math.round(60 * SETTINGS.hoursPerRoom)} minutes.</li>
 <li>A party long rests when it can level up, when someone has died, or when it is hurt and out of Hit Dice.</li>
 <li>The dungeon level is the party's average level, rounded down, up to 19. The campaign is won when that average reaches 20.</li>
-<li>Magic items go to whoever gains most from them, by average damage against a typical AC or by AC. The party keeps the rest. A dead character's items stay with the party if it has the body, and are lost otherwise.</li>
+<li>Magic items go to whoever gains most from them, by average damage against a typical AC or by AC. The party keeps the rest. The party recovers the magic items of the dead, even when it runs, and shares them out at once (David). They are lost only with someone who was swallowed or sent away. If someone can raise the dead, a body the party has keeps its items until the next long rest.</li>
 <li>Where the sheet leaves the weapon or armour open, such as Martial Weapon +2, it is picked at random. "Sword" means any sword, rapier or scimitar.</li>
 <li>Weapon +1 with conditional +3 and the Arrow of Slaying work against one monster type, picked at random. A Dragon Slayer's double damage is against one colour, picked at random.</li>
 <li>A character whose weapon does no bludgeoning damage buys an ordinary blunt one the class can use (David), as soon as there is gold. Characters use whichever weapon hurts the enemy most, and changing weapon takes no time.</li>

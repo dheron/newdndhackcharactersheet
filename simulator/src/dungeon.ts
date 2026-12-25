@@ -32,6 +32,10 @@ const PRIMARY = 3;
 /** Fewer monsters in a group when each one is stronger (David, 2026-12-25). The worksheet says 1d3+2 for all. */
 const groupSize = (slot: number, dice: Dice) => (slot > PRIMARY ? dice.d(2) + 1 : slot === PRIMARY ? dice.d(3) + 1 : dice.d(3) + 2);
 
+/** The dungeon level's Primary Monster DL, and PM +1, which is the dungeon level itself. */
+export const primaryDl = (level: number): number => grid[level]![PRIMARY]!;
+export const topDl = (level: number): number => grid[level]![PRIMARY + 1]!;
+
 export function rollEncounter(level: number, kind: FightKind, treasure: boolean, wandering: boolean, dice: Dice): Encounter {
   const slot = dice.weighted(slotOdds[kind]!);
   const main = monsterAt(level, slot, dice);

@@ -99,7 +99,7 @@ test("totals agree with each other", () => {
 const four = (dice: Dice) => [fighter(dice), fighter(dice), fighter(dice), fighter(dice)];
 const statue = dummy({ ac: 14, hp: 5000, melee: null, ranged: null });
 
-test("a hurt party runs, but someone down is not enough on its own", () => {
+test("a hurt party runs, but someone down is not enough against fewer enemies", () => {
   const dice = new Dice();
   dice.seed(9);
   const fight = new Fight(dice);
@@ -113,7 +113,7 @@ test("a hurt party runs, but someone down is not enough on its own", () => {
   expect(fight.run(party, [dummy({ ac: 5, hp: 60, melee: null, ranged: null })], cautious, new Stats(), null)).toBe("won");
 });
 
-test("a party runs when a character is dead, and cannot leave more fallen than it can carry", () => {
+test("a party runs when a character is dead, or someone is down and the enemy has the numbers", () => {
   const dice = new Dice();
   dice.seed(10);
   const party = four(dice);
@@ -122,11 +122,43 @@ test("a party runs when a character is dead, and cannot leave more fallen than i
   party[0]!.hp = 0;
   expect(new Fight(dice).run(party, [statue], cautious, new Stats(), null)).toBe("fled");
   party[0]!.dead = false;
-  party[1]!.hp = party[2]!.hp = 0;
-  // Three down, one standing: it has to stay and fight.
-  const fight = new Fight(dice);
-  expect(fight.run(party, [dummy({ ac: 5, hp: 60, melee: null, ranged: null })], cautious, new Stats(), null)).toBe("won");
-  expect(fight.rounds).toBeGreaterThan(1);
+  const slow = { ...statue };
+  const stats = new Stats();
+  expect(new Fight(dice).run(party, [slow, slow, slow], cautious, stats, null)).toBe("fled");
+  expect(stats.ran).toEqual([0, 0, 0, 1, 0]);
+});
+
+test("each character who can walk carries one who cannot, the most experienced first, and the rest are left", () => {
+  const dice = new Dice();
+  dice.seed(10);
+  const party = four(dice);
+  for (const c of party) Object.assign(c, { maxHp: 100, hp: 0 });
+  party[0]!.hp = 100;
+  party[2]!.xp = 1000;
+  const stats = new Stats();
+  expect(new Fight(dice).run(party, [statue], cautious, stats, null)).toBe("fled");
+  expect(party.map((c) => c.dead)).toEqual([false, true, false, true]);
+  expect(stats.leftBehind).toBe(2);
+});
+
+test("a party runs on sight from strong monsters in number, but not from fewer or weaker ones", () => {
+  const dice = new Dice();
+  dice.seed(12);
+  const weak = (dl: number) => dummy({ dl, ac: 5, hp: 1, melee: null, ranged: null });
+  const meet = (...dls: number[]) => {
+    const party = four(dice);
+    for (const c of party) Object.assign(c, { maxHp: 100, hp: 100 });
+    const fight = new Fight(dice);
+    // Dungeon level 5: its Primary DL is 4.
+    fight.tooStrong = [5, 4];
+    return fight.run(party, dls.map(weak), cautious, new Stats(), null);
+  };
+  expect(meet(5, 5, 5)).toBe("fled");
+  expect(meet(4, 4, 4, 4)).toBe("fled");
+  expect(meet(5, 5)).toBe("won");
+  expect(meet(4, 4, 4)).toBe("won");
+  expect(meet(3, 3, 3, 3, 3)).toBe("won");
+  expect(meet(6, 2, 2, 2)).toBe("won");
 });
 
 test("saving a dying ally comes before attacking", () => {

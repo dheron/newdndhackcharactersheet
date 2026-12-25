@@ -126,15 +126,22 @@ What a rest restores comes from the handbook: short rest 1 hour, long rest 8 hou
 
 David's rules:
 
-- The party runs once it is below half of its total hit points, or once a character is dead.
-- A character who is down is not a reason to run. The others try to save them.
-- The party Disengages, so nobody is attacked on the way out. It gets no XP or treasure from that fight.
+The party runs (the last three rules are from 2026-12-25):
+
+- once it is below half of its total hit points
+- once a character is dead
+- on sight, from 3 or more monsters at or above the dungeon level, or 4 or more at or above the Primary Monster DL
+- once someone is down and at least as many enemies as characters are standing
+- when there is an enemy left that nobody can hurt
+
+And when it does:
+
+- Running always works. The party Disengages, so nobody is attacked on the way out. It gets no XP or treasure from that fight.
+- Each character who can walk carries one who cannot. Anyone over that is left behind and dies.
+- The party recovers the magic items of the dead and shares them out at once, even from anyone left behind. They are lost only with someone who was swallowed or sent away. If someone can raise the dead, a body the party has keeps its items until the next long rest.
 
 Filled in by Claude, to be confirmed:
 
-- Nobody is left behind alive. Each standing character can carry one fallen ally, so the party cannot leave while more are down than standing.
-- The dead are left behind with their armour.
-- The monsters do not chase.
 - Each turn, the wisest free ally tries to stabilise a dying character instead of attacking. A cautious party does so at once, a reckless one after the first failed check. A Paladin uses Lay on Hands first.
 
 ## Surprise
@@ -290,7 +297,7 @@ If most parties die early, few will reach the high levels. The report always sho
 ## Smaller defaults
 
 - Buying covers the handbook's armour table, a blunt weapon and a silvered one. Magic armour has to be found.
-- The party keeps a dead character's items. Replacements arrive with starting equipment, after the next long rest.
+- Replacements arrive with starting equipment, after the next long rest.
 - Raise Dead and similar spells are used when the party can cast them and pay for them.
 
 ## Gaps in the docs that affect results
@@ -331,8 +338,13 @@ If most parties die early, few will reach the high levels. The report always sho
 | The same, with control spells, and monsters' Counterspell and Dispel Magic | 57% | 15% | 0.9% | 0.02% |
 | The same, controlling whoever would survive an attack spell, and no Sleep on undead or constructs | 57% | 14% | 0.9% | 0.05% |
 | The same, with smaller groups of strong monsters | 74% | 35% | 4% | 0.1% |
+| The same, with the new rules for running, and the items of the dead recovered | 94% | 72% | 22% | 1.5% |
 
-No party reached level 20. Groups are still the main cause of failure. A party at full hit points loses 1% of its fights with a group at dungeon level 1, 18% at level 10 and 47% at level 15. With the worksheet's group sizes it was 4%, 27% and 58%.
+No party reached level 20. Groups are still the main cause of failure. A party at full hit points loses 0% of its fights with a group at dungeon level 1, 5% at level 10 and 20% at level 15. With the old rules for running it was 1%, 18% and 47%, and with the worksheet's group sizes before that 4%, 27% and 58%.
+
+Whole parties that are paralyzed, asleep or stunned cannot run. That is about 19% of wipes, most often to a Priest's Hold Person.
+
+Parties that start with a Fighter do best: 76% reach level 5, against 69% without one. Parties with a Wizard do worst: 66% against 75%. Turn Undead, Wild Shape, Bardic Inspiration and Aura of Protection are not in yet, so Clerics, Druids, Bards and Paladins are weaker than they should be.
 
 What gear is worth, 10,000 campaigns each, before control spells:
 

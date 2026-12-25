@@ -88,8 +88,13 @@ export class Stats {
   /** Turned to stone or left mindless, and how many never came back. Cursed, and cured. */
   stoned = 0;
   stoneLost = 0;
-  /** Held, swallowed or sent away when the party ran. */
+  /** Alive when the party ran without them: held, swallowed, sent away, or one too many to carry. */
   leftBehind = 0;
+  /** Why the party ran: a strong group on sight, a dead friend, too few hit points, someone down and outnumbered, or an enemy it cannot hurt. */
+  ran = [0, 0, 0, 0, 0];
+  /** Magic items on characters who died or were left: kept by the party, and lost. */
+  gearKept = 0;
+  gearLost = 0;
   cursed = 0;
   uncursed = 0;
   armourLost = 0;

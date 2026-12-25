@@ -253,3 +253,27 @@ test("one enemy nobody can hurt is enough to run, even beside others", () => {
   const party = [hero(dice, "fighter-great")];
   expect(new Fight(dice).run(party, [dummy(), dummy({ picky: true, guard: { immune: 1 } })], cautious, new Stats(), null)).toBe("fled");
 });
+
+test("a party that runs keeps the magic items of those it leaves, unless they were swallowed or sent away", () => {
+  const stats = new Stats();
+  const run = new Campaign(stats);
+  const inside = run as unknown as { party: Character[]; stash: Found[]; haul: number[]; fled: boolean; bury(): void };
+  const bury = inside.bury.bind(run);
+  const worn = (party: Character[]) => party.flatMap((c) => Object.values(c.worn).filter(Boolean)).length;
+  let ran = 0;
+  inside.bury = () => {
+    const before = worn(inside.party) + inside.stash.length;
+    const lost = stats.gearLost;
+    const dead = inside.party.filter((c) => c.dead).length;
+    const bodies = (inside as unknown as { bodies: Character[] }).bodies;
+    const kept = worn(bodies);
+    bury();
+    if (!inside.party.length) return;
+    // Nothing magic disappears or is copied.
+    expect(worn(inside.party) + inside.stash.length + worn((inside as unknown as { bodies: Character[] }).bodies) + stats.gearLost - lost).toBe(before + kept);
+    if (inside.fled && dead) ran++;
+  };
+  for (let i = 0; i < 300; i++) run.run(i, STYLES[i % 2]!);
+  expect(ran).toBeGreaterThan(100);
+  expect(stats.gearKept).toBeGreaterThan(stats.gearLost);
+}, 20_000);

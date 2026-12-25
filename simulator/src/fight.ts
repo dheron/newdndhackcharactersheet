@@ -6,7 +6,7 @@ import { wearWeapon, type Character, type Running, type Weapon } from "./charact
 import { LIMP, OUT, PINNED, SHAKY, check, clear, cure, mends, reachable, release, save } from "./conditions";
 import { MonsterSide, levelOf, sourceOf, type Foe, type Log } from "./foes";
 import { beheads, type Found, type Gear } from "./magic";
-import type { Monster } from "./monsters";
+import { MONSTERS, type Monster } from "./monsters";
 import type { Dice } from "./rng";
 import { SETTINGS, type Style } from "./settings";
 import { SPELLS, averagePart, rollPart, spellByName, type Damage, type Part, type SaveKind, type Spell } from "./spells";
@@ -18,6 +18,10 @@ export type { Log } from "./foes";
 export class Fight extends MonsterSide {
   /** Gold for spells that use up diamonds; the campaign sets it and reads it back. */
   gold = 0;
+  /** The party runs on sight from 3 or more monsters of the first DL, or 4 or more of the second (David). The campaign sets them. */
+  tooStrong: [number, number] = [Infinity, Infinity];
+  /** Left behind inside a monster or on another plane, so nobody can reach what they carry. */
+  readonly beyond: Character[] = [];
   /** This is the party's first turn against surprised monsters, so Backstab works. */
   private unaware = false;
 
@@ -28,7 +32,7 @@ export class Fight extends MonsterSide {
   /** A fight that never happened: won, and nobody hurt. */
   skip(): Outcome {
     this.rounds = this.downs = this.deaths = 0;
-    this.left.length = 0;
+    this.left.length = this.beyond.length = 0;
     this.surprised = this.ambush = false;
     return "won";
   }
@@ -41,7 +45,7 @@ export class Fight extends MonsterSide {
     this.L = log;
     this.n = monsters.length;
     this.rounds = this.downs = this.deaths = 0;
-    this.left.length = 0;
+    this.left.length = this.beyond.length = 0;
     this.opened.length = 0;
     this.gale = 0;
     this.shell = null;
@@ -76,6 +80,7 @@ export class Fight extends MonsterSide {
     if (holy) for (const c of party) c.blessed = c === holy || (c.front && holy.front);
     this.picky = monsters.some((m) => m.guard !== null);
     this.stumped = false;
+    this.fresh = true;
     const luck = dice.d(SETTINGS.surpriseDie);
     this.ambush = luck === 1;
     this.surprised = luck === SETTINGS.surpriseDie;
@@ -148,19 +153,27 @@ export class Fight extends MonsterSide {
   private partySide(party: Character[], style: Style, stats: Stats, log: Log): Outcome | null {
     this.upkeep(false);
     if (this.lost()) return "lost";
-    // The party Disengages, so leaving provokes no opportunity attacks (David). Each standing character
-    // can carry one of the fallen, so the party cannot leave while more are down than standing.
-    // It does not wait for anyone who is held, swallowed or sent away (David).
-    if (this.retreats && this.wantsOut(party) && canCarry(party)) {
-      for (const c of party) if (!c.dead && !c.stone && c.state & PINNED) {
-        if (log) log(`    ${c.build.name} cannot get away and is left behind`);
-        this.die(c, stats, c.ails.find((a) => a.state & PINNED)?.by?.def ?? null, null);
+    // The party Disengages, so leaving provokes no opportunity attacks, and running always works (David).
+    // Each character who can walk carries one who cannot. Whoever is held, swallowed, sent away or one too many to carry is left (David).
+    const why = this.retreats && party.some(walks) ? this.wantsOut(party) : -1;
+    if (why >= 0) {
+      stats.ran[why]!++;
+      const leave = (c: Character, how: string) => {
+        if (log) log(`    ${c.build.name} ${how} and is left behind`);
+        if (c.state & (C.SWALLOWED | C.GONE)) this.beyond.push(c);
+        this.die(c, stats, (c.hp > 0 ? c.ails.find((a) => a.state & (PINNED | OUT))?.by?.def : null) ?? MONSTERS[c.downedBy] ?? null, null);
         this.left.push(c);
         stats.leftBehind++;
-      }
-      if (log) log("    The party disengages and runs");
+      };
+      for (const c of party) if (!c.dead && !c.stone && c.state & PINNED) leave(c, "cannot get away");
+      const load = party.filter(needsCarrying);
+      // The most experienced are carried first.
+      load.sort((x, y) => y.xp - x.xp);
+      for (const c of load.slice(party.filter(walks).length)) leave(c, "cannot be carried");
+      if (log) log(`    The party disengages and runs: ${WHY[why]}`);
       return "fled";
     }
+    this.fresh = false;
     this.announce(party, style, log);
     const won = this.partyTurn(party, style, stats, log);
     this.unaware = false;
@@ -170,18 +183,36 @@ export class Fight extends MonsterSide {
     return null;
   }
 
-  /** Below half of the party's total hit points, or someone is dead. Someone down is not a reason to leave (David). */
-  private wantsOut(party: Character[]): boolean {
+  /** Why the party wants to leave, as a place in WHY, or -1 to stay (David's rules). */
+  private wantsOut(party: Character[]): number {
     let hp = 0;
     let max = 0;
+    let down = 0;
+    let up = 0;
+    let enemies = 0;
+    let top = 0;
+    let strong = 0;
+    for (let i = 0; i < this.n; i++) {
+      const f = this.foes[i]!;
+      if (f.hp <= 0 || f.state & F.GONE) continue;
+      enemies++;
+      if (f.def.dl >= this.tooStrong[0]) top++;
+      if (f.def.dl >= this.tooStrong[1]) strong++;
+    }
+    if (this.fresh && (top >= 3 || strong >= 4)) return 0;
     const revive = party.some((c) => c.dead) && party.some((c) => c.hp > 0 && this.healChoices(c, true).length > 0);
     for (const c of party) {
-      if (c.dead && !revive) return true;
+      if (c.dead && !revive) return 1;
+      if (!c.dead && !c.stone) c.hp > 0 ? up++ : down++;
       hp += c.hp;
       max += c.maxHp + c.maxLost;
     }
-    return hp < max * SETTINGS.retreatBelow || (this.picky && this.hopeless(party));
+    if (hp < max * SETTINGS.retreatBelow) return 2;
+    if (down > 0 && enemies >= up) return 3;
+    return this.picky && this.hopeless(party) ? 4 : -1;
   }
+  /** The party has not had a turn yet. */
+  private fresh = true;
   /** Some monster in this fight shrugs off some weapons. */
   private picky = false;
   private stumped = false;
@@ -1448,18 +1479,13 @@ function counterSlot(slots: number[], level: number): number {
   return any;
 }
 
-/** Can the characters who are free to go carry everyone who is down or cannot move? */
-function canCarry(party: Character[]): boolean {
-  let spare = 0;
-  let going = false;
-  for (const c of party) {
-    if (c.dead || c.stone || c.state & PINNED) continue;
-    if (c.hp > 0) going = true;
-    if (c.state & C.FLEEING) continue;
-    spare += c.hp > 0 && !(c.state & (LIMP | C.TRANCE | C.SONG)) ? 1 : -1;
-  }
-  return going && spare >= 0;
-}
+const WHY = ["the enemy is too strong", "someone is dead", "too many hit points are gone", "someone is down and the enemy has the numbers", "nobody can hurt what is left"];
+/** Free to go and able to help someone along. */
+const walks = (c: Character) => !c.dead && !c.stone && c.hp > 0 && !(c.state & (PINNED | LIMP | C.TRANCE | C.SONG | C.FLEEING));
+/** Alive and free to be moved, but going nowhere alone. Whoever is fleeing in terror gets away without help. */
+const needsCarrying = (c: Character) => !c.dead && !c.stone && !(c.state & (PINNED | C.FLEEING)) && !walks(c);
+/** How many magic items a character has on. */
+export const magicOn = (c: Character) => Object.values(c.worn).filter(Boolean).length;
 
 /** The slot to use: the highest left, or the lowest that works. 0 when there is none. */
 export function slotFor(c: Character, s: Spell, high: boolean): number {
