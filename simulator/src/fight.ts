@@ -1706,11 +1706,12 @@ export class Fight extends MonsterSide {
     if (!shape.acted) {
       shape.acted = true;
       if (kit.presence) for (const f of up) this.sway(c, f, kit.presence);
-      const act = Object.values(kit.acts).find((a) => a.uses === 1 && (a.reach === "two" || a.reach === "one"));
-      if (act) {
+      const [name, act] = Object.entries(kit.acts).find(([, a]) => a.uses === 1 && (a.reach === "two" || a.reach === "one")) ?? [];
+      if (act && up.length) {
+        if (this.L) this.L(`    ${c.build.name} uses ${name}`);
         up.sort((a, b) => b.def.danger - a.def.danger);
         for (const f of up.slice(0, act.reach === "two" ? 2 : 1)) for (const x of act.effects) this.sway(c, f, x);
-        return up.length ? Infinity : 0;
+        return Infinity;
       }
     }
     const held = up.find((f) => f.holder === c && f.heldBy === BEAST);
