@@ -17,7 +17,8 @@ export interface Build {
   name: string;
   row: "front" | "back";
   style: string;
-  stats: Stat[];
+  /** The order its player rolls in (David). A list within the list is rolled in random order. */
+  stats: (Stat | Stat[])[];
   choiceOne: string;
   /** In order of preference: the first the character is strong enough for. */
   choiceTwo: string[];
@@ -168,8 +169,15 @@ const pickPath = (list: Path[], multi: number, dice: Dice): Path => {
   let left = dice.next() * many.reduce((n, p) => n + share(p), 0);
   return many.find((p) => (left -= share(p)) < 0) ?? many.at(-1)!;
 };
-/** The order to roll in: what the build needs, then the rest. */
-export const order = (b: Build): Stat[] => [...new Set([...b.needs.map(([k]) => k), ...b.stats])];
+/** The order to roll in: David's for one class, and what it needs and then the rest for a combination. */
+export function order(b: Build, dice: Dice): Stat[] {
+  const mixed = b.stats.flatMap((s) => {
+    if (!Array.isArray(s)) return [s];
+    const left = [...s];
+    return s.map(() => left.splice((dice.next() * left.length) | 0, 1)[0]!);
+  });
+  return b.classes.length > 1 ? [...new Set([...b.needs.map(([k]) => k), ...mixed])] : mixed;
+}
 
 /** Rolls six scores one at a time. roll gives a score with its racial modifier. */
 export function follow(raceId: number, dice: Dice, place: (order: Stat[]) => void, roll: (s: Stat, round: number) => number): { build: Build; scores: Scores; meant: Build } {
@@ -178,7 +186,7 @@ export function follow(raceId: number, dice: Dice, place: (order: Stat[]) => voi
   let path = first;
   const way = dice.pick(path.ways);
   const meant = way;
-  let queue = order(way);
+  let queue = order(way, dice);
   place(queue);
   const known: Known = {};
   for (let round = 0; round < 6; round++) {
@@ -197,7 +205,7 @@ export function follow(raceId: number, dice: Dice, place: (order: Stat[]) => voi
     if (!to.length) continue;
     path = pickPath(to, highs.length > 1 ? SETTINGS.multiclassTurn : SETTINGS.multiclass, dice);
     const ok = path.kind === "simple" ? path.ways.filter(uses) : tempting(path, first, known).filter(uses);
-    queue = order(dice.pick(ok)).filter((k) => known[k] === undefined);
+    queue = order(dice.pick(ok), dice).filter((k) => known[k] === undefined);
   }
   const scores = known as Scores;
   return { build: settle(path, first, way, paths, scores, dice), scores, meant };

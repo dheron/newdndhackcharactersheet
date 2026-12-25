@@ -11,9 +11,9 @@ Two builds for each class, three for the Fighter and one for the Thief. Weapons 
 
 **The scores decide.** The build is only an idea until the scores are rolled. The player checks it after each roll and turns to another class if the rolls point there (David). The details are in \`docs/simulator-plan.md\`.
 
-**Multiclass.** The first idea is a combination a quarter of the time, and other players take one when two scores turn out 17 or more (David). About 24% end up multiclass. Rangers, Paladins and Barbarians are only open to players who wanted one of the three or a Fighter, and Bards to players who wanted a Bard or a Thief (David). The 20 combinations in the handbook are put together from the builds below: weapons from the best fighting class, spells from each casting class.
+**Multiclass.** The first idea is a combination a quarter of the time, and other players take one when two scores turn out 17 or more (David). About 23% end up multiclass. Rangers, Paladins and Barbarians are only open to players who wanted one of the three or a Fighter, and Bards to players who wanted a Bard or a Thief (David). The 20 combinations in the handbook are put together from the builds below: weapons from the best fighting class, spells from each casting class.
 
-**Stats.** The scores a build needs are rolled first, then the rest in this order. Needs: Fighter STR or DEX, Thief DEX, Wizard INT, Cleric and Druid WIS, Ranger WIS with STR or DEX, Bard INT with STR or DEX, Paladin STR, WIS and CHA, Barbarian STR, CON and a DEX that adds to AC. A combination needs what each of its classes needs. A Human or Half-Elf puts its two +1s on the second and third stats rolled. Race is random.
+**Stats.** The scores are rolled in this order (David; the two Wizard orders are Claude's). A combination rolls every score it needs first, then the rest. Needs: Fighter STR or DEX, Thief DEX, Wizard INT, Cleric and Druid WIS, Ranger WIS with STR or DEX, Bard INT with STR or DEX, Paladin STR, WIS and CHA, Barbarian STR, CON and a DEX that adds to AC. A combination needs what each of its classes needs. A Human or Half-Elf puts its two +1s on the second and third stats rolled. Race is random.
 
 **Random picks.** Each time a character learns or prepares a spell, there is a 50% chance it takes a random combat spell from its class list instead of the next one on the priority list. That way every combat spell gets tested. The rules below describe the other half.
 
@@ -31,7 +31,7 @@ let cls = "";
 for (const b of builds) {
   if (b.cls !== cls) out.push(`## ${(cls = b.cls)}\n`);
   const arms = [b.weapon, b.offHand && `${b.offHand} in the other hand`, b.shield && "Shield", b.meleeWeapon && `${b.meleeWeapon} when an enemy gets close`].filter(Boolean).join(", ");
-  out.push(`### ${b.name}\n\n${b.style}\n\n- **Stats:** ${b.stats.join(", ")}\n- **Weapons:** ${arms}\n- **Starting armour:** ${b.armour.length ? b.armour.join(", or ") : "none"}${b.specialization ? `\n- **Weapon Specialization:** ${b.specialization}` : ""}`);
+  out.push(`### ${b.name}\n\n${b.style}\n\n- **Stats:** ${b.stats.map((s) => (Array.isArray(s) ? `then ${s.join(", ")} in random order` : s)).join(", ")}\n- **Weapons:** ${arms}\n- **Starting armour:** ${b.armour.length ? b.armour.join(", or ") : "none"}${b.specialization ? `\n- **Weapon Specialization:** ${b.specialization}` : ""}`);
   if (b.spells) out.push(`\n| Spell level | Priority, first to last |\n| :---- | :---- |\n${Object.entries(b.spells).map(([l, s]) => `| ${l} | ${s.join(", ")} |`).join("\n")}`);
   if (b.secrets) out.push(`\n**Magical Secrets,** at levels 4, 8, 12, 16 and 19: ${b.secrets.join(", ")}`);
   out.push("");

@@ -53,7 +53,9 @@ const midway = (levels: number[]): Depth => {
   const dice = new Dice();
   dice.seed(7);
   x.party = levels.map((l) => {
-    const c = newCharacter(dice);
+    // One class each: the classes of a combination can stand a level apart on the same XP.
+    let c = newCharacter(dice);
+    while (c.classes.length > 1) c = newCharacter(dice);
     c.xp = xpFor(c.classes, l);
     levelUp(c, dice);
     c.hp = c.maxHp;

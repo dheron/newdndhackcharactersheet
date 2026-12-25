@@ -8,9 +8,9 @@ Two builds for each class, three for the Fighter and one for the Thief. Weapons 
 
 **The scores decide.** The build is only an idea until the scores are rolled. The player checks it after each roll and turns to another class if the rolls point there (David). The details are in `docs/simulator-plan.md`.
 
-**Multiclass.** The first idea is a combination a quarter of the time, and other players take one when two scores turn out 17 or more (David). About 24% end up multiclass. Rangers, Paladins and Barbarians are only open to players who wanted one of the three or a Fighter, and Bards to players who wanted a Bard or a Thief (David). The 20 combinations in the handbook are put together from the builds below: weapons from the best fighting class, spells from each casting class.
+**Multiclass.** The first idea is a combination a quarter of the time, and other players take one when two scores turn out 17 or more (David). About 23% end up multiclass. Rangers, Paladins and Barbarians are only open to players who wanted one of the three or a Fighter, and Bards to players who wanted a Bard or a Thief (David). The 20 combinations in the handbook are put together from the builds below: weapons from the best fighting class, spells from each casting class.
 
-**Stats.** The scores a build needs are rolled first, then the rest in this order. Needs: Fighter STR or DEX, Thief DEX, Wizard INT, Cleric and Druid WIS, Ranger WIS with STR or DEX, Bard INT with STR or DEX, Paladin STR, WIS and CHA, Barbarian STR, CON and a DEX that adds to AC. A combination needs what each of its classes needs. A Human or Half-Elf puts its two +1s on the second and third stats rolled. Race is random.
+**Stats.** The scores are rolled in this order (David; the two Wizard orders are Claude's). A combination rolls every score it needs first, then the rest. Needs: Fighter STR or DEX, Thief DEX, Wizard INT, Cleric and Druid WIS, Ranger WIS with STR or DEX, Bard INT with STR or DEX, Paladin STR, WIS and CHA, Barbarian STR, CON and a DEX that adds to AC. A combination needs what each of its classes needs. A Human or Half-Elf puts its two +1s on the second and third stats rolled. Race is random.
 
 **Random picks.** Each time a character learns or prepares a spell, there is a 50% chance it takes a random combat spell from its class list instead of the next one on the priority list. That way every combat spell gets tested. The rules below describe the other half.
 
@@ -30,7 +30,7 @@ Two builds for each class, three for the Fighter and one for the Thief. Weapons 
 
 Holds the front line and hits the most dangerous enemy.
 
-- **Stats:** STR, CON, DEX, WIS, INT, CHA
+- **Stats:** STR, CON, DEX, then WIS, INT, CHA in random order
 - **Weapons:** Two-handed Sword
 - **Starting armour:** Chain Mail, or Chain Shirt
 - **Weapon Specialization:** melee
@@ -39,7 +39,7 @@ Holds the front line and hits the most dangerous enemy.
 
 Holds the front line behind the best armour the party can buy.
 
-- **Stats:** STR, CON, DEX, WIS, INT, CHA
+- **Stats:** STR, CON, DEX, then WIS, INT, CHA in random order
 - **Weapons:** Long Sword, Shield
 - **Starting armour:** Chain Shirt
 - **Weapon Specialization:** melee
@@ -48,7 +48,7 @@ Holds the front line behind the best armour the party can buy.
 
 Shoots from the back line. Draws a sword when an enemy gets through.
 
-- **Stats:** DEX, CON, STR, WIS, INT, CHA
+- **Stats:** DEX, CON, STR, then WIS, INT, CHA in random order
 - **Weapons:** Long Bow, Long Sword when an enemy gets close
 - **Starting armour:** Leather
 - **Weapon Specialization:** ranged
@@ -59,7 +59,7 @@ Shoots from the back line. Draws a sword when an enemy gets through.
 
 Front line. Uses Reckless Attack.
 
-- **Stats:** STR, CON, DEX, WIS, INT, CHA
+- **Stats:** STR, DEX, CON, then WIS, INT, CHA in random order
 - **Weapons:** Great Axe
 - **Starting armour:** none
 
@@ -67,7 +67,7 @@ Front line. Uses Reckless Attack.
 
 Front line. Relies on double Dexterity for AC, so uses Reckless Attack less.
 
-- **Stats:** DEX, CON, STR, WIS, INT, CHA
+- **Stats:** STR, DEX, CON, then WIS, INT, CHA in random order
 - **Weapons:** Long Sword, Shield
 - **Starting armour:** none
 
@@ -77,7 +77,7 @@ Front line. Relies on double Dexterity for AC, so uses Reckless Attack less.
 
 Front line. Protects and heals.
 
-- **Stats:** STR, WIS, CON, CHA, DEX, INT
+- **Stats:** STR, WIS, CON, CHA, then DEX, INT in random order
 - **Weapons:** Long Sword, Shield
 - **Starting armour:** Chain Shirt
 
@@ -93,7 +93,7 @@ Front line. Protects and heals.
 
 Front line. Spends slots on smites.
 
-- **Stats:** STR, CON, WIS, CHA, DEX, INT
+- **Stats:** STR, WIS, CON, CHA, then DEX, INT in random order
 - **Weapons:** Two-handed Sword
 - **Starting armour:** Chain Mail, or Chain Shirt
 
@@ -111,7 +111,7 @@ Front line. Spends slots on smites.
 
 Shoots from the back line.
 
-- **Stats:** DEX, CON, WIS, STR, INT, CHA
+- **Stats:** DEX, WIS, CON, STR, then INT, CHA in random order
 - **Weapons:** Long Bow, Long Sword when an enemy gets close
 - **Starting armour:** Leather
 
@@ -127,7 +127,7 @@ Shoots from the back line.
 
 Front line with a weapon in each hand.
 
-- **Stats:** STR, CON, DEX, WIS, INT, CHA
+- **Stats:** STR, CON, WIS, DEX, then INT, CHA in random order
 - **Weapons:** Long Sword, Long Sword in the other hand
 - **Starting armour:** Scale Mail
 
@@ -145,7 +145,7 @@ Front line with a weapon in each hand.
 
 Front line. Strengthens the party, then fights.
 
-- **Stats:** STR, WIS, CON, DEX, CHA, INT
+- **Stats:** WIS, STR, CON, then DEX, INT, CHA in random order
 - **Weapons:** Long Sword, Shield
 - **Starting armour:** Scale Mail
 
@@ -163,7 +163,7 @@ Front line. Strengthens the party, then fights.
 
 Back line. Healing comes before attacking.
 
-- **Stats:** WIS, CON, DEX, STR, CHA, INT
+- **Stats:** WIS, then STR, DEX, CON, INT in random order, CHA
 - **Weapons:** Light Crossbow, Long Sword when an enemy gets close
 - **Starting armour:** Chain Mail, or Scale Mail
 
@@ -183,7 +183,7 @@ Back line. Healing comes before attacking.
 
 Back line. Area damage and control.
 
-- **Stats:** WIS, CON, DEX, STR, INT, CHA
+- **Stats:** WIS, CON, DEX, then STR, INT, CHA in random order
 - **Weapons:** Sling, Quarterstaff when an enemy gets close
 - **Starting armour:** Hide
 
@@ -201,7 +201,7 @@ Back line. Area damage and control.
 
 Front line. Toughens itself, then fights. Wild Shape is added later.
 
-- **Stats:** WIS, STR, CON, DEX, INT, CHA
+- **Stats:** WIS, STR, CON, then DEX, INT, CHA in random order
 - **Weapons:** Mace, Shield
 - **Starting armour:** Hide
 
@@ -221,7 +221,7 @@ Front line. Toughens itself, then fights. Wild Shape is added later.
 
 Back line. Control and healing.
 
-- **Stats:** INT, DEX, CON, WIS, STR, CHA
+- **Stats:** DEX, INT, CHA, then STR, CON, WIS in random order
 - **Weapons:** Heavy Crossbow, Long Sword when an enemy gets close
 - **Starting armour:** Chain Shirt
 
@@ -240,7 +240,7 @@ Back line. Control and healing.
 
 Front line. Protects itself, then fights.
 
-- **Stats:** STR, INT, CON, DEX, WIS, CHA
+- **Stats:** STR, INT, CHA, then DEX, CON, WIS in random order
 - **Weapons:** Two-handed Sword
 - **Starting armour:** Chain Mail, or Chain Shirt
 
@@ -261,7 +261,7 @@ Front line. Protects itself, then fights.
 
 Shoots from the back line.
 
-- **Stats:** DEX, CON, STR, INT, WIS, CHA
+- **Stats:** DEX, INT, WIS, STR, then CON, CHA in random order
 - **Weapons:** Light Crossbow, Rapier when an enemy gets close
 - **Starting armour:** Leather
 

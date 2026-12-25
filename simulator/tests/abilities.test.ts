@@ -271,12 +271,33 @@ test("every ability that is modelled comes up, and long campaigns leave nobody i
       }
     }
   const quiet = MONSTERS.flatMap((m) => Object.entries(KITS[m.name] ?? {}).filter(([k]) => counted(m.name, k) && stats.trick.uses[abilityId(m.name, k)] === 0).map(([k]) => `${m.name}: ${k}`));
-  // Too rare to count on here. The Balor's Sword needs a critical hit, and Create Specter needs a wraith to kill someone while the others fight on: both have a test below, as does the Thief's Backstab, which needs surprise. The Barbed Devil throws flame only when a control spell keeps it from reaching anyone: its claws and tail are better.
-  const rare = ["Death Knight: Reflect Spell", "Carrion Ghast: Feast", "Goblin Boss: Redirect Attack", "Spirit Naga: Poison", "Drow Priestess: Sleep Dart", "Will-o'-Wisp: Consume Life", "Stirge: Blood Drain", "Gnoll: Rampage", "Assassin: Backstab", "Barbed Devil: Hurl Flame", "Balor: Balor's Sword", "Wraith: Create Specter", "Thief: Backstab"];
+  // Too rare to count on here. The Balor's Sword needs a critical hit, and Create Specter needs a wraith to kill someone while the others fight on: both have a test below, as does the Thief's Backstab, which needs surprise, and the Goblin Boss's Opportunist, which needs advantage and comes up in about 1 fight in 16. The Barbed Devil throws flame only when a control spell keeps it from reaching anyone: its claws and tail are better.
+  const rare = ["Death Knight: Reflect Spell", "Carrion Ghast: Feast", "Goblin Boss: Redirect Attack", "Goblin Boss: Opportunist", "Spirit Naga: Poison", "Drow Priestess: Sleep Dart", "Will-o'-Wisp: Consume Life", "Stirge: Blood Drain", "Gnoll: Rampage", "Assassin: Backstab", "Barbed Devil: Hurl Flame", "Balor: Balor's Sword", "Wraith: Create Specter", "Thief: Backstab"];
   // Only slashing weapons split them, which do them no damage, so characters switch to something blunt.
   rare.push("Ochre Jelly: Split", "Black Pudding: Split");
   expect(quiet.filter((x) => !rare.includes(x))).toEqual([]);
   expect(SPELLS.length).toBeGreaterThan(0);
+}, 60_000);
+
+test("a goblin boss makes the most of advantage", () => {
+  const stats = new Stats();
+  const dice = new Dice();
+  dice.seed(14);
+  const level = new Campaign(new Stats(), { startLevel: 12, noItems: true });
+  let fights = 0;
+  for (let i = 0; fights < 200; i++) {
+    level.run(i * 7, STYLES[i % 2]!);
+    if (level.party.length < 4) continue;
+    fights++;
+    for (const c of level.party) {
+      c.maxHp = c.hp = 300;
+      c.dead = c.stone = c.dying = false;
+      c.ac = 10;
+      c.main.hit = 0;
+    }
+    new Fight(dice, i % 3 > 0).run(level.party, [by("Goblin Boss"), { ...by("Goblin Boss") }], STYLES[i % 2]!, stats, null);
+  }
+  expect(stats.trick.uses[abilityId("Goblin Boss", "Opportunist")]).toBeGreaterThan(5);
 }, 60_000);
 
 test("a thief backstabs a surprised party", () => {

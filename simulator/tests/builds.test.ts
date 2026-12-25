@@ -23,7 +23,7 @@ test("two builds for each class, three for the Fighter and one for the Thief", (
 
 for (const b of BUILDS)
   test(`${b.name}: stats, equipment and spells are all in the handbook`, () => {
-    expect([...b.stats].sort()).toEqual([...STATS].sort());
+    expect(b.stats.flat().sort()).toEqual([...STATS].sort());
     for (const kit of [b, ...(b.small ? [b.small] : [])]) {
       expect(startingOptions[b.cls].choiceOne).toContain(kit.choiceOne);
       for (const o of kit.choiceTwo) expect(startingOptions[b.cls].choiceTwo).toContain(o);
@@ -221,8 +221,27 @@ test("David's own examples come out as he said", () => {
   for (const x of becomes("Elf (Drow)", six(12, 18, 10, 11, 15, 7))) expect(x).toMatch(/Ranger|Thief|Fighter/);
 });
 
-test("the scores a build lives by are rolled first", () => {
-  expect(order(BUILDS.find((b) => b.id === "paladin-great")!).slice(0, 3)).toEqual(["STR", "WIS", "CHA"]);
-  expect(order(BUILDS.find((b) => b.id === "wizard-blaster")!)[0]).toBe("INT");
-  for (const b of [...BUILDS, ...COMBOS.flat()]) expect(new Set(order(b)).size).toBe(6);
+test("scores are rolled in David's order", () => {
+  const dice = new Dice();
+  dice.seed(12);
+  const says: Record<string, string> = {
+    "fighter-great": "STR CON DEX ?", "fighter-shield": "STR CON DEX ?", "fighter-archer": "DEX CON STR ?", "thief-sniper": "DEX INT WIS STR ?", "wizard-blaster": "INT CON DEX WIS STR CHA", "wizard-control": "INT DEX CON WIS STR CHA",
+    "cleric-healer": "WIS ? CHA", "cleric-war": "WIS STR CON ?", "druid-caster": "WIS CON DEX ?", "druid-shield": "WIS STR CON ?", "barbarian-great": "STR DEX CON ?", "barbarian-shield": "STR DEX CON ?",
+    "paladin-shield": "STR WIS CON CHA ?", "paladin-great": "STR WIS CON CHA ?", "ranger-two": "STR CON WIS DEX ?", "ranger-archer": "DEX WIS CON STR ?", "bard-blade": "STR INT CHA ?", "bard-caster": "DEX INT CHA ?",
+  };
+  for (const b of BUILDS) {
+    const [start, end] = says[b.id]!.split("?").map((x) => x.trim());
+    const seen = new Set<string>();
+    for (let i = 0; i < 1000; i++) {
+      const o = order(b, dice).join(" ");
+      expect(o.startsWith(start!) && o.endsWith(end ?? ""), `${b.id} ${o}`).toBe(true);
+      seen.add(o);
+    }
+    // Every order of the scores left to chance turns up.
+    const loose = says[b.id]!.includes("?") ? 7 - says[b.id]!.split(" ").length : 1;
+    expect(seen.size, b.id).toBe([1, 1, 2, 6, 24][loose]);
+  }
+  for (const b of [...BUILDS, ...COMBOS.flat()]) expect(new Set(order(b, dice)).size).toBe(6);
+  // A combination starts with every score it needs.
+  for (const b of COMBOS.flat()) expect(new Set(order(b, dice).slice(0, b.needs.length))).toEqual(new Set(b.needs.map(([k]) => k)));
 });
