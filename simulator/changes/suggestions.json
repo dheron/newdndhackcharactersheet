@@ -1,0 +1,23 @@
+{
+  "Priest": {"abilities": {"Spells": {"spells": "Command, Cure Wounds, Spiritual Hammer, Dispel Magic"}}},
+  "Mummy": {"abilities": {"Dreadful Glare": {"free": null, "uses": 1}}},
+  "Basilisk": {"abilities": {"Petrifying Gaze": {"reach": "front", "by": null}}},
+  "Gelatinous Cube": {"abilities": {"Engulf": {"free": null}}},
+  "Harpy": {"abilities": {"Luring Song": {"repeat": "spell"}}},
+  "Archmage": {"dl": 9},
+  "Court Wizard": {"abilities": {"Spells": {"spells": "Charm Person, Magic Missile, Fireball, Counterspell, Dispel Magic"}}},
+  "Hedge Wizard": {"abilities": {"Spells": {"spells": "Charm Person, Magic Missile"}}},
+  "Cockatrice": {"abilities": {"Petrifying Bite": {"mod": 4}}},
+  "Gorgon": {"abilities": {"Petrifying Breath": {"by": null}}},
+  "Intellect Devourer": {"abilities": {"Devour Intellect": {"free": null}}},
+  "Ankheg": {"abilities": {"Acid Spray": {"dmg": [2, 6, 0, "acid"]}}},
+  "Roper": {"dl": 9},
+  "Scarecrow": {"abilities": {"Whispering Aura": null}},
+  "Cult Fanatic": {"hp": 28},
+  "Orc Shaman": {"hp": 35},
+  "Druid": {"hp": 45},
+  "Cult Leader": {"hp": 75},
+  "Drow Priestess": {"hp": 75},
+  "Mind Flayer": {"abilities": {"Mind Blast": {"rounds": 1}}},
+  "Bullywug": {"abilities": {"Leaping Strike": null}}
+}

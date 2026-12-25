@@ -11,6 +11,7 @@ import { Dice } from "../src/rng";
 import { STYLES } from "../src/settings";
 import { SPELLS, spellByName } from "../src/spells";
 import { Stats } from "../src/stats";
+import suggestions from "../changes/suggestions.json";
 import { OBJECTS, SUMMONS, conjure } from "../src/summons";
 
 const text = new Map<string, string>();
@@ -135,6 +136,16 @@ test("--changes sets what it names and leaves the rest", () => {
   expect(KITS.Harpy!["Luring Song"]!.acts!["Luring Song"]!.uses).toBeUndefined();
   const spells = adjust(KITS.Priest!.Spells as never, { spells: "Command, Cure Wounds", slots: "3,1" }) as { magic: { spells: string[]; slots: number[] }[] };
   expect(spells.magic[0]).toMatchObject({ spells: ["Command", "Cure Wounds"], slots: [3, 1] });
+});
+
+test("the suggested changes name monsters and abilities that exist", () => {
+  for (const [name, change] of Object.entries(suggestions as Record<string, { abilities?: Record<string, object | null> }>)) {
+    expect(MONSTERS.some((m) => m.name === name), name).toBe(true);
+    for (const [a, x] of Object.entries(change.abilities ?? {})) {
+      expect(KITS[name]?.[a], `${name}: ${a}`).toBeTruthy();
+      if (x) expect(adjust(KITS[name]![a] as never, x as never), `${name}: ${a}`).not.toEqual(KITS[name]![a]);
+    }
+  }
 });
 
 test("the outlier check counts every fight, and its groups add up", () => {

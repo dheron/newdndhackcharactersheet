@@ -1,6 +1,6 @@
 # Dungeon simulator: plan
 
-Status: the campaign loop, damage, healing, control and the main protection spells, multiclass characters, monster abilities, Turn Undead, magic weapons and armour, potions, scrolls, magic items with charges, Wild Shape, Bardic Inspiration, Aura of Protection and Divine Intervention are built (`simulator/README.md`). Next: magic items without charges, and the other protection, weapon and summoning spells. The base characters are waiting for David's review (`docs/simulator-base-characters.md`).
+Status: built. All of the party's spells, items, class abilities and the monsters' abilities are in, except those the report lists with a reason. Awaiting David's review of the results and of [`monster-suggestions.md`](monster-suggestions.md).
 
 ## Goal
 
@@ -234,7 +234,7 @@ Claude's assumptions, waiting for David:
 - Mage Armor, Barkskin, Aid, False Life, Stoneskin, Death Ward and Foresight are kept up between fights.
 - Monsters do not cast their own protection spells yet.
 
-**Order of work.** Damage, healing and control are done: 165 of 181. The other 16 are listed with a reason in `simulator/src/spells.ts`. Magic weapons and armour are done, and so are the main protection spells. The class abilities and scrolls are done too. Next come the other protection spells (27), weapon spells (25) and summoning (12). Spells not modelled yet are listed in every report, and a caster never picks one until it is.
+**Order of work.** Damage, healing and control are done: 165 of 181. The other 16 are listed with a reason in `simulator/src/spells.ts`. Magic weapons and armour are done, and so are the main protection spells. The class abilities, scrolls, miscellaneous items, and weapon, summoning and remaining protection spells are done too. Next come the other protection spells (27), weapon spells (25) and summoning (12). Spells not modelled yet are listed in every report, and a caster never picks one until it is.
 
 ## Monster abilities (built)
 
@@ -382,6 +382,8 @@ If most parties die early, few will reach the high levels. The report always sho
 | The same, with Turn Undead | 93% | 81% | 49% | 16% |
 | The same, with potions and items with charges | 93% | 81% | 50% | 16% |
 | The same, with Wild Shape, Bardic Inspiration, Aura of Protection, Divine Intervention and scrolls | 93% | 83% | 53% | 18% |
+| The same, with miscellaneous items and weapon, summoning and the last protection spells | 94% | 84% | 53% | 20% |
+| The same, with the monster changes suggested in `monster-suggestions.md` (5,000 campaigns) | 95% | 91% | 73% | 41% |
 
 **Class abilities**, in a fixed party of the class with a Two-handed Sword Fighter, a War Cleric and a Blaster Wizard, reaching level 8 with the ability and without (5,000 campaigns each, so about a point either way is luck): Bardic Inspiration 50% and 47%, Wild Shape 51% and 50%, Aura of Protection 57% and 57%. Scrolls and Divine Intervention make no difference that shows in random parties.
 
@@ -414,3 +416,15 @@ What gear is worth, 10,000 campaigns each, before control spells:
 Magic weapons and armour found, against the baseline: [`loot-tables-findings.md`](loot-tables-findings.md).
 
 Ordinary armour matters most. By level 5, 96% of characters have the best ordinary armour they can wear, and gold piles up with nothing to buy. Only 9% wear magic armour at level 5.
+
+## Assumptions in the last stage, for David to check
+
+- **Summoned creatures** fight beside the caster with the monster's attacks, but not its other abilities. They stay behind when the party runs. Insects for Giant Insect and objects for Animate Objects are taken to be there.
+- **Conjure Elemental** needs a 6th level slot, because the manual's four elementals are DL 6.
+- **Conjure Minor Elementals, Conjure Woodland Beings and Conjure Celestial** have nothing to call: the manual has no elemental, fey or celestial of a low enough DL. Summon Celestial has no stat block. Ring of Djinni Summoning has no djinni.
+- **Weapon spells** go on whoever's attack they help most, and are cast when they beat the caster's own attack over about three rounds.
+- **Globes of Invulnerability** protect the caster's own line, front or back.
+- **Warding Bond** goes on a front line ally from a Paladin above half hit points.
+- **Ring of Spell Storing** is filled at each long rest with spells from unused slots, and they use the wearer's own numbers.
+- **Ring of Resistance** is for one random damage type that is not a weapon's. A Ring of Elemental Command stops elementals of its kind from fighting.
+- **Beacon of Hope, Blink, Mislead, Shapechange and the rest** follow the Spell Compendium. The report says what is left out of each.

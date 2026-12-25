@@ -53,7 +53,7 @@ The report is written to `simulator/results/report.html`, and every failed campa
 }
 ```
 
-`null` takes an ability away. Settings: `uses` (a fight), `recharge`, `reach` (one, two, all, front), `save`, `mod` (added to the character's save), `half`, `dmg`, `rounds`, `repeat` (a save each turn), `spells`, `slots`. `simulator/changes/` has examples.
+`null` takes an ability away. Settings: `uses` (a fight), `recharge`, `reach` (one, two, all, front), `save`, `mod` (added to the character's save), `half`, `dmg`, `rounds`, `repeat` (a save each turn), `spells`, `slots`. `simulator/changes/suggestions.json` is an example: see [`docs/monster-suggestions.md`](../docs/monster-suggestions.md).
 
 Other options: `--seed` (first seed), `--cores`, `--out` (folder), `--retreat off` (fight to the death, to compare), `--protection off` (no protection spells, to compare), `--turning off` (nobody turns undead), `--without aura,inspiration,wildshape,divine,scrolls` (any of these, to compare), `--charges off` (nobody uses potions or items with charges), `--give "Wand of Fire"` (every party starts with these items, separated by commas), and `--level-check` (parties that play up to each level for the level by level check, 2,000 unless set; 0 turns it off), `--item-check` (fights for each magic weapon, 1,000 unless set; 0 turns it off), `--items off`, `weapons` or `armour` (nobody uses magic items, or only one kind, to compare), and `--buy-armour off` (the party keeps its starting armour, to compare).
 
