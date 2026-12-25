@@ -88,11 +88,11 @@ export function buildReport(d: ReportData): string {
   parts.push(table(["Dungeon level", "Single monster", "Group of 2 to 5", "Boss and minions"], LEVELS.filter((l) => sum(fresh.freshFights.slice(l * 3, l * 3 + 3)) > 0).map((l) => [l, ...[0, 1, 2].map((k) => (fresh.freshFights[l * 3 + k]! < FEW ? "" : pct(fresh.freshWipes[l * 3 + k]!, fresh.freshFights[l * 3 + k]!)))])));
 
   h("Level by level", "Per party that reached the level. A death includes the final wipe. Hit Dice and hit points on a short rest are for the whole party together.");
-  parts.push(table(["Level", "Parties", "Rooms", "Days", "Fights in rooms", "Wandering", "Ran away", "Rounds per fight", "Short rests", "Hit Dice spent per short rest", "Hit points per short rest", "Long rests", "Deaths", "Ended here"],
+  parts.push(table(["Level", "Parties", "Rooms", "Average dungeon level", "Rooms after dropping back", "Days", "Fights in rooms", "Wandering", "Ran away", "Rounds per fight", "Short rests", "Hit Dice spent per short rest", "Hit points per short rest", "Long rests", "Deaths", "Ended here"],
     LEVELS.filter((l) => L.rooms[l]! > 0).map((l) => {
       const n = L.reached[l]!;
       const f = L.roomFights[l]! + L.wanderFights[l]!;
-      return [l, int(n), per(L.rooms[l]!, n), per(L.hours[l]! / 24, n), per(L.roomFights[l]!, n), per(L.wanderFights[l]!, n), per(L.fled[l]!, n), per(L.rounds[l]!, f), per(L.shortRests[l]!, n), per(L.restDice[l]!, L.shortRests[l]!), per(L.restHp[l]!, L.shortRests[l]!), per(L.longRests[l]!, n), per(L.deaths[l]!, n), pct(L.wipes[l]!, n)];
+      return [l, int(n), per(L.rooms[l]!, n), per(L.depth[l]!, L.rooms[l]!), pct(L.shallow[l]!, L.rooms[l]!), per(L.hours[l]! / 24, n), per(L.roomFights[l]!, n), per(L.wanderFights[l]!, n), per(L.fled[l]!, n), per(L.rounds[l]!, f), per(L.shortRests[l]!, n), per(L.restDice[l]!, L.shortRests[l]!), per(L.restHp[l]!, L.shortRests[l]!), per(L.longRests[l]!, n), per(L.deaths[l]!, n), pct(L.wipes[l]!, n)];
     })));
 
   h("Saving the fallen");
@@ -298,7 +298,7 @@ ${MONSTERS.filter((m) => m.note).map((m) => `<li>${esc(m.name)}: ${esc(m.note)}.
 <li>Up to half of a group shoots from the back if its ranged attack is at least as good.</li>
 <li>Exploring a room takes ${Math.round(60 * SETTINGS.hoursPerRoom)} minutes.</li>
 <li>A party long rests when it can level up, when someone has died, or when it is hurt and out of Hit Dice.</li>
-<li>The dungeon level is the party's average level, rounded down, up to 19. The campaign is won when that average reaches 20.</li>
+<li>The dungeon level is that of the lowest level character, up to 19 (David). A party that runs ${SETTINGS.fleesBeforeDropping} times between two long rests drops back one dungeon level, and never more than one. It returns after its next long rest, unless it has run again at the shallower level. David asked for the drop; the numbers are an assumption. The party's level in these tables is its average, rounded down. The campaign is won when that average reaches 20.</li>
 <li>Magic items go to whoever gains most from them, by average damage against a typical AC or by AC. The party keeps the rest. The party recovers the magic items of the dead, even when it runs, and shares them out at once (David). They are lost only with someone who was swallowed or sent away. If someone can raise the dead, a body the party has keeps its items until the next long rest.</li>
 <li>Where the sheet leaves the weapon or armour open, such as Martial Weapon +2, it is picked at random. "Sword" means any sword, rapier or scimitar.</li>
 <li>Weapon +1 with conditional +3 and the Arrow of Slaying work against one monster type, picked at random. A Dragon Slayer's double damage is against one colour, picked at random.</li>

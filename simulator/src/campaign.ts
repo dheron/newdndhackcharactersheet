@@ -71,6 +71,9 @@ export class Campaign {
   private bodies: Character[] = [];
   private carried: Character[] = [];
   private fled = false;
+  /** The party has dropped back a dungeon level, and how often it has run since its last long rest. */
+  private wary = false;
+  private flights = 0;
   private roomsSince = 0;
   private failure: Failure | null = null;
   private seed = 0;
@@ -92,7 +95,7 @@ export class Campaign {
   run(seed: number, style: Style, log: Log = null): Result {
     const { dice, stats } = this;
     dice.seed(seed);
-    Object.assign(this, { party: [], gold: 0, spent: 0, hoard: 0, hours: 0, restedAt: -999, missing: 0, bodies: [], stash: [], roomsSince: 0, failure: null, seed, rooms: 0, style, log });
+    Object.assign(this, { party: [], gold: 0, spent: 0, hoard: 0, hours: 0, restedAt: -999, wary: false, flights: 0, missing: 0, bodies: [], stash: [], roomsSince: 0, failure: null, seed, rooms: 0, style, log });
     this.spareArmour.clear();
     this.haul.fill(0);
     for (let i = 0; i < SETTINGS.partySize; i++) this.join(this.options.party?.[i]);
@@ -100,7 +103,7 @@ export class Campaign {
     this.shop(1);
     if (this.options.startLevel) this.climb(this.options.startLevel);
     stats.campaigns++;
-    let level = this.dungeonLevel();
+    let level = this.averageLevel();
     let best = level;
     for (let l = this.options.startLevel ? level : 1; l <= level; l++) stats.level.reached[l]!++;
     if (log) log(`Campaign ${seed}, ${style.name} party`);
@@ -129,7 +132,10 @@ export class Campaign {
       stats.level.rooms[level]!++;
       stats.level.hours[level]! += SETTINGS.hoursPerRoom;
       this.keepUp();
-      if (!this.room(Math.min(level, MAX_DUNGEON_LEVEL))) return end("wiped");
+      const depth = this.dungeonLevel();
+      stats.level.depth[level]! += depth;
+      if (this.wary) stats.level.shallow[level]!++;
+      if (!this.room(depth)) return end("wiped");
       if (this.rooms % SETTINGS.roomsPerCheck === 0 && !this.wander(1)) return end("wiped");
       if (!this.recover()) return end("wiped");
     }
@@ -147,7 +153,7 @@ export class Campaign {
       this.rooms++;
       this.roomsSince++;
       this.hours += SETTINGS.hoursPerRoom;
-      this.room(Math.min(this.averageLevel(), MAX_DUNGEON_LEVEL));
+      this.room(this.dungeonLevel());
       if (this.rooms % SETTINGS.roomsPerCheck === 0) this.wander(1);
       this.recover();
     }
@@ -174,13 +180,28 @@ export class Campaign {
     if (total(haul, 1) >= total(want, 1)) stats.haulArmour[level]!++;
   }
 
-  /** The party's average level, rounded down. The dungeon level is the same (the worksheet assumes they match). */
+  /** The party's average level, rounded down: how far the campaign has come. */
   private averageLevel(): number {
     let t = 0;
     for (const c of this.party) t += c.level;
     return Math.floor(t / this.party.length);
   }
-  private dungeonLevel = () => Math.min(this.averageLevel(), MAX_DUNGEON_LEVEL);
+  private lowestLevel(): number {
+    let least = MAX_DUNGEON_LEVEL;
+    for (const c of this.party) if (c.level < least) least = c.level;
+    return least;
+  }
+  /** The dungeon level: that of the lowest level character, or one less for a party that has had to run too often (David). */
+  private dungeonLevel(): number {
+    return Math.max(1, this.lowestLevel() - (this.wary ? 1 : 0));
+  }
+  private ranAgain(): void {
+    if (++this.flights < SETTINGS.fleesBeforeDropping || this.wary) return;
+    this.wary = true;
+    this.flights = 0;
+    this.stats.droppedBack++;
+    if (this.log) this.log(`  The party has run ${SETTINGS.fleesBeforeDropping} times since its last long rest, and drops back to dungeon level ${this.dungeonLevel()}.`);
+  }
 
   private join(buildId?: number): Character {
     const c = newCharacter(this.dice, buildId);
@@ -224,7 +245,7 @@ export class Campaign {
     dice.seed(seed * GEAR.length + g.id);
     const level = GEAR_LEVEL[g.rarity]!;
     for (let tries = 0; ; tries++) {
-      Object.assign(this, { party: [], gold: 0, spent: 0, hoard: 0, hours: 0, restedAt: -999, missing: 0, bodies: [], stash: [], roomsSince: 0, failure: null, seed, rooms: 0, style: STYLES[seed % 2]!, log: null });
+      Object.assign(this, { party: [], gold: 0, spent: 0, hoard: 0, hours: 0, restedAt: -999, wary: false, flights: 0, missing: 0, bodies: [], stash: [], roomsSince: 0, failure: null, seed, rooms: 0, style: STYLES[seed % 2]!, log: null });
       for (let i = 0; i < SETTINGS.partySize; i++) this.join();
       this.raise(level);
       const item = make(g, dice);
@@ -283,7 +304,7 @@ export class Campaign {
     }
     if (kind === "emptyTreasure") {
       if (log) log(`Room ${this.rooms} (dungeon level ${level}): treasure, no monsters`);
-      this.loot(level, 3, emptyRoomDl(level), level);
+      this.loot(3, emptyRoomDl(level), level);
       return true;
     }
     const treasure = kind.endsWith("Treasure");
@@ -291,7 +312,7 @@ export class Campaign {
     const e = rollEncounter(level, k, treasure, false, this.dice);
     if (log) log(`Room ${this.rooms} (dungeon level ${level}): ${list(e)}${treasure ? ", with treasure" : ""}`);
     if (!this.battle(level, e)) return false;
-    if (treasure && !this.fled) this.loot(level, k, e.dl, e.dl);
+    if (treasure && !this.fled) this.loot(k, e.dl, e.dl);
     return true;
   }
 
@@ -310,7 +331,9 @@ export class Campaign {
   private battle(level: number, e: Encounter): boolean {
     const { stats, party, fight } = this;
     const S = stats.level;
-    e.wandering ? S.wanderFights[level]!++ : S.roomFights[level]!++;
+    // Campaign totals go by the party's level, and monster totals by the dungeon level.
+    const at = this.averageLevel();
+    e.wandering ? S.wanderFights[at]!++ : S.roomFights[at]!++;
     let hp = 0;
     let max = 0;
     let front = 0;
@@ -341,16 +364,18 @@ export class Campaign {
       last = m.id;
     }
     fight.gold = this.gold;
-    fight.tooStrong = [topDl(level), primaryDl(level)];
+    // Judged by the party, not the depth: a party that has dropped back does not run from small monsters.
+    const strength = Math.max(level, this.lowestLevel());
+    fight.tooStrong = [topDl(strength), primaryDl(strength)];
     const outcome = this.options.charmed || this.climbing ? fight.skip() : fight.run(party, e.monsters, this.style, stats, this.log);
     const won = outcome !== "lost";
-    S.raiseSpend[level]! += this.gold - fight.gold;
+    S.raiseSpend[at]! += this.gold - fight.gold;
     this.spent += this.gold - fight.gold;
     this.gold = fight.gold;
     this.fled = outcome === "fled";
-    if (this.fled) S.fled[level]!++;
+    if (this.fled) S.fled[at]!++;
     if (fight.surprised) stats.surprisedFights++;
-    S.rounds[level]! += fight.rounds;
+    S.rounds[at]! += fight.rounds;
     if (!won) {
       this.failure = {
         seed: this.seed, style: this.style.name, level, room: this.rooms, where: e.wandering ? "wandering" : "room",
@@ -358,7 +383,7 @@ export class Campaign {
         party: party.map((c) => ({ build: c.build.name, race: c.race.name, level: c.level, hp: c.startHp, maxHp: c.maxHp, ac: c.ac, hitDice: c.hitDice })),
       };
       for (const c of party) if (!c.dead) fight.die(c, stats, MONSTERS[c.downedBy] ?? main, null);
-      S.wipes[level]!++;
+      S.wipes[at]!++;
       stats.cellWipes[cell]!++;
       stats.mainWipes[main.id]!++;
       stats.sizeWipes[level * 7 + e.monsters.length]!++;
@@ -390,8 +415,8 @@ export class Campaign {
     if (out) out = !this.castHealing(() => party.some((c) => !c.dead && !c.stone && c.hp <= 0));
     stats.fell += fight.downs;
     if (won) stats.fellDied += fight.deaths;
-    S.downs[level]! += fight.downs;
-    S.deaths[level]! += fight.deaths;
+    S.downs[at]! += fight.downs;
+    S.deaths[at]! += fight.deaths;
     stats.cellDowns[cell]! += fight.downs;
     stats.cellDeaths[cell]! += fight.deaths;
     stats.mainDowns[main.id]! += fight.downs;
@@ -402,9 +427,10 @@ export class Campaign {
     if (this.party.length === 0) return false;
     let xp = 0;
     if (!this.fled) for (const m of e.monsters) xp += m.xp;
-    S.monsterXp[level]! += xp;
+    S.monsterXp[at]! += xp;
     this.share(xp);
     if (this.log) this.log(`  ${this.fled ? "Got away" : "Won"} after ${fight.rounds} rounds. ${xp} XP. ${this.party.map((c) => `${c.build.name} ${c.hp}/${c.maxHp}`).join(", ")}`);
+    if (this.fled) this.ranAgain();
     if (out) {
       // Stable characters come round with 1 hit point after 1d4 hours.
       const h = this.dice.d(4);
@@ -523,7 +549,8 @@ export class Campaign {
     for (const c of this.party) c.xp += each + Math.floor((each * (c.race.xpBonusPercent ?? 0)) / 100);
   }
 
-  private loot(level: number, row: number, coinDl: number, itemKey: number): void {
+  private loot(row: number, coinDl: number, itemKey: number): void {
+    const level = this.averageLevel();
     const { stats, dice, items } = this;
     const coins = rollCoins(coinDl, COIN_SETS[row]!, dice);
     items.length = 0;
@@ -788,6 +815,9 @@ export class Campaign {
     if (!this.wander(SETTINGS.longRestChecks)) return false;
     this.restedAt = this.hours;
     this.roomsSince = 0;
+    // It has not run since it dropped back: ready for its own level again.
+    if (this.flights === 0) this.wary = false;
+    this.flights = 0;
     // Treasure counts as XP once the party has rested in safety.
     this.stats.level.treasureXp[level]! += this.hoard;
     this.share(this.hoard);

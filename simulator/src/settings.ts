@@ -3,6 +3,8 @@ export const SETTINGS = {
   partySize: 4, // the worksheet's Scratch Work assumes four
   /** Replacement characters start with this share of the lowest living member's XP (David). */
   replacementXp: 0.8,
+  /** A party that has run this many times since its last long rest drops back one dungeon level (David says "multiple times"; the number is an assumption), until a long rest it reaches without running again. */
+  fleesBeforeDropping: 2,
   /** Wandering monsters arrive on a 1 on this die (approved by David). */
   wanderDie: 6,
   roomsPerCheck: 3,

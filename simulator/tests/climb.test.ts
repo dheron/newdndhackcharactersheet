@@ -1,6 +1,8 @@
 import { expect, test } from "vitest";
 import { Campaign } from "../src/campaign";
-import type { Character } from "../src/character";
+import { fillSlots, levelUp, newCharacter, xpFor, type Character } from "../src/character";
+import { primaryDl, rollWandering, topDl, type Encounter } from "../src/dungeon";
+import { Dice } from "../src/rng";
 import { STYLES } from "../src/settings";
 import { Stats } from "../src/stats";
 
@@ -40,4 +42,72 @@ test("a party with magic items turned off climbs without any", () => {
   const run = new Campaign(new Stats(), { startLevel: 8, noItems: true });
   run.run(1, STYLES[0]!);
   expect(sum((run as unknown as Inside).haul)).toBe(0);
+});
+
+interface Depth { party: Character[]; wary: boolean; dungeonLevel(): number; ranAgain(): void; longRest(): boolean; wander(n: number): boolean; battle(level: number, e: Encounter): boolean; fight: { tooStrong: [number, number] } }
+/** A party partway through a campaign, with wandering monsters turned off. */
+const midway = (levels: number[]): Depth => {
+  const run = new Campaign(new Stats(), {});
+  run.run(3, STYLES[0]!);
+  const x = run as unknown as Depth;
+  const dice = new Dice();
+  dice.seed(7);
+  x.party = levels.map((l) => {
+    const c = newCharacter(dice);
+    c.xp = xpFor(c.classes, l);
+    levelUp(c, dice);
+    c.hp = c.maxHp;
+    fillSlots(c);
+    return c;
+  });
+  Object.assign(x, { missing: 0, bodies: [], hoard: 0, flights: 0 });
+  x.wary = false;
+  x.wander = () => true;
+  return x;
+};
+
+test("the dungeon level is the lowest character's, not the average", () => {
+  expect(midway([8, 8, 8, 5]).dungeonLevel()).toBe(5);
+  expect(midway([20, 20, 20, 20]).dungeonLevel()).toBe(19);
+});
+
+test("a party that runs twice between long rests drops back one level, and returns after a long rest if it has not run again", () => {
+  const x = midway([6, 6, 7, 6]);
+  expect(x.longRest()).toBe(true);
+  const level = Math.min(...x.party.map((c) => c.level));
+  x.ranAgain();
+  expect(x.dungeonLevel()).toBe(level);
+  x.ranAgain();
+  expect(x.dungeonLevel()).toBe(level - 1);
+  for (let i = 0; i < 5; i++) x.ranAgain();
+  expect(x.dungeonLevel()).toBe(level - 1);
+  // It ran since the last long rest, so it stays back until the one after.
+  x.longRest();
+  expect(x.wary).toBe(true);
+  x.longRest();
+  expect(x.wary).toBe(false);
+  // Without another run, one long rest is enough.
+  x.ranAgain();
+  x.ranAgain();
+  expect(x.wary).toBe(true);
+  x.longRest();
+  expect(x.wary).toBe(false);
+  // One run, a long rest, and another run do not add up.
+  x.ranAgain();
+  x.longRest();
+  x.ranAgain();
+  expect(x.wary).toBe(false);
+});
+
+test("nobody goes below dungeon level 1", () => {
+  const x = midway([1, 1, 1, 1]);
+  x.ranAgain();
+  x.ranAgain();
+  expect(x.dungeonLevel()).toBe(1);
+});
+
+test("a party that has dropped back judges monsters by its own level", () => {
+  const x = midway([9, 9, 9, 9]);
+  x.battle(8, rollWandering(8, new Dice()));
+  expect(x.fight.tooStrong).toEqual([topDl(9), primaryDl(9)]);
 });

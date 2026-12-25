@@ -9,7 +9,7 @@ import { SPELLS } from "./spells";
 
 export const LEVEL_FIELDS = [
   "reached", "ended", "rooms", "hours", "shortRests", "longRests", "roomFights", "wanderFights", "fled", "rounds",
-  "downs", "deaths", "wipes", "monsterXp", "treasureXp", "coins", "itemValue", "armourSpend", "weaponSpend", "armourBought", "raiseSpend", "restDice", "restHp", "items", "unspent",
+  "downs", "deaths", "wipes", "monsterXp", "treasureXp", "coins", "itemValue", "armourSpend", "weaponSpend", "armourBought", "raiseSpend", "restDice", "restHp", "items", "unspent", "depth", "shallow",
 ] as const;
 export type LevelField = (typeof LEVEL_FIELDS)[number];
 export const MONSTER_FIELDS = ["fights", "count", "killed", "damage", "downs", "deaths", "wipes"] as const;
@@ -90,6 +90,8 @@ export class Stats {
   stoneLost = 0;
   /** Alive when the party ran without them: held, swallowed, sent away, or one too many to carry. */
   leftBehind = 0;
+  /** Times a party dropped back a dungeon level after running. */
+  droppedBack = 0;
   /** Why the party ran: a strong group on sight, a dead friend, too few hit points, someone down and outnumbered, or an enemy it cannot hurt. */
   ran = [0, 0, 0, 0, 0];
   /** Magic items on characters who died or were left: kept by the party, and lost. */

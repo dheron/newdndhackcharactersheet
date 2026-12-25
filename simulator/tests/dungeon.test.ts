@@ -47,8 +47,8 @@ test("groups are 1d3+2 below the Primary DL, 1d3+1 at it and 1d2+1 above it", ()
 });
 
 test("coins, gems and art average what the sheet says", () => {
-  // Column H of Coin Tables v2, "Tables total avg".
-  const sheet: [number, number][] = [[0.25, 66.8], [0.5, 66.4], [1, 66], [5, 972.8], [10, 2791.2], [15, 16246.9], [20, 40507.5]];
+  // Coin Tables v3, "Tables total avg".
+  const sheet: [number, number][] = [[0.25, 49.9], [0.5, 46.9], [1, 44.3], [5, 801.4], [10, 1916.4], [15, 15716.3], [20, 40507.5]];
   dice.seed(3);
   for (const [dl, average] of sheet) {
     let t = 0;
@@ -59,9 +59,14 @@ test("coins, gems and art average what the sheet says", () => {
 });
 
 test("treasure per room matches the sheet's own check, dungeon levels 1 to 19", () => {
-  // Coin Tables v2 "Tables give per room" and Loot Tables v10 "Implied magic per room" times "v10 exact".
-  const coins = [41.4, 55.7, 112.6, 220.8, 370.2, 564.3, 760.8, 943.6, 1140.4, 1381.2, 1751.9, 2453.5, 3421.6, 5125.7, 7343.2, 9655.4, 12573.7, 15226.3, 17863.8];
-  const magic = [43.95, 50.48, 61.54, 80.54, 120.04, 180.04, 267.25, 382.18, 535.9, 757.87, 1226.71, 2537.16, 4611.94, 8030.32, 12753.23, 17485.61, 22743.81, 27737.64, 32548.63];
+  // Coin Tables v3 "Tables give per room". Loot Tables v12 gives no figures of its own, but Coin Tables v3 says that
+  // coins and items together still come to the implied total: implied gold (which Coin Tables v2 matched) plus implied magic.
+  // So items per room are v2's coins plus the implied magic, less v3's "Needed coin/gem/art gold per room".
+  const coins = [30.3, 42.7, 94.6, 173.7, 295.7, 457.3, 599.1, 712.5, 808.4, 919.8, 1173.6, 1663.4, 2694.5, 4938.7, 7185.6, 9342.6, 12211.7, 14856.1, 17775.6];
+  const needed = [30.5, 41.9, 97.2, 171, 296, 459.6, 597.9, 713.2, 810.1, 915, 1183.2, 1663.1, 2682.3, 5071.3, 7083.3, 9329.2, 12189.7, 14721.6, 17357.6];
+  const before = [41.4, 55.7, 112.6, 220.8, 370.2, 564.3, 760.8, 943.6, 1140.4, 1381.2, 1751.9, 2453.5, 3421.6, 5125.7, 7343.2, 9655.4, 12573.7, 15226.3, 17863.8];
+  const implied = [43.95, 50.48, 61.54, 80.54, 120.04, 180.04, 267.25, 382.18, 535.9, 757.87, 1226.71, 2537.16, 4611.94, 8030.32, 12753.23, 17485.61, 22743.81, 27737.64, 32548.63];
+  const magic = implied.map((x, i) => x + before[i]! - needed[i]!);
   dice.seed(4);
   const out: Item[] = [];
   for (const level of [1, 3, 6, 10, 14, 19]) {

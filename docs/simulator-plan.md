@@ -18,7 +18,7 @@ The simulator plays the rules as written. It is not tuned to make Danger Levels 
 ## One campaign
 
 1. Build four random 1st level characters from the base characters below.
-2. Enter the dungeon level that matches the party's level.
+2. Enter the dungeon level that matches the lowest level character (David). After running twice between long rests, drop back one level until a long rest reached without running again.
 3. For each room, roll its type, its monsters and its treasure on the worksheet's tables.
 4. Fight, using up hit points, spell slots, Hit Dice and items.
 5. Rest or go on, and check for wandering monsters.
@@ -36,8 +36,8 @@ There is no town. Its jobs (buying, turning treasure into XP, finding new charac
 | Monsters, with their XP and gp | `monster-manual.md` in the monster repo (250 monsters) |
 | Room types and group sizes | DM SIM Worksheet, Basic Dungeon Room Rolls |
 | Monster DL by dungeon level | DM SIM Worksheet, Monster Rolls by Dungeon Levels (the odds are in the formulas) |
-| Item tables | DM SIM Worksheet, Loot Tables v10 |
-| Coins, gems and art | DM SIM Worksheet, Coin Tables v2 |
+| Item tables | DM SIM Worksheet, Loot Tables v12 |
+| Coins, gems and art | DM SIM Worksheet, Coin Tables v3 |
 | Magic items | Magic Items sheet |
 | Spells | Spell Compendium |
 
@@ -327,9 +327,9 @@ If most parties die early, few will reach the high levels. The report always sho
 - Four lines of the loot tables have no item in the sheet: Common Armour A, Legendary Weapon E, Artifact Weapon D and Artifact Weapon E.
 - Scimitar of Speed +2 is in the sheet twice, as Rare D and Very Rare D. Light Armour +3 is in Rare A twice.
 - The sheet does not say which save Death Knell's gong asks for, or what losing a limb to a Sword of Sharpness does.
-- Loot and Magic Item Economy has different item tables from Loot Tables v10. The plan uses v10, the newer one.
+- Loot and Magic Item Economy has different item tables from Loot Tables v12. The plan uses v12, the newer one.
 - There are no rules for traps, so empty rooms are safe apart from wandering monsters.
-- Artifact prices differ: Item Prices has 150,000 to 600,000 gp, while Loot Tables v10 is fitted to 140,000 to 560,000 gp. The simulator uses the second set.
+- Artifact prices differ: Item Prices has 150,000 to 600,000 gp, while Loot Tables v12 is fitted to 140,000 to 560,000 gp. The simulator uses the second set.
 - There are no rules for monster morale, or for monsters chasing a party that runs.
 - In the handbook, a light source ruins any chance of surprise, so a Thief in a party with a light can never backstab. The simulator ignores that and uses David's simpler rule. The handbook stays as it is (David).
 - Constrictor Snake, Giant Constrictor Snake and Water Elemental ask for a "STR save", which the game does not have. The simulator uses a Strength check.
@@ -357,8 +357,13 @@ If most parties die early, few will reach the high levels. The report always sho
 | The same, with the new rules for running, and the items of the dead recovered | 94% | 72% | 22% | 1.5% |
 | The same, with scores that decide the build, multiclass characters and protection spells | 95% | 75% | 27% | 2.1% |
 | The same, with characters rolled by a player who follows the dice | 93% | 72% | 24% | 2.0% |
+| The same, with Loot Tables v12 and Coin Tables v3 (5,000 campaigns) | 93% | 72% | 26% | 3.1% |
+| The same, at the dungeon level of the lowest level character (5,000 campaigns) | 93% | 75% | 36% | 6.6% |
+| The same, dropping back a level after running twice between long rests | 93% | 82% | 47% | 13% |
 
-No party reached level 20. Groups are still the main cause of failure. A party at full hit points loses 0% of its fights with a group at dungeon level 1, 5% at level 10 and 20% at level 15. With the old rules for running it was 1%, 18% and 47%, and with the worksheet's group sizes before that 4%, 27% and 58%.
+No party reached level 20. Even with these rules, 39% of the parties that reach level 8 end there, 53% at level 9 and 66% at level 10. A drop is one level at most. In a trial of 1,500 campaigns where parties could keep dropping, 58% reached level 8 and 34% level 10, but by level 10 they were playing at dungeon level 3 or 4 on average and took 174 rooms to gain a level.
+
+The figures in the next paragraphs are from before the depth rules and Loot Tables v12. Groups are still the main cause of failure. A party at full hit points loses 0% of its fights with a group at dungeon level 1, 5% at level 10 and 20% at level 15. With the old rules for running it was 1%, 18% and 47%, and with the worksheet's group sizes before that 4%, 27% and 58%.
 
 Whole parties that are paralyzed, asleep or stunned cannot run. That is about 19% of wipes, most often to a Priest's Hold Person.
 

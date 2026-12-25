@@ -1,6 +1,46 @@
 # Loot tables against the baseline: findings
 
-Written 2026-12-25 for whoever works on the loot tables next. It stands alone. David owns the design: propose changes to him before editing his documents.
+Written 2026-12-25 for whoever works on the loot tables next. It stands alone. David owns the design: propose changes to him before editing his documents. The first part covers Loot Tables v12 with Coin Tables v3. The findings on v10 that led to it follow, unchanged.
+
+## Loot Tables v12
+
+- **The armour shortfall is fixed.** Unbeaten parties have 2.7 of 2 armours of +2 by level 10. With v10 it was 0.5.
+- **Parties now find too much.** By level 10 they have 11.3 of 8 weapons of +1, and by level 20 they have 37 of 18 magic weapons and 26 of 11 magic armours.
+- **v12's percentages are not the cause.** The simulator gives the item value per room that the sheet implies. The cause is the number of rooms: v12 looks fitted to about 117 rooms to reach level 10 and 270 to reach level 20 ("Scratch Work"). The simulator needs far more.
+
+Unbeaten parties (250 to 400 for each row):
+
+| Rules | Rooms to level 10 | Weapon +1 at level 10 | Rooms to level 20 |
+|---|---|---|---|
+| "Scratch Work" | 117 | 8 (the baseline) | 270 |
+| Dungeon level is the average level, no multiclass characters | 148 | 9.0 | 336 |
+| Dungeon level is the lowest character's (David), no multiclass characters | 158 | 9.8 | 377 |
+| The same, 25% multiclass characters (David): the current rules | 179 | 11.3 | 437 |
+
+What adds rooms:
+
+1. Classes need different XP for the same level, so the party waits for its slowest member. "Scratch Work" uses the Fighter's XP for all four.
+2. A multiclass character needs twice the XP. With the lowest level setting the depth, one of them keeps the whole party at shallower rooms that pay less XP, while the rate of items per room stays much the same.
+3. Groups of stronger monsters are smaller than the worksheet's 1d3+2 (David), so rooms pay less XP.
+4. Treasure turns into XP, and levels are gained, only at a long rest.
+
+Real play with deaths finds even more: 15.5 of 8 weapons of +1 at level 10, because parties that run or replace the dead need more rooms still.
+
+The fix is either to fit the tables to the real number of rooms, or to accept the higher counts. Refitting needs David's decision on whether these rules are final, because each of them moves the count.
+
+Found of expected, 1,000 unbeaten parties under the current rules:
+
+| Reaching level | Weapon +1 | Weapon +2 | Weapon +3 or better | Armour +1 | Armour +2 | Armour +3 or better |
+|---|---|---|---|---|---|---|
+| 3 | 3.2 of 1 | 0.3 of 0 | 0.0 of 0 | 0.8 of 0 | 0.3 of 0 | 0.0 of 0 |
+| 5 | 5.9 of 3 | 0.7 of 0 | 0.0 of 0 | 1.7 of 1 | 0.7 of 0 | 0.0 of 0 |
+| 7 | 8.2 of 5 | 1.3 of 1 | 0.2 of 0 | 2.7 of 2 | 1.3 of 0 | 0.1 of 0 |
+| 10 | 11.3 of 8 | 2.8 of 2 | 0.6 of 0 | 4.8 of 4 | 2.7 of 2 | 0.4 of 0 |
+| 12 | 13.3 of 8 | 4.5 of 3 | 1.5 of 1 | 6.7 of 4 | 4.0 of 3 | 1.0 of 0 |
+| 15 | 14.8 of 8 | 6.9 of 5 | 3.6 of 3 | 8.5 of 4 | 5.6 of 4 | 2.7 of 1 |
+| 20 | 15.9 of 8 | 10.3 of 5 | 11.1 of 5 | 9.7 of 4 | 6.6 of 4 | 9.5 of 3 |
+
+# Findings on Loot Tables v10
 
 ## Summary
 
@@ -64,7 +104,7 @@ The baseline's +3 column is for +3 alone. It allows one or two items of +4 or +5
 | Legendary | 3 | 3.8 | 3.2 |
 | Artifact | 1 | 1.4 | 1.1 |
 
-The simulated parties go through 321 rooms to reach level 20. "Scratch Work" gives 270. The cause of the difference has not been traced.
+The simulated parties go through 321 rooms to reach level 20. "Scratch Work" gives 270. The causes are listed under "Loot Tables v12" above.
 
 ## Causes
 
@@ -112,7 +152,7 @@ Loot and Magic Item Economy also has its own loot tables (section 4), which were
 | Uncommon item is armour | 14% | 10.15% |
 | Treasure with no item, DL 12 to 20 | 10% to 34% | Never |
 
-The simulator uses v10 because it is newer. No one should assume the document's tables meet the baseline either.
+The simulator used v10 because it was newer. No one should assume the document's tables meet the baseline either.
 
 ## Options for David
 
