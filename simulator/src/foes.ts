@@ -1,7 +1,7 @@
 // The monsters' side of a fight: whom they attack, what their abilities do, the spells they cast, and legendary actions.
 import { C, EYE_RAYS, HEXES, HEX_NAMES, ABILITIES, riderId, type Act, type Ail, type Dmg, type Effect, type Loaded, type Magic, type Pick } from "./abilities";
 import { corrode, drainStrength, rust, type Character } from "./character";
-import { EXPOSED, HELPLESS, LIMP, OUT, afflict, check, clear, cure, reachable, release, save, type Ailment } from "./conditions";
+import { EXPOSED, HELPLESS, LIMP, OUT, PINNED, afflict, check, clear, cure, reachable, release, save, type Ailment } from "./conditions";
 import { AT_MERCY, F, FAR, IDLE, NO_REACTION, OPEN, OUTSIDERS, UNSTEADY, gripNames, type Grip } from "./control";
 import { MONSTERS, type Attack, type Monster, type Option } from "./monsters";
 import type { Dice } from "./rng";
@@ -691,17 +691,65 @@ export abstract class MonsterSide {
     for (const k in kit.acts) if (kit.acts[k]!.reach === "held") return false;
     return true;
   }
-  /** An action and a Strength check to get free (David). Casters who can still cast do not spend their action on it. */
-  private escape(a: Ailment, c: Character): void {
-    if (!a.ail.escape || c.lost || this.harmless(a)) return;
+  /**
+   * An action to get free (David): a Strength check, or for a web hitting it. While the fight goes on, someone who is only held
+   * or restrained fights instead if the check is more likely to fail than not. all: the party wants to leave, so everyone tries.
+   */
+  private escape(a: Ailment, c: Character, all = false): void {
+    if (!a.ail.escape || c.lost || (!all && this.harmless(a))) return;
     const maze = (a.state & C.GONE) !== 0;
     if (c.state & LIMP & ~a.state) return;
-    if (a.state === C.RESTRAINED && c.caster) return;
+    if (!all && a.state === C.RESTRAINED && (c.caster || (!a.ail.web && !a.ail.dot && (c.scores.STR / 20) ** 2 < 0.5))) return;
     c.lost = 1;
     // A creature stunned by being held can still try, or it could never get free.
-    const free = maze ? check(c, "INT", this.dice, { plus: 5 }) : check(c, "STR", this.dice, { evenLimp: true, hard: !!a.ail.stuck });
+    const free = a.ail.web ? this.cuts(c, a.ail.web, true) : maze ? check(c, "INT", this.dice, { plus: 5 }) : check(c, "STR", this.dice, { evenLimp: true, hard: !!a.ail.stuck });
     if (free) cure(c, (x) => x === a);
     if (this.L) this.say(`${c.build.name} ${free ? "gets free" : "tries to get free and fails"}`);
+  }
+  /** One turn's attacks on a web. */
+  private cuts(c: Character, web: { ac: number; hp: number }, inside: boolean): boolean {
+    let { hp } = web;
+    const w = c.main;
+    for (let i = 0; i < Math.max(1, c.attacks) && hp > 0; i++) {
+      const r = inside ? Math.min(this.dice.d(20), this.dice.d(20)) : this.dice.d(20);
+      if (r === 20 || (r > 1 && r + w.hit - c.weak >= web.ac)) hp -= Math.max(1, this.dice.roll(w.dice, w.sides) + w.bonus);
+    }
+    return hp <= 0;
+  }
+  /** Someone stuck who is awake and could still get free. The swallowed, dominated and sent away are not among them. */
+  private stuck(c: Character): boolean {
+    return c.hp > 0 && !c.dead && !c.stone && !c.pet && (c.state & PINNED) !== 0 && c.ails.every((a) => !(a.state & PINNED) || (!!a.ail.escape && !(a.state & (C.SWALLOWED | C.GONE | C.DOMINATED)))) && !(c.state & OUT & ~C.STUNNED);
+  }
+  /** The party wants to leave: everyone who is stuck tries to get free, and allies cut or pull them out. True if someone still is. */
+  protected breakaway(): boolean {
+    let left = false;
+    for (const c of this.party) {
+      if (!this.stuck(c)) {
+        // Someone who is down can still be cut or pulled out by an ally.
+        if (c.hp <= 0 && !c.dead && !c.pet && c.state & PINNED) this.rescue(c);
+        continue;
+      }
+      for (const a of [...c.ails]) if (a.state & PINNED) this.escape(a, c, true);
+      if (this.stuck(c)) this.rescue(c);
+      if (this.stuck(c)) left = true;
+    }
+    return left;
+  }
+  /** An ally with nothing better to do gets someone out of a web, or out of a Gelatinous Cube. */
+  protected rescue(c: Character): boolean {
+    for (const a of [...c.ails]) {
+      if (!a.ail.web && !a.ail.pull) continue;
+      let t: Character | null = null;
+      for (const x of this.party) if (x !== c && x.hp > 0 && !x.pet && !x.away && !x.lost && x.casting < 0 && !(x.state & (OUT | PINNED)) && (!t || (a.ail.web ? x.main.average > t.main.average : x.scores.STR > t.scores.STR))) t = x;
+      if (!t) return false;
+      t.lost = 1;
+      const free = a.ail.web ? this.cuts(t, a.ail.web, false) : check(t, "STR", this.dice);
+      this.say(`${t.build.name} ${free ? "gets" : "fails to get"} ${c.build.name} out`);
+      if (free) cure(c, (x) => x === a);
+      if (a.ail.pull) this.injure(a.by!, t, this.dice.roll(a.ail.pull[0], a.ail.pull[1]) + a.ail.pull[2], a.src, a.ail.pull[3]);
+      if (!free) return false;
+    }
+    return true;
   }
   /** What becomes of this character's turn. */
   private dither(c: Character): void {

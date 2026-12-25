@@ -12,6 +12,7 @@ import { STYLES } from "../src/settings";
 import { SPELLS, spellByName } from "../src/spells";
 import { Stats } from "../src/stats";
 import suggestions from "../changes/suggestions.json";
+import manual from "../data/monsters.json";
 import { OBJECTS, SUMMONS, conjure } from "../src/summons";
 
 const text = new Map<string, string>();
@@ -138,13 +139,15 @@ test("--changes sets what it names and leaves the rest", () => {
   expect(spells.magic[0]).toMatchObject({ spells: ["Command", "Cure Wounds"], slots: [3, 1] });
 });
 
-test("the suggested changes name monsters and abilities that exist", () => {
-  for (const [name, change] of Object.entries(suggestions as Record<string, { abilities?: Record<string, object | null> }>)) {
-    expect(MONSTERS.some((m) => m.name === name), name).toBe(true);
-    for (const [a, x] of Object.entries(change.abilities ?? {})) {
-      expect(KITS[name]?.[a], `${name}: ${a}`).toBeTruthy();
-      if (x) expect(adjust(KITS[name]![a] as never, x as never), `${name}: ${a}`).not.toEqual(KITS[name]![a]);
-    }
+test("the suggested changes only move a monster's Dungeon Level or its damage (David)", () => {
+  const plain = (o: { name: string; count: number; hit: number }[][]) => o.map((l) => l.map(({ name, count, hit }) => [name, count, hit]));
+  for (const [name, change] of Object.entries(suggestions as unknown as Record<string, { dl?: number; options?: typeof manual.monsters[0]["options"] }>)) {
+    const now = manual.monsters.find((m) => m.name === name)!;
+    expect(now, name).toBeTruthy();
+    expect(Object.keys(change).filter((k) => k !== "dl" && k !== "options"), name).toEqual([]);
+    if (change.dl !== undefined) expect(change.dl, name).not.toBe(now.dl);
+    // The same attacks, to hit as before.
+    if (change.options) expect(plain(change.options), name).toEqual(plain(now.options));
   }
 });
 

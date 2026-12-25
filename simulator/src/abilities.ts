@@ -25,6 +25,10 @@ export interface Ail {
   escape?: boolean;
   /** That check has disadvantage. */
   stuck?: boolean;
+  /** Broken by hitting it, by the character or an ally, instead of a check. */
+  web?: { ac: number; hp: number };
+  /** An ally can pull the character out with an action and a Strength check, and takes this. */
+  pull?: Dmg;
   /** Damage each round, at the start of the monster's turn or of the character's own. */
   dot?: { dmg: Dmg; on: "foe" | "own" };
   /** Ends when the character takes damage. */
@@ -255,7 +259,7 @@ export const KITS: Record<string, Record<string, Part>> = {
   Berserker: { Reckless: { edge: ["reckless"] } },
   "Brown Bear": { Knockdown: on("claw", prone) },
   Ghoul: { "Paralyzing Claw": on("claw", paralysis) },
-  "Giant Spider": { Web: act("Web", "one", e("blast", { ail: { state: C.RESTRAINED, escape: true } }), { uses: 1 }) },
+  "Giant Spider": { Web: act("Web", "one", e("blast", { ail: { state: C.RESTRAINED, escape: true, web: { ac: 10, hp: 5 } } }), { uses: 1 }) },
   "Goblin Boss": { Opportunist: { bonus: { when: "edge", dmg: [1, 6, 0, "piercing"], every: true } }, "Redirect Attack": { redirect: "Goblin" } },
   "Goblin Wizard": { Spells: casts(0, 0, "4,2", "Magic Missile, Witch Bolt, Grease, Stinking Cloud, Ray of Enfeeblement") },
   "Gray Ooze": { "Corrosive Form": { corrodes: true }, "Corroding Pseudopod": on("pseudopod", corrode) },
@@ -285,7 +289,7 @@ export const KITS: Record<string, Record<string, Part>> = {
   Deinonychus: { Pounce: { charge: { on: "claw", prone: true, extra: { hit: 5, dmg: [2, 6, 1, "slashing"] } } }, "Pack Tactics": pack },
   "Gelatinous Cube": {
     "Corroding Pseudopod": on("pseudopod", corrode), "Paralyzing Pseudopod": on("pseudopod", e("death", { ail: paralyzed([5, 4]) })),
-    Engulf: act("Engulf", "one", e("death", { ail: { state: C.HELD | C.RESTRAINED, escape: true, dot: { dmg: [3, 6, 0, "acid"], on: "foe" } } }), { free: true }),
+    Engulf: act("Engulf", "one", e("death", { ail: { state: C.HELD | C.RESTRAINED, escape: true, dot: { dmg: [3, 6, 0, "acid"], on: "foe" }, pull: [3, 6, 0, "acid"] } }), { free: true }),
   },
   Ghost: { "Horrifying Visage": aura("Horrifying Visage", "all", e("spell", { tag: "fear", ail: { state: C.FRIGHTENED, rounds: 1 } }), { immune: true }) },
   "Giant Boar": { Charge: charge("gore", 2, 6, "piercing"), "Bloodied Fury": { edge: ["bloodied"] } },
@@ -628,13 +632,12 @@ skip("the party ignores its tentacles and attacks the body", "Tentacles");
 skip("the cone would stop the party's spells and its own eye rays alike", "Antimagic Cone");
 skip("thrown rocks: no character throws them", "Catch Missiles");
 skip("only when a character grabs it", "Barbed Hide");
-skip("an ally takes its action to pull someone out; the engulfed get out alone", "Pull Out");
+skip("modelled with Engulf", "Pull Out");
 skip("not in a fight", "Move|Swim Move|Burrow Move|All-Around Sight|Wakeful|Mimicry|Beast of Burden|Dragon's Friend|Weird Insight|Trusted Face|Twisted Wishes|Servitude");
 skip("gives one ally advantage on its next attack: not tracked", "Exposing Blow");
 /** Parts of modelled abilities that are left out. */
 export const PARTLY: string[] = [
   "Roper: Strength is not halved after a failed save",
-  "Giant Spider: a character breaks the web with a Strength check, and allies do not cut them out",
   "Vampires, wights, wraiths and mummies: nobody they kill rises later",
 ];
 /** Left out for one monster only. */

@@ -357,25 +357,74 @@ test("curses are lifted by any class that has Remove Curse", () => {
   }
 });
 
-test("the party runs without whoever is held, but carries out the petrified (David)", () => {
+test("the party stays until whoever is held is free, and carries out the petrified (David)", () => {
   const dice = new Dice();
   dice.seed(21);
-  const stats = new Stats();
+  const run = (down: boolean, STR: number) => {
+    const stats = new Stats();
+    const fight = new Fight(dice);
+    let ran = 0;
+    let waited = 0;
+    let rounds = 0;
+    for (let i = 0; i < 60; i++) {
+      // Half the party's hit points are gone, so it wants to run at once, and an owlbear is about to catch someone.
+      const party = Array.from({ length: 4 }, () => hero(dice, "fighter-great", { hp: 4000, maxHp: 1e4 }));
+      for (const c of party) { c.main.hit = -99; c.scores.STR = STR; }
+      party[3]!.stone = true;
+      party[3]!.hp = 0;
+      if (down) Object.assign(party[2]!, { hp: 0, dying: false, stable: true });
+      const lines: string[] = [];
+      if (fight.run(party, [{ ...by("Owlbear"), hp: 1e6 }], cautious, stats, (l) => lines.push(l)) === "fled") ran++;
+      if (lines.some((l) => l.includes("The party stays with"))) waited++;
+      rounds += fight.rounds;
+      expect(party[3]!.dead).toBe(false);
+      for (const c of fight.left) expect(c.dead).toBe(true);
+    }
+    return { ran, waited, rounds, left: stats.leftBehind };
+  };
+  const weak = run(false, 6);
+  expect(weak).toMatchObject({ ran: 60, left: 0 });
+  expect(weak.waited).toBeGreaterThan(5);
+  // The strong get free sooner.
+  expect(run(false, 18).rounds).toBeLessThan(weak.rounds);
+  // With someone down as well, the party goes, and whoever is still held is lost.
+  expect(run(true, 3).left).toBeGreaterThan(0);
+});
+
+test("a Giant Spider's web is cut by whoever is in it, or by an ally, and nobody is lost to it", () => {
+  const dice = new Dice();
+  dice.seed(23);
+  const spider = by("Giant Spider");
   const fight = new Fight(dice);
-  let ran = 0;
-  for (let i = 0; i < 60; i++) {
-    // Half the party's hit points are gone, so it wants to run at once, and an owlbear is about to catch someone.
+  const stats = new Stats();
+  let webbed = 0;
+  let allies = 0;
+  for (let i = 0; i < 200; i++) {
+    // The party wants to run from the first round.
     const party = Array.from({ length: 4 }, () => hero(dice, "fighter-great", { hp: 4000, maxHp: 1e4 }));
-    party.forEach((c) => (c.main.hit = -99));
-    party[3]!.stone = true;
-    party[3]!.hp = 0;
-    const end = fight.run(party, [{ ...by("Owlbear"), hp: 1e6 }], cautious, stats, null);
-    if (end === "fled") ran++;
-    expect(party[3]!.dead).toBe(false);
-    for (const c of fight.left) expect(c.dead).toBe(true);
+    party.forEach((c) => c.saves.blast = { base: 20, bonus: -20 });
+    const lines: string[] = [];
+    fight.run(party, [{ ...spider, hp: 1e6 }], cautious, stats, (l) => lines.push(l));
+    if (lines.some((l) => /restrained/.test(l))) webbed++;
+    if (lines.some((l) => / gets .* out$/.test(l))) allies++;
   }
-  expect(ran).toBe(60);
-  expect(stats.leftBehind).toBeGreaterThan(0);
+  expect(webbed).toBeGreaterThan(20);
+  expect(allies).toBeGreaterThan(0);
+  expect(stats.leftBehind).toBe(0);
+});
+
+test("an ally pulls someone out of a Gelatinous Cube and takes the acid", () => {
+  const dice = new Dice();
+  dice.seed(24);
+  const fight = new Fight(dice);
+  let out = 0;
+  for (let i = 0; i < 100; i++) {
+    const party = Array.from({ length: 4 }, () => hero(dice, "fighter-great", { hp: 4000, maxHp: 1e4 }));
+    party.forEach((c) => { c.scores.STR = 5; c.saves.death = { base: 20, bonus: -20 }; });
+    party[0]!.scores.STR = 19;
+    fight.run(party, [{ ...by("Gelatinous Cube"), hp: 1e6 }], cautious, new Stats(), (l) => { if (l.includes(`${party[0]!.build.name} gets`)) out++; });
+  }
+  expect(out).toBeGreaterThan(10);
 });
 
 test("getting out of a harmful hold costs the action (David)", () => {

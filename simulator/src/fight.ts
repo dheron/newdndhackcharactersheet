@@ -240,9 +240,14 @@ export class Fight extends MonsterSide {
     this.upkeep(false);
     if (this.lost()) return "lost";
     // The party Disengages, so leaving provokes no opportunity attacks, and running always works (David).
-    // Each character who can walk carries one who cannot. Whoever is held, swallowed, sent away or one too many to carry is left (David).
+    // Each character who can walk carries one who cannot. Whoever is swallowed, sent away, down and held, or one too many to carry is left (David).
     const why = this.retreats && party.some(walks) ? this.wantsOut(party) : -1;
-    if (why >= 0) {
+    // Whoever is stuck tries to get free first, and the party stays with them (David: they are not dead).
+    // Pulling someone out of a Gelatinous Cube can drop the last one standing: then there is nobody left to run.
+    const waits = why >= 0 && ((this.breakaway() && this.stays(party)) || !party.some(walks));
+    if (why >= 0 && this.lost()) return "lost";
+    if (waits && log) log("    The party stays with whoever is stuck");
+    if (why >= 0 && !waits) {
       stats.ran[why]!++;
       const leave = (c: Character, how: string) => {
         if (log) log(`    ${c.build.name} ${how} and is left behind`);
@@ -268,6 +273,11 @@ export class Fight extends MonsterSide {
     if (won) return "won";
     this.legends();
     return null;
+  }
+
+  /** The party stays with someone stuck as long as nobody is down. After that it cannot save everyone, and goes. */
+  private stays(party: Character[]): boolean {
+    return party.every((c) => c.pet || c.dead || c.stone || c.hp > 0);
   }
 
   /** Why the party wants to leave, as a place in WHY, or -1 to stay (David's rules). */
@@ -449,6 +459,7 @@ export class Fight extends MonsterSide {
   /** Returns true when every monster is dead. */
   private partyTurn(party: Character[], style: Style, stats: Stats, log: Log): boolean {
     this.assignHelpers(party, style);
+    for (const c of party) if (c.hp > 0 && c.hp < c.maxHp / 2 && c.ails.some((a) => a.ail.pull)) this.rescue(c);
     this.tendSleepers(party);
     let frontStanding = 0;
     for (const c of party) if (c.front && c.hp > 0) frontStanding++;

@@ -246,9 +246,9 @@ Claude's assumptions, waiting for David:
 - **Spells:** from the highest slot down, picking at random among spells that would do something. Monsters announce spells and can lose them, like characters.
 - **Legendary actions:** all taken after the party's turn, picked at random.
 - **Reach:** a breath or blast hits two random characters (David). Auras of 30 feet or more reach everyone, and smaller ones the front line.
-- **Getting free of a hold** takes an action (David). Someone who is only held, by a monster that does nothing more with it, keeps fighting instead.
+- **Getting free of a hold** takes an action (David). Someone who is only held, by a monster that does nothing more with it, keeps fighting instead. So does someone restrained whose Strength check is more likely to fail than not. A Giant Spider's web is cut by attacking it, by the character or an ally, and an ally can pull someone out of a Gelatinous Cube.
 - **Gazes:** characters look away. Their attacks have disadvantage and the monster's have advantage. Characters who are surprised cannot look away.
-- **Running away:** the party can run while someone alive is held, swallowed or banished (David). Whoever is left behind is lost with their items.
+- **Running away:** everyone who is stuck tries to get free first, and the party stays with them (David: held is not dead). Once someone is down as well, the party goes. Whoever is still held is lost with their items, and so are the swallowed and banished.
 - **Stone:** a petrified character is not dead, and the party always saves them when it runs (David). After a win, only Greater Restoration brings them back.
 
 ## Magic weapons and armour (built)
@@ -262,7 +262,7 @@ David's rulings:
 - A silvered weapon costs 50 gp plus twice its ordinary price. The handbook does not say so yet.
 - A blunt backup weapon has to be bought, and the class has to be able to use it.
 - The party runs when it cannot hurt a monster. The simulator runs as soon as one enemy left is like that, even beside others.
-- Whoever is left behind while held is lost for good, with their items.
+- Whoever is left behind while held is lost for good, with their items. The party first tries to get them free.
 
 Claude's assumptions, waiting for David:
 
@@ -383,7 +383,8 @@ If most parties die early, few will reach the high levels. The report always sho
 | The same, with potions and items with charges | 93% | 81% | 50% | 16% |
 | The same, with Wild Shape, Bardic Inspiration, Aura of Protection, Divine Intervention and scrolls | 93% | 83% | 53% | 18% |
 | The same, with miscellaneous items and weapon, summoning and the last protection spells | 94% | 84% | 53% | 20% |
-| The same, with the monster changes suggested in `monster-suggestions.md` (5,000 campaigns) | 95% | 91% | 73% | 41% |
+| The same, with held characters breaking free before the party runs | 94% | 84% | 54% | 22% |
+| The same, with the new DLs and damage suggested in `monster-suggestions.md` | 96% | 93% | 79% | 43% |
 
 **Class abilities**, in a fixed party of the class with a Two-handed Sword Fighter, a War Cleric and a Blaster Wizard, reaching level 8 with the ability and without (5,000 campaigns each, so about a point either way is luck): Bardic Inspiration 50% and 47%, Wild Shape 51% and 50%, Aura of Protection 57% and 57%. Scrolls and Divine Intervention make no difference that shows in random parties.
 
