@@ -132,3 +132,30 @@ test("casters keep up Mage Armor, Barkskin and Aid between fights, and it all ru
   for (let i = 0; i < 30; i++) bare.run(i, STYLES[0]!);
   SPELLS.forEach((s, i) => { if (s.use === "guard") expect(off.spell.casts[i], s.name).toBe(0); });
 });
+
+test("Protection from Normal Missiles is cast against archers, and their arrows do nothing after that", () => {
+  const dice = new Dice();
+  dice.seed(31);
+  const spell = id("Protection from Normal Missiles");
+  const bow = { ranged: true, average: 5, attacks: [{ count: 1, name: "shortbow", hit: 99, ranged: true, dice: [], flat: 5 }] };
+  const run = (melee: Monster["melee"], ranged: Monster["ranged"]) => {
+    const stats = new Stats();
+    let after = 0;
+    for (let i = 0; i < 40; i++) {
+      // It lasts 10 minutes, which is 100 rounds.
+      let on = 0;
+      const c = hero(dice, "wizard-blaster", { ready: [spell], slots: [0, 0, 9], slotsMax: [0, 0, 9], attacks: 0, hp: 500, maxHp: 500 });
+      new Fight(dice, false).run([c], [dummy({ melee, ranged, danger: 1e4 })], STYLES[1]!, stats, (l) => {
+        if (/Protection from Normal Missiles on/.test(l)) on = 100;
+        else if (/^ {2}Round/.test(l)) on--;
+        else if (on > 0 && /^ +Goblin .* hits /.test(l)) after++;
+      });
+    }
+    return { casts: stats.spell.casts[spell]!, stopped: stats.spell.landed[spell]!, after };
+  };
+  const archers = run(null, bow);
+  expect(archers.casts).toBeGreaterThan(20);
+  expect(archers.stopped).toBeGreaterThan(100);
+  expect(archers.after).toBe(0);
+  expect(run(claw(99, 5), null).casts).toBe(0);
+});

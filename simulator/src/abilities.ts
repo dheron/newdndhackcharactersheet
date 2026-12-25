@@ -266,7 +266,7 @@ export const KITS: Record<string, Record<string, Part>> = {
   "Kobold Wizard": { Spells: casts(0, 0, "4,2", "Grease, Sleep, Chromatic Orb") },
   Lion: { "Pack Tactics": pack, Roar: { instead: { effect: e("spell", { tag: "fear", ail: { state: C.FRIGHTENED, rounds: 1 } }) } } },
   Poltergeist: { Unseen: { edge: ["first"] } },
-  Priest: { Spells: casts(0, -1, "3,3,1", "Command, Cure Wounds, Hold Person, Spiritual Hammer, Dispel Magic") },
+  Priest: { Spells: casts(0, -1, "3,2", "Command, Cure Wounds, Hold Person, Spiritual Hammer") },
   "Rust Monster": { Antennae: act("Antennae", "one", e("item", { odd: "rust" }), { free: true }), "Rust Metal": { corrodes: true } },
   Sergeant: { Rally: { rally: "all" } },
   Specter: { "Life Drain": on("touch", { odd: "drain" }) },
@@ -304,6 +304,7 @@ export const KITS: Record<string, Record<string, Part>> = {
   Mimic: { Adhesive: on("pseudopod|bite", { ail: { ...HELD, stuck: true } }) },
   Nothic: { "Rotting Gaze": act("Rotting Gaze", "one", e("spell", { dmg: [4, 6, 0, "necrotic"] })) },
   "Ochre Jelly": { Envelop: on("pseudopod", { save: "STR", ail: { ...HELD, dot: { dmg: [3, 4, 0, "acid"], on: "foe" } } }), Split: { splits: 2 } },
+  Templar: { Spells: casts(0, -1, "3,3,2", "Command, Hold Person, Spiritual Hammer, Dispel Magic") },
   "Orc Shaman": { Spells: casts(0, 0, "4,2", "Charm Person, Ray of Sickness, Entangle, Heat Metal, Blindness/Deafness") },
   Peryton: { Dive: { charge: { on: "gore", dmg: [2, 8, 0, "piercing"] } } },
   "Phantom Warrior": { "Reckless Fury": { edge: ["reckless"] } },
@@ -329,6 +330,7 @@ export const KITS: Record<string, Record<string, Part>> = {
   Assassin: { Backstab: { ambush: { times: 3 } } },
   Basilisk: { "Petrifying Gaze": aura("Petrifying Gaze", "all", stoning, { gaze: true }) },
   "Black Pudding": { "Corrosive Form": { corrodes: true }, "Acid Body": { thorns: [1, 8, 0, "acid"] }, "Corroding Pseudopod": on("pseudopod", corrode), Split: { splits: 3 } },
+  "War Priest": { Spells: casts(0, -2, "3,3,3,2", "Command, Cure Wounds, Hold Person, Spiritual Hammer, Mass Healing Word, Banishment, Dispel Magic") },
   "Court Wizard": { Spells: casts(4, -2, "4,3,3,1", "Charm Person, Magic Missile, Hold Person, Fireball, Counterspell, Dispel Magic") },
   "Displacer Beast": { Displacement: { displaced: true } },
   Druid: { Spells: casts(0, -1, "3,3,1", "Cure Wounds, Entangle, Thunderwave, Flaming Sphere, Moonbeam, Call Lightning") },
@@ -653,7 +655,7 @@ export const LEFT_OUT: Record<string, Record<string, string>> = {
 /** Spells on monsters' lists that they do not cast here, and why. */
 export const NOT_CAST: Record<string, string> = {};
 const notCast = (why: string, names: string) => names.split("|").forEach((n) => (NOT_CAST[n] = why));
-notCast("protection and illusion on themselves: not built for monsters yet, only for the party", "Shield|Mage Armor|Mirror Image|Barkskin|Bless|False Life|Misty Step|Shield of Faith|Stoneskin|Greater Invisibility|Invisibility|Freedom of Movement|Globe of Invulnerability|Gaseous Form|Darkness|Fog Cloud|Sleet Storm|Enlarge/Reduce|Polymorph Self|Lesser Restoration|Shillelagh|Remove Curse|Gust of Wind|Wind Walk|Control Winds|Control Weather|Levitate");
+notCast("protection and illusion on themselves: not built for monsters yet, only for the party", "Shield|Mage Armor|Mirror Image|Barkskin|Bless|Prayer|Aid|False Life|Misty Step|Shield of Faith|Stoneskin|Greater Invisibility|Invisibility|Freedom of Movement|Globe of Invulnerability|Gaseous Form|Darkness|Fog Cloud|Sleet Storm|Enlarge/Reduce|Polymorph Self|Lesser Restoration|Shillelagh|Remove Curse|Gust of Wind|Wind Walk|Control Winds|Control Weather|Levitate");
 notCast("walls and silence, which need a map", "Silence|Wall of Force|Forcecage");
 notCast("summons: comes with summoning spells", "Animate Dead|Conjure Animals|Danse Macabre|Create Undead");
 notCast("raises the dead", "Revivify|Raise Dead|Resurrection|Regenerate");

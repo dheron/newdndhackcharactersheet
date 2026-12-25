@@ -3,18 +3,22 @@ import { expect, test } from "vitest";
 import { Campaign } from "../src/campaign";
 import { BUILDS, newCharacter, type Character } from "../src/character";
 import { adjust } from "../src/changes";
-import { KITS } from "../src/abilities";
+import { C, KITS } from "../src/abilities";
+import { sourceOf } from "../src/foes";
+import { W, shelter } from "../src/protect";
 import { Fight } from "../src/fight";
 import { MONSTERS, type Monster } from "../src/monsters";
 import { describe, merge, note, tables } from "../src/outliers";
 import { Dice } from "../src/rng";
 import { STYLES } from "../src/settings";
-import { SPELLS, spellByName } from "../src/spells";
+import { OUTLASTS, SPELLS, spellByName } from "../src/spells";
 import { Stats } from "../src/stats";
 import suggestions from "../changes/suggestions.json";
+import rulings from "../data/rulings.json";
 import manual from "../data/monsters.json";
 import { OBJECTS, SUMMONS, conjure } from "../src/summons";
 
+const compendium = readFileSync(new URL("../../sources/spell-compendium.md", import.meta.url), "utf8");
 const text = new Map<string, string>();
 for (const s of readFileSync(new URL("../../sources/spell-compendium.md", import.meta.url), "utf8").split("\n### ").slice(1))
   text.set(/\*\*(.+?)\*\*/.exec(s)![1]!, s.replace(/\*\*|\\/g, ""));
@@ -128,6 +132,50 @@ test("a conjured elemental breaks free when its caster is hurt and saves", () =>
     try { f.run([c], [ogre({ hp: 1e5 })], STYLES[1]!, new Stats(), (l) => { if (/Elemental is gone/.test(l)) free++; if (/^ {2}Round/.test(l) && ++n > 25) throw new Error("stop"); }); } catch (e) { if ((e as Error).message !== "stop") throw e; }
   }
   expect(free).toBeGreaterThan(10);
+});
+
+test("a killed caster's ongoing spells end, and what they left behind stays (David)", () => {
+  // Every spell that puts something on an enemy or an ally: OUTLASTS holds just those with no duration in the Compendium.
+  for (const s of SPELLS) {
+    const head = new RegExp(`^### \\*\\*${s.name.replace(/[/'()]/g, ".")}\\*\\* .*$`, "m").exec(compendium)?.[0];
+    if (!head || !(s.control || s.shelter || s.use === "summon" || s.lasts || s.after || s.stays)) continue;
+    if (!s.control?.forGood) expect(OUTLASTS.has(s.name), head).toBe((head.match(/\\\[/g) ?? []).length < 2);
+  }
+  const dice = seeded(40);
+  const f = new Fight(dice, false);
+  const inner = f as unknown as { suffer(f: object, c: Character, x: object, src: number): boolean; slain(f: object, c: null): void; seize(c: Character, f: object, id: number, again: boolean): void };
+  const who = () => {
+    const [a, b] = [caster(dice, "Mage Armor", 1), caster(dice, "Mage Armor", 1)];
+    f.run([a, b], [ogre({ melee: null, ranged: null, hp: 1 }), ogre({ melee: null, ranged: null, hp: 1 })], STYLES[1]!, new Stats(), null);
+    for (const x of [0, 1]) Object.assign(f.foes[x]!, { hp: 50 });
+    return [a, b] as const;
+  };
+  // Monsters: Hold Person from the first ogre ends with it, but not the second's, nor paralysis that is not a spell.
+  for (const [first, src, stays] of [[true, sourceOf("Hold Person"), false], [false, sourceOf("Hold Person"), true], [true, 0, true], [true, sourceOf("Banishment"), false], [true, sourceOf("Divine Word"), true]] as const) {
+    const [a] = who();
+    inner.suffer(f.foes[0]!, a, { ail: { state: C.PARALYZED, rounds: 10 } }, src);
+    expect(a.state & C.PARALYZED).toBeTruthy();
+    inner.slain(f.foes[first ? 0 : 1]!, null);
+    expect(!!(a.state & C.PARALYZED), `${first} ${src}`).toBe(stays);
+  }
+  // Characters: the same, with protection and conjured creatures.
+  const [a, b] = who();
+  inner.seize(a, f.foes[0]!, id("Hold Person"), false);
+  inner.seize(b, f.foes[1]!, id("Hold Person"), false);
+  shelter(b, { state: W.HASTE, id: id("Haste"), by: a, ends: 0, left: 10 });
+  shelter(b, { state: W.MAGE, id: id("Mage Armor"), by: b, ends: 9, left: 10 });
+  expect([f.foes[0]!.grips.length, f.foes[1]!.grips.length]).toEqual([1, 1]);
+  f.die(a, new Stats(), null, null);
+  expect([f.foes[0]!.grips.length, f.foes[0]!.state, f.foes[1]!.grips.length]).toEqual([0, 0, 1]);
+  expect([b.wards & W.HASTE, b.wards & W.MAGE]).toEqual([0, W.MAGE]);
+});
+
+test("David's rulings on monsters are used until the Monster Manual has them", () => {
+  for (const [name, r] of Object.entries(rulings)) {
+    const m = by(name);
+    expect(m.dl, name).toBe(r.dl);
+    expect(MONSTERS.filter((x) => x.dl === r.dl).every((x) => x.xp === m.xp), name).toBe(true);
+  }
 });
 
 test("--changes sets what it names and leaves the rest", () => {

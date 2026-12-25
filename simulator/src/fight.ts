@@ -816,7 +816,7 @@ export class Fight extends MonsterSide {
     S.spell.landed[id]!++;
     if (this.L) this.L(`    ${f.label} fails its save against ${s.name}`);
     if (then === "vines") {
-      this.bind(f, id, MINUTE);
+      this.bind(by, f, id, MINUTE);
       f.held = "STR";
       f.lasting.push({ by, id, above, parts: VINES, until: "never", bound: true });
     } else this.hold(by, f, id, { state: then === "prone" ? F.PRONE : then === "fear" ? F.FRIGHTENED : then === "blind" ? F.BLINDED : F.SICKENED, rounds: 1, tags: [] }, then === "prone" || then === "stagger" ? 1 : MINUTE);
@@ -1348,7 +1348,7 @@ export class Fight extends MonsterSide {
       return true;
     }
     // They last into the next fight if there is time.
-    shelter(c, this.ward(best.cast));
+    shelter(c, this.ward(best.cast, c));
     if (k.state === W.IMAGES) c.images = 3;
     if (k.state === W.FIRE) c.flames = 2;
     return true;
@@ -1472,12 +1472,12 @@ export class Fight extends MonsterSide {
     });
   }
   /** A protection spell as it goes on. Those of an hour or more are still there in the next fight. */
-  private ward(id: number): Ward {
+  private ward(id: number, by: Character): Ward {
     const s = SPELLS[id]!;
     const k = s.shelter!;
     const hours = k.when === "before" ? k.lasts : k.lasts >= HOUR ? k.lasts / HOUR : 0;
     const type = k.state !== W.ENERGY ? undefined : s.name === "Primordial Ward" ? "four" as const : ENERGIES.find((t) => this.danger().types.has(t));
-    return { state: k.state, id, ends: hours && this.hour + hours, left: k.when === "before" ? Infinity : k.lasts, ...(type ? { type } : {}) };
+    return { state: k.state, id, by, ends: hours && this.hour + hours, left: k.when === "before" ? Infinity : k.lasts, ...(type ? { type } : {}) };
   }
   /** Would this spell do anything against these enemies? */
   private apt(c: Character, s: Spell, slot: number): boolean {
@@ -1530,13 +1530,13 @@ export class Fight extends MonsterSide {
       return;
     }
     for (const t of this.wards(c, id, slot)) {
-      shelter(t, this.ward(id));
+      shelter(t, this.ward(id, c));
       this.S.spell.enemies[id]!++;
       if (k.state === W.IMAGES) t.images = 3;
       if (k.state === W.FIRE) t.flames = 2 + slot - SPELLS[id]!.level;
       if (this.L) this.L(`    ${SPELLS[id]!.name} on ${t.build.name}`);
     }
-    if (k.state === W.PRAYER) this.prayer = k.lasts;
+    if (k.state === W.PRAYER) [this.prayer, this.prayedBy] = [k.lasts, c];
   }
   /** Shield: +5 AC until its next turn, if it has its reaction and a slot. Slots above 1st only below half hit points. */
   protected shields(c: Character): boolean {
@@ -1749,7 +1749,7 @@ export class Fight extends MonsterSide {
     this.S.spell.landed[id]!++;
     if (k.forGood) return this.dismiss(c, f, id);
     const rounds = (typeof k.rounds === "number" ? k.rounds : this.dice.roll(k.rounds[0], k.rounds[1])) + (again ? 1 : 0);
-    if (s.holds) this.bind(f, id, rounds);
+    if (s.holds) this.bind(c, f, id, rounds);
     if (k.slows) f.slowed = Math.max(f.slowed, rounds);
     if (k.state) this.hold(c, f, id, k, rounds);
     if (k.state & F.GONE && rounds === Infinity) this.S.spell.removed[id]!++;
@@ -1770,7 +1770,8 @@ export class Fight extends MonsterSide {
     if (k.state & F.GONE) release(this.party, f);
     else for (const t of this.party) if (t.state) cure(t, (a) => a.by === f && (a.state & (C.HELD | C.WRAPPED | C.SONG)) !== 0);
   }
-  private bind(f: Foe, id: number, rounds: number): void {
+  private bind(c: Character, f: Foe, id: number, rounds: number): void {
+    f.holder = c;
     f.held = SPELLS[id]!.holds;
     f.heldBy = id;
     f.heldFor = rounds;
@@ -2109,7 +2110,7 @@ export class Fight extends MonsterSide {
     if (saved) return;
     if (s.lasts && !f.lasting.some((l) => l.id === id)) f.lasting.push({ by: c, id, above, parts: s.lasts.parts, until: s.lasts.until });
     if (s.holds && f.def.holdable) {
-      this.bind(f, id, MINUTE);
+      this.bind(c, f, id, MINUTE);
       if (started) started.target = f;
     }
   }
@@ -2265,7 +2266,7 @@ export class Fight extends MonsterSide {
         continue;
       }
       if (s.lasts) l.coated = true;
-      if (s.holds && f.def.holdable) this.bind(f, l.id, MINUTE);
+      if (s.holds && f.def.holdable) this.bind(l.by, f, l.id, MINUTE);
     }
   }
 

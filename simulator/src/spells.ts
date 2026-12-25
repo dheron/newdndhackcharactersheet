@@ -199,6 +199,8 @@ spell("Greater Restoration", 5, { use: "heal", cure: { gold: 100, stone: true },
 
 // Control: what each does to monsters. A minute is 10 rounds. An hour or more is longer than any fight.
 const MINUTE = 10;
+/** Spells with no duration in the Compendium: what they did stays when the caster is killed. */
+export const OUTLASTS = new Set(["Pyrotechnics", "Scatter", "Divine Word", "Vitriolic Sphere", "Ray of Sickness", "Heroes' Feast", "Animate Dead", "Create Undead", "Melf's Acid Arrow"]);
 const TEN_MINUTES = 100;
 const HOUR = 600;
 const HOURS = Infinity;

@@ -14,7 +14,7 @@ export const W = {
 export interface Shelter { state: number; when: "before" | "fight" | "react"; lasts: number; who: "self" | "ally"; n: number; up: number; gold: number }
 
 /** One spell on a character. ends: the campaign's hour, for those cast between fights. left: rounds, for the others. */
-export interface Ward { state: number; id: number; ends: number; left: number; /** The kind of damage it halves, or all four of Primordial Ward's. */ type?: Damage | "four"; /** Primordial Ward has given its immunity. */ proof?: boolean }
+export interface Ward { state: number; id: number; ends: number; left: number; /** Who cast it, if not an item. */ by?: Character; /** The kind of damage it halves, or all four of Primordial Ward's. */ type?: Damage | "four"; /** Primordial Ward has given its immunity. */ proof?: boolean }
 
 /** Attack rolls against the character have disadvantage. */
 export const HARD_TO_HIT = W.BLUR | W.UNSEEN | W.SIGHT;

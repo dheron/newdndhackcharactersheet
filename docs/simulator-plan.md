@@ -33,7 +33,7 @@ There is no town. Its jobs (buying, turning treasure into XP, finding new charac
 | Need | Source |
 |---|---|
 | Characters, combat, resting, XP | Player's Handbook v3 |
-| Monsters, with their XP and gp | `monster-manual.md` in the monster repo (250 monsters) |
+| Monsters, with their XP and gp | `monster-manual.md` in the monster repo (252 monsters). David's decisions it does not have yet are in `simulator/data/rulings.json` |
 | Room types and group sizes | DM SIM Worksheet, Basic Dungeon Room Rolls |
 | Monster DL by dungeon level | DM SIM Worksheet, Monster Rolls by Dungeon Levels (the odds are in the formulas) |
 | Item tables | DM SIM Worksheet, Loot Tables v12 |
@@ -238,11 +238,12 @@ Claude's assumptions, waiting for David:
 
 ## Monster abilities (built)
 
-Every ability of all 250 monsters is in `simulator/src/abilities.ts`: either modelled or listed with a reason. Conditions follow the handbook.
+Every ability of all 252 monsters is in `simulator/src/abilities.ts`: either modelled or listed with a reason. Conditions follow the handbook.
 
 Claude's assumptions, waiting for David:
 
 - **When they use them:** abilities with a recharge or a daily limit as soon as they can do something. Abilities they can use every turn are picked at random against their attacks.
+- **A killed caster's ongoing spells end** (David): on characters, enemies and allies, with the creatures it called. What a spell with no duration did stays. A caster at 0 hit points who is not dead keeps its spells going.
 - **Spells:** from the highest slot down, picking at random among spells that would do something. Monsters announce spells and can lose them, like characters.
 - **Legendary actions:** all taken after the party's turn, picked at random.
 - **Reach:** a breath or blast hits two random characters (David). Auras of 30 feet or more reach everyone, and smaller ones the front line.
@@ -384,7 +385,9 @@ If most parties die early, few will reach the high levels. The report always sho
 | The same, with Wild Shape, Bardic Inspiration, Aura of Protection, Divine Intervention and scrolls | 93% | 83% | 53% | 18% |
 | The same, with miscellaneous items and weapon, summoning and the last protection spells | 94% | 84% | 53% | 20% |
 | The same, with held characters breaking free before the party runs | 94% | 84% | 54% | 22% |
-| The same, with the new DLs and damage suggested in `monster-suggestions.md` | 96% | 93% | 79% | 43% |
+| The same, with the first list of new DLs and damage | 96% | 93% | 79% | 43% |
+| With the new clerics, Cube at DL 6, Ankheg at DL 4, and spells ending with their caster (5,000 campaigns) | 94% | 87% | 60% | 21% |
+| The same, with what is left in `monster-suggestions.md` (5,000 campaigns) | 95% | 92% | 67% | 29% |
 
 **Class abilities**, in a fixed party of the class with a Two-handed Sword Fighter, a War Cleric and a Blaster Wizard, reaching level 8 with the ability and without (5,000 campaigns each, so about a point either way is luck): Bardic Inspiration 50% and 47%, Wild Shape 51% and 50%, Aura of Protection 57% and 57%. Scrolls and Divine Intervention make no difference that shows in random parties.
 

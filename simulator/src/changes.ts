@@ -3,6 +3,7 @@
 // what is in abilities.ts: null takes the ability away, and settings replace those of the same name. See the README.
 import { readFileSync } from "node:fs";
 import data from "../data/monsters.json";
+import rulings from "../data/rulings.json";
 import { C } from "./states";
 
 type Json = Record<string, unknown>;
@@ -12,7 +13,8 @@ if (at > 0 && process.argv[at + 1]) process.env.SIM_CHANGES = process.argv[at + 
 const file = process.env.SIM_CHANGES;
 export const CHANGES: Record<string, Json> = file ? JSON.parse(readFileSync(file, "utf8")) : {};
 
-for (const [name, change] of Object.entries(CHANGES)) {
+// David's decisions that the Monster Manual does not have yet come first.
+for (const [name, change] of [...Object.entries(rulings as Record<string, Json>), ...Object.entries(CHANGES)]) {
   const list = data.monsters as unknown as Json[];
   const m = list.find((x) => x.name === name);
   if (!m) throw new Error(`--changes: there is no monster called "${name}"`);

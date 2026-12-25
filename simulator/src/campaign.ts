@@ -873,7 +873,7 @@ export class Campaign {
         this.gold -= gold;
         this.spent += gold;
         for (const t of who) {
-          shelter(t, { state: k.state, id, ends: this.hours + k.lasts, left: 0 });
+          shelter(t, { state: k.state, id, by: c, ends: this.hours + k.lasts, left: 0 });
           this.stats.spell.enemies[id]!++;
           if (k.state === W.BOND) t.bond = c;
           else if (k.state === W.FEAST) {

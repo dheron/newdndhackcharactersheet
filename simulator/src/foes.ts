@@ -1,14 +1,15 @@
 // The monsters' side of a fight: whom they attack, what their abilities do, the spells they cast, and legendary actions.
 import { C, EYE_RAYS, HEXES, HEX_NAMES, ABILITIES, riderId, type Act, type Ail, type Dmg, type Effect, type Loaded, type Magic, type Pick } from "./abilities";
 import { corrode, drainStrength, rust, type Character } from "./character";
-import { EXPOSED, HELPLESS, LIMP, OUT, PINNED, afflict, check, clear, cure, reachable, release, save, type Ailment } from "./conditions";
+import { EXPOSED, HELPLESS, LIMP, OUT, PINNED, afflict, check, clear, cure, expire, reachable, save, type Ailment } from "./conditions";
 import { AT_MERCY, F, FAR, IDLE, NO_REACTION, OPEN, OUTSIDERS, UNSTEADY, gripNames, type Grip } from "./control";
 import { MONSTERS, type Attack, type Monster, type Option } from "./monsters";
 import type { Dice } from "./rng";
 import { SETTINGS } from "./settings";
 import { ENERGIES, HARD_TO_HIT, OUTLANDISH, UNNATURAL, W, armouring, defence, lapse, shareOf } from "./protect";
 import { isMissile } from "./threats";
-import { CASTS, SPELLS, rollPart, spellByName, type Damage, type Part, type Spell } from "./spells";
+import { disarm } from "./arms";
+import { CASTS, OUTLASTS, SPELLS, rollPart, spellByName, type Damage, type Part, type Spell } from "./spells";
 import type { Stats } from "./stats";
 
 export type Log = ((line: string) => void) | null;
@@ -33,6 +34,7 @@ export class Foe {
   held: Spell["holds"] = null;
   /** The spell that holds it, and rounds left. */
   heldBy = -1;
+  holder: Character | null = null;
   heldFor = 0;
   /** Control spells on it, and all their conditions together. */
   grips: Grip[] = [];
@@ -90,6 +92,8 @@ const HEX = ABILITIES.length + SPELLS.length;
 const hexId = new Map(HEX_NAMES.map((n, i) => [n, HEX + i]));
 /** The line in the totals for a spell cast by a monster. */
 export const sourceOf = (spell: string) => hexId.get(spell) ?? ABILITIES.length + spellByName.get(spell)!;
+/** The same for spells that leave something behind when the caster is killed. */
+const LEAVES = new Set([...OUTLASTS].map(sourceOf));
 const LIFE = spellByName.get("False Life")!;
 const IMAGE = spellByName.get("Mirror Image")!;
 export const SHIELD = spellByName.get("Shield")!;
@@ -120,7 +124,7 @@ export abstract class MonsterSide {
     f.kit = def.kit;
     f.hp = def.hp;
     f.used = f.back = f.hurt = f.charged = f.rushed = f.reacted = f.bonused = f.seared = f.seen = f.spared = f.winded = f.called = false;
-    f.mark = f.hurtBy = f.prey = f.latched = null;
+    f.holder = f.mark = f.hurtBy = f.prey = f.latched = null;
     f.held = f.casting = f.pending = null;
     f.lasting.length = f.running.length = f.grips.length = f.warded.length = 0;
     f.state = f.heldFor = 0;
@@ -310,11 +314,30 @@ export abstract class MonsterSide {
     c.dying = false;
     c.hp = 0;
     clear(c);
+    this.quench(c);
     this.deaths++;
     stats.build.deaths[c.buildId]!++;
     if (by) stats.monster.deaths[by.id]!++;
     else if (c.downedBy >= 0) stats.monster.deaths[c.downedBy]!++;
     if (log) log(`    ${c.build.name} (${c.race.name}, level ${c.level}) DIES`);
+  }
+  /** A character is killed, so its ongoing spells end: on enemies, on allies, and the creatures it called (David). */
+  private quench(c: Character): void {
+    const ends = (id: number) => !OUTLASTS.has(CASTS[id]!.name);
+    for (let i = 0; i < this.n; i++) {
+      const f = this.foes[i]!;
+      if (f.hp <= 0) continue;
+      f.lasting = f.lasting.filter((l) => l.by !== c || !ends(l.id));
+      if (f.held && f.holder === c) f.held = null;
+      if (this.free(f, (g) => g.by === c && ends(g.id)) && !f.state) this.say(`${f.label} is free: ${c.build.name} is dead`);
+    }
+    if (this.globe?.by === c) this.globe = null;
+    if (this.prayedBy === c) this.prayer = 0;
+    for (const t of this.party) {
+      if (t.pet && t.pet.by === c && !t.dead && ends(t.pet.id)) this.vanish(t);
+      if (t.on.some((w) => w.by === c && ends(w.id))) lapse(t, (w) => w.by === c && ends(w.id));
+      if (t.boons.some((b) => b.by === c)) disarm(t, (b) => b.by === c);
+    }
   }
   protected fail(c: Character, n: number, stats: Stats, by: Monster | null, log: Log): void {
     c.failures += n;
@@ -839,7 +862,7 @@ export abstract class MonsterSide {
     if (!f.called) this.S.monster.killed[f.def.id]!++;
     if (c) this.S.build.kills[c.buildId]!++;
     f.casting = null;
-    release(this.party, f);
+    expire(this.party, f, LEAVES);
     const boom = f.kit.dies;
     if (!boom || whole) return;
     this.S.trick.uses[f.kit.owner.dies!]!++;
@@ -1561,6 +1584,7 @@ export abstract class MonsterSide {
   protected readonly halo: Character[] = [];
   /** Rounds of Prayer left: -1 to the monsters' attacks, damage and saves. */
   protected prayer = 0;
+  protected prayedBy: Character | null = null;
   /** Shield, as a reaction to a hit it would stop. */
   protected abstract shields(c: Character): boolean;
   /** A Druid returns to its own form. */

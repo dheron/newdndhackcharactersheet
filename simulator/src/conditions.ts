@@ -73,7 +73,11 @@ export function clear(c: Character): void {
   c.ails.length = 0;
   c.state = 0;
 }
-/** A dead monster lets go of everyone. */
+/** A monster is killed: it lets go of everyone, and its ongoing spells end (David). lasts: spells that leave something behind. */
+export const expire = (party: Character[], f: Foe, lasts: ReadonlySet<number>) => {
+  for (const c of party) if (c.ails.length) cure(c, (a) => a.by === f && ((a.state & BOUND) !== 0 || (a.src >= ABILITIES.length && !lasts.has(a.src))));
+};
+/** A monster that is out of the fight lets go of everyone. */
 export const release = (party: Character[], f: Foe) => {
   for (const c of party) if (c.ails.length) cure(c, (a) => a.by === f && (a.state & BOUND) !== 0);
 };

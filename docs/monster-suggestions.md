@@ -8,47 +8,62 @@ Tried in 10,000 campaigns with `npm run -s sim -- outliers --changes simulator/c
 
 | | Reach level 5 | Level 8 | Level 10 |
 |---|---|---|---|
-| As they are | 84% | 54% | 22% |
-| With all the changes | 93% | 79% | 43% |
+| As they are | 87% | 60% | 21% |
+| With all the changes | 92% | 67% | 29% |
+
+These two lines are from 5,000 campaigns each.
+
+## Decided or in hand (David)
+
+- **Gelatinous Cube** is DL 6 and **Ankheg** DL 4. The simulator uses these from `simulator/data/rulings.json` until the Monster Manual has them. At DL 6 the Cube wipes out 3.4% of parties (x1.8), and at DL 4 the Ankheg 0.7% (x0.7).
+- **Court Wizard** and **Hedge Wizard**: David is changing them.
+- **Priest** at caster level 4: 0.8% (x4.5) at DL 2, against 7.3% before.
+- **Basilisk**: the suggested DL 9 is withdrawn. 95% of its wipes come when the party is surprised and cannot look away. Otherwise it is fair at DL 6.
+
+## New clerics
+
+| Monster | DL | Parties wiped | If Hold Person always takes one target |
+|---|---|---|---|
+| Priest | 2 | 0.8% | 0.8% |
+| Templar | 4 | 8.7% | 2.2% |
+| War Priest | 6 | 8.0% | 0.6% |
+| High Priest | 8 | 3.3% | 0.7% |
+| Court Wizard | 6 | 4.4% | 0.5% |
+
+Monsters cast from their highest slot down (Claude's assumption), so a 3rd level slot holds two people. From 6,000 campaigns each way.
 
 ## Step one: raise the DL
 
 | Monster | DL | New DL | Parties wiped: now | At the new DL |
 |---|---|---|---|---|
-| Priest | 2 | 6 | 7.3% (x14.9) | 1.0% (x1.0) |
-| Mummy | 5 | 7 | 4.8% (x5.7) | 2.3% (x1.4) |
-| Hedge Wizard | 1/2 | 2 | 0.9% (x5.6) | 0.0% (x0.6) |
-| Gelatinous Cube | 4 | 7 | 5.7% (x5.6) | 2.3% (x1.3) |
-| Basilisk | 6 | 9 | 8.0% (x4.9) | 4.9% (x1.4) |
-| Cockatrice | 1 | 3 | 0.7% (x3.8) | 0.3% (x2.5) |
-| Archmage | 7 | 9 | 8.9% (x3.7) | 4.6% (x1.2) |
-| Harpy | 4 | 6 | 3.4% (x3.5) | 1.8% (x1.6) |
-| Gorgon | 8 | 10 | 7.9% (x3.2) | 7.0% (x1.8) |
-| Court Wizard | 6 | 7 | 4.5% (x3.0) | 3.1% (x1.7) |
-| Bullywug | 1/4 | 1/2 | 0.4% (x2.9) | 0.1% (x1.1) |
-| Intellect Devourer | 3 | 5 | 1.2% (x2.9) | 0.8% (x1.9) |
-| Sahuagin | 1 | 2 | 0.5% (x2.8) | 0.1% (x0.9) |
-| Ankheg | 3 | 4 | 1.2% (x2.8) | 0.6% (x1.4) |
-| Velociraptor | 1/2 | 1 | 0.4% (x2.6) | 0.1% (x1.1) |
-| Mind Flayer | 9 | 11 | 11.8% (x2.6) | 9.3% (x1.9) |
-| Scarecrow | 1/2 | 2 | 0.4% (x2.0) | 0.0% (x0.3) |
-| Banshee | 4 | 5 | 1.9% (x1.9) | 0.7% (x1.7) |
-| Carrion Crawler | 4 | 6 | 1.9% (x1.9) | 1.1% (x1.1) |
-| Gibbering Mouther | 4 | 5 | 0.6% (x0.5) | 0.2% (x0.5) |
+| Mummy | 5 | 7 | 4.8% (x5.7) | 2.8% (x1.6) |
+| Cockatrice | 1 | 3 | 0.7% (x3.3) | 0.4% (x2.5) |
+| Archmage | 7 | 9 | 9.3% (x3.6) | 3.8% (x1.0) |
+| Harpy | 4 | 6 | 3.0% (x3.0) | 1.8% (x0.9) |
+| Gorgon | 8 | 10 | 8.6% (x3.2) | 6.1% (x1.4) |
+| Bullywug | 1/4 | 1/2 | 0.5% (x3.0) | 0.1% (x0.9) |
+| Intellect Devourer | 3 | 5 | 1.2% (x4.2) | 0.8% (x1.9) |
+| Sahuagin | 1 | 2 | 0.5% (x3.1) | 0.1% (x0.8) |
+| Velociraptor | 1/2 | 1 | 0.4% (x2.3) | 0.2% (x1.6) |
+| Mind Flayer | 9 | 11 | 11.8% (x2.2) | 8.1% (x1.9) |
+| Scarecrow | 1/2 | 2 | 0.4% (x1.9) | 0.0% (x0.3) |
+| Banshee | 4 | 5 | 1.7% (x1.6) | 0.8% (x2.0) |
+| Carrion Crawler | 4 | 6 | 2.0% (x1.9) | 1.3% (x0.7) |
+| Gibbering Mouther | 4 | 5 | 0.4% (x0.4) | 0.2% (x0.5) |
 
-- **Scarecrow** and **Gibbering Mouther** move because parties run from them: 56.9% (x2.1) falls to 31.2% (x1.2), and 59.5% (x1.6) to 51.8% (x1.3).
-- **Still hard at the new DL:** Mind Flayer (few fights at DL 11, so a rough figure), Intellect Devourer, Gorgon, Court Wizard and Banshee, at nearly twice normal. Cockatrice is still x2.5, but that is 0.3% of fights. Mummy and Gelatinous Cube still kill about twice as many characters as others at DL 7.
+- **Scarecrow** and **Gibbering Mouther** move because parties run from them: 57.4% (x2.1) falls to 31.5% (x1.2), and 59.0% (x1.7) to 51.2% (x1.3).
+- **Still hard at the new DL:** Mind Flayer (few fights at DL 11, so a rough figure), Intellect Devourer and Banshee, at about twice normal. Cockatrice is still x2.5, but that is 0.4% of fights. The Mummy still kills more than twice as many characters as others at DL 7.
 
 ## Step one: lower the DL
 
 | Monster | DL | New DL | Parties that run: now | At the new DL |
 |---|---|---|---|---|
-| Cult Fanatic | 3 | 2 | 18.6% (x0.6) | 19.9% (x0.7) |
-| Orc Shaman | 4 | 3 | 21.6% (x0.6) | 21.1% (x0.8) |
-| Ghost | 4 | 3 | 23.2% (x0.6) | 24.8% (x0.9) |
-| Phantom Warrior | 4 | 3 | 24.8% (x0.7) | 25.5% (x1.0) |
-| Druid | 6 | 4 | 31.8% (x0.7) | 38.9% (x1.1) |
-| Drow Priestess | 8 | 6 | 32.6% (x0.6) | 28.4% (x0.7) |
+| Cult Fanatic | 3 | 2 | 17.8% (x0.6) | 19.7% (x0.7) |
+| Orc Shaman | 4 | 3 | 19.8% (x0.6) | 21.2% (x0.8) |
+| Ghost | 4 | 3 | 23.3% (x0.7) | 25.5% (x1.0) |
+| Phantom Warrior | 4 | 3 | 24.2% (x0.7) | 26.1% (x1.0) |
+| Druid | 6 | 4 | 30.2% (x0.7) | 38.1% (x1.1) |
+| Drow Priestess | 8 | 6 | 31.7% (x0.6) | 28.2% (x0.6) |
 
 ## Step two: damage out of step with the DL
 
