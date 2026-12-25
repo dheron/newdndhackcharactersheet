@@ -51,7 +51,7 @@ The approved character sheet layout and the rules decisions behind it are in [`d
 
 Plan: [`docs/development-plan.md`](docs/development-plan.md).
 
-DL audit (is DL a good measure of danger): [`docs/dl-audit.md`](docs/dl-audit.md).
+DL audit (is DL a good measure of danger): [`docs/dl-audit.md`](docs/dl-audit.md). Why campaigns fail from level 10: [`docs/high-level-failures.md`](docs/high-level-failures.md).
 
 Dungeon simulator (a separate app in `simulator/`): built, with base characters and results awaiting David's review. [`docs/simulator-plan.md`](docs/simulator-plan.md) has the rules decisions and results, [`simulator/README.md`](simulator/README.md) how to run it. It runs on any computer with Node 22 or later, after `npm ci`.
 
