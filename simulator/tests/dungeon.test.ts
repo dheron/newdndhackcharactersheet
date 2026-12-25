@@ -73,18 +73,18 @@ test("solo monsters never come in numbers, and a DL without a group monster send
   expect(seen.size).toBeGreaterThan(groups.solo.length * 0.9);
 });
 
-test("from dungeon level 10 most groups are many weaker monsters, and bosses have weaker followers (David)", () => {
+test("from dungeon level 8 most groups are many weaker monsters, and bosses have weaker followers (David)", () => {
   dice.seed(8);
   const steps = [...new Set(MONSTERS.map((m) => m.dl))].sort((a, b) => a - b);
   const sizes = { group: [[4, 5, 6], [6, 7, 8], [8, 9, 10]], followers: [[2, 3, 4], [4, 5, 6], [6, 7, 8]] };
-  for (let level = 8; level <= 19; level++) {
+  for (let level = 6; level <= 19; level++) {
     const seen = { group: new Set<string>(), followers: new Set<string>() };
     let weak = 0;
     const n = 4000;
     const at = steps.indexOf(primaryDl(level));
     const some = (dl: number) => BY_DL.get(dl)!.some((m) => !groups.solo.includes(m.name));
     const expected = { group: new Set<string>(), followers: new Set<string>() };
-    for (const k of [5, 6, 7]) {
+    if (level >= 8) for (const k of [5, 6, 7]) {
       let i = at - k;
       while (!some(steps[i]!)) i--;
       for (const as of ["group", "followers"] as const) for (const x of sizes[as][k - 5]!) expected[as].add(`${steps[i]} x${x}`);
@@ -102,7 +102,7 @@ test("from dungeon level 10 most groups are many weaker monsters, and bosses hav
       expect(b.monsters[0]!.dl).toBe(b.dl);
       seen.followers.add(`${b.monsters[1]!.dl} x${b.monsters.length - 1}`);
     }
-    if (level < 10) expect(weak).toBe(0);
+    if (level < 8) expect(weak).toBe(0);
     else {
       expect(Math.abs(weak / n - 0.8), `level ${level}`).toBeLessThan(0.03);
       expect([...seen.group].sort()).toEqual([...expected.group].sort());

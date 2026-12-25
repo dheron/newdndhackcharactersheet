@@ -73,3 +73,38 @@ No monster stands behind more than a tenth of the wipes.
 | One monster fewer, and the party acts first after a surprise round | 87 | 73 | 61 | 29 |
 
 No single change gets a party to level 20. Differences of about 3 can be chance. The parties play the first 9 levels under today's rules in every row.
+
+# From level 13 on
+
+Added later the same day, with many weaker monsters from dungeon level 8. The part above is from before that. 10,000 campaigns: 35% of parties reach an average of level 13, and all 3,449 wipes from there on were looked at.
+
+**Short answer.** Two kinds of fight cause about 6 wipes in 10: large numbers of monsters that hold, paralyze or petrify, and Treants.
+
+| | Share of fights at dungeon levels 13 and 14 | Share of wipes |
+|---|---|---|
+| Large numbers of the ten that hold, paralyze or petrify | 5 to 6% | 42% |
+| Treants, in a group or as a boss | 3% | 19% |
+
+**The ten that hold.** Templar, War Priest, Basilisk, Mummy and Gorgon stand out. They come in numbers from two DLs below the Primary (David), which was meant for groups of 3 to 5. The new rule sends up to 10. One failed save is no disaster, but ten a round are.
+
+**Treants.** Almost nothing else of DL 12 and up comes in groups, so at dungeon level 14 more than half of the strong groups are Treants, and at 16 all of them. Each can animate two more. That is the gap in the manual at high DLs, and not the Treant alone. The high-level monsters that David published on 2026-12-25 are not in the simulator yet and should help.
+
+**Surprise** is still in 56% of the wipes. 29% are two monster turns in a row, after a surprise round.
+
+## Changing one thing at a time, from level 13 on
+
+6,400 campaigns each, about 2,200 of them reaching level 13. Out of 100 parties at level 13:
+
+| Change | Reach 14 | Reach 15 | Reach 16 | Reach 18 | Reach 20 |
+|---|---|---|---|---|---|
+| None | 62 | 29 | 10 | 2 | 0 |
+| Others in place of Treants | 63 | 34 | 16 | 4 | 1 |
+| No strong groups | 65 | 35 | 16 | 4 | 0 |
+| After a surprise round the party acts first | 70 | 38 | 18 | 4 | 1 |
+| Every fight starts at full hit points and slots | 75 | 50 | 29 | 11 | 3 |
+| One monster fewer in every group | 76 | 48 | 26 | 8 | 2 |
+| Others in place of the ten that hold | 78 | 49 | 24 | 6 | 1 |
+| Others in place of both | 79 | 58 | 35 | 12 | 5 |
+| Both, and the party acts first after a surprise round | 89 | 74 | 57 | 29 | 15 |
+
+"Others" are monsters of the same DL (DL 11 for Treants) that come in groups and do not hold.

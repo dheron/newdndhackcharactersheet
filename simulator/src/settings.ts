@@ -8,7 +8,7 @@ export const SETTINGS = {
   /** The monsters in data/groups.json come in numbers only this many steps of DL below the Primary DL or lower. (David) */
   rareBelow: 2,
   /** From this dungeon level most groups are many weaker monsters, and every boss has weaker followers (approved by David). */
-  hordesFrom: 10,
+  hordesFrom: 8,
   /** Share of groups from that level that stay strong (approved by David). */
   strongGroups: 0.2,
   /** Steps of DL below the Primary DL, how many come as a group and how many follow a boss: 1d3 plus this. (approved by David) */

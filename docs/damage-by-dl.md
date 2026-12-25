@@ -91,16 +91,16 @@ With weaker groups and followers, parties run from 36% of fights instead of 54%,
 
 ## Built into the simulator
 
-David approved it on 2026-12-25: from dungeon level 10, with one group in five staying strong. The trial above switched when the party's average level was 10. The dungeon level goes by the lowest character, so in the real rule the change comes later. Parties that reach each level, out of 100 that start:
+David approved it on 2026-12-25, with one group in five staying strong: first from dungeon level 10, and then from 8. The trial above switched when the party's average level was 10. The dungeon level goes by the lowest character, so in the real rule the change comes later. Parties that reach each level, out of 100 that start:
 
 | Weaker groups and followers from | 8 | 9 | 10 | 11 | 12 | 13 | 15 | 17 |
 |---|---|---|---|---|---|---|---|---|
 | Never (before) | 84 | 72 | 55 | 35 | 19 | 9 | 1 | 0 |
-| Dungeon level 10 (now) | 84 | 72 | 55 | 37 | 25 | 19 | 6 | 1 |
+| Dungeon level 10 (first try) | 84 | 72 | 55 | 37 | 25 | 19 | 6 | 1 |
 | Dungeon level 9 (not built) | 85 | 73 | 60 | 49 | 39 | 29 | 9 | 2 |
-| Dungeon level 8 (not built) | 85 | 76 | 70 | 62 | 50 | 37 | 12 | 2 |
+| **Dungeon level 8 (now)** | 84 | 75 | 69 | 61 | 50 | 37 | 12 | 2 |
 
-10,000 campaigns for the first two rows and 5,000 for the others. With any of the three, about half of the parties that reach level 14 end there (before: 71%).
+10,000 campaigns a row, and 5,000 for dungeon level 9. With any of the three, about half of the parties that reach level 14 end there (before: 71%). `docs/high-level-failures.md` says why.
 
 ## Limits
 
