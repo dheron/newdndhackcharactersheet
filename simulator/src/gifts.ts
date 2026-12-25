@@ -59,7 +59,8 @@ export function chooseForm(level: number, uses: number, dice: Dice): { form: Mon
 
 /** What a Druid's own body and gear had, put away while it is transformed. */
 const PUT_AWAY = ["hp", "maxHp", "ac", "saves", "scores", "ready", "things", "main", "melee", "off", "dancer", "opener", "pack", "attacks", "cleaveDl", "backstab", "critDice", "explode", "soak", "solid",
-  "spellguard", "metal", "armour", "shield", "worn", "hellfire", "front", "turnAs", "charm", "ward", "small", "favoured", "maxLost", "aid"] as const;
+  "spellguard", "metal", "armour", "shield", "worn", "hellfire", "front", "turnAs", "charm", "ward", "small", "favoured", "maxLost", "aid", "feast",
+  "proof", "missiles", "catches", "regrows", "displaces", "blinks", "unseen", "daggers", "checks"] as const;
 type Own = Pick<Character, (typeof PUT_AWAY)[number]>;
 export interface Shape { form: Monster; own: Own; claws: { weapon: Weapon; count: number }[]; proof: number }
 
@@ -100,7 +101,9 @@ export function transform(c: Character, form: Monster): void {
     hp: form.hp, maxHp: form.hp, ac: form.ac, scores: { ...c.scores, STR: form.str, DEX: form.dex, CON: form.con },
     saves: { death: { base: s.death, bonus: 0 }, petri: { base: s.petri, bonus: 0 }, blast: { base: s.blast, bonus: 0 }, spell: { base: s.spell, bonus: 0 }, item: { base: s.item, bonus: 0 } },
     ready: [], things: [], main: best, melee: null, off: null, dancer: null, opener: null, pack: [], attacks: claws.reduce((t, x) => t + x.count, 0), cleaveDl: -1, backstab: 1, critDice: 0, explode: false,
-    soak: Object.keys(soak).length ? soak : null, solid: false, spellguard: false, metal: false, armour: null, shield: false, worn: NOTHING, hellfire: false, front: true, turnAs: 0, charm: {}, ward: {}, small: form.size <= 1, favoured: "", maxLost: 0, aid: 0,
+    soak: Object.keys(soak).length ? soak : null, solid: false, spellguard: false, metal: false, armour: null, shield: false, worn: NOTHING, hellfire: false, front: true, turnAs: 0, charm: {}, ward: {}, small: form.size <= 1, favoured: "", maxLost: 0, aid: 0, feast: 0,
+    // Its gear is part of the beast now and does nothing.
+    proof: 0, missiles: false, catches: false, regrows: 0, displaces: false, blinks: false, unseen: false, daggers: null, checks: 0,
   });
 }
 /** Back to its own body, with the hit points it had. What was done to the beast's body stays with the beast. */

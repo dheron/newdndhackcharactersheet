@@ -1,0 +1,7 @@
+/** Conditions on a character, one bit each. */
+export const C = {
+  POISONED: 1, FRIGHTENED: 2, RESTRAINED: 4, HELD: 8, PRONE: 16, PARALYZED: 32, STUNNED: 64, ASLEEP: 128, BLINDED: 256, SLOWED: 512,
+  CONFUSED: 1 << 10, CHARMED: 1 << 11, GONE: 1 << 12, SWALLOWED: 1 << 13, STALLED: 1 << 14, TRANCE: 1 << 15, SONG: 1 << 16, FLEEING: 1 << 17,
+  DOMINATED: 1 << 18, OUTLINED: 1 << 19, BANED: 1 << 20, ENFEEBLED: 1 << 21, WRAPPED: 1 << 22, NOHEAL: 1 << 23, HAMPERED: 1 << 24,
+  BLEEDING: 1 << 25, CURSED: 1 << 26, GIBBERED: 1 << 27,
+} as const;

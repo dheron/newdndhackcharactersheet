@@ -1,5 +1,7 @@
 // Party members: built with the character sheet's own rules, then boiled down to the numbers a fight needs.
-import type { Device, Place, Thing } from "./devices";
+import { type Device, type Place, type Thing } from "./devices";
+import type { Boon } from "./arms";
+import type { Pet } from "./summons";
 import { renewGifts, type Shape } from "./gifts";
 import { turnLevel } from "./turning";
 import { clampScore, racialModifiers, rollForPick } from "../../src/engine/abilities";
@@ -129,6 +131,33 @@ export class Character {
   worn: Worn = { main: null, melee: null, off: null, spare: null, dancer: null, opener: null, arrow: null, armour: null, shield: null };
   /** Items with charges or that cast spells. */
   things: Thing[] = [];
+  /** What items add to its scores now. */
+  lift: Partial<Record<Stat, number>> = {};
+  /** What items without charges do: conditions kept off, a bonus on checks, and the rest of Device by the same names. */
+  proof = 0;
+  checks = 0;
+  missiles = false;
+  catches = false;
+  regrows = 0;
+  displaces = false;
+  blinks = false;
+  unseen = false;
+  daggers: Weapon | null = null;
+  /** Displaced, until a hit this round. */
+  veiled = false;
+  /** Not a character but a creature called up by a spell. */
+  pet: Pet | null = null;
+  /** Spells on its weapon attacks, and what they add to an ordinary weapon. */
+  boons: Boon[] = [];
+  honed = 0;
+  honedDamage = 0;
+  /** Tasha's Otherworldly Guise. */
+  guise: "upper" | "lower" | null = null;
+  /** The Paladin who shares its pain (Warding Bond), and hit points from Heroes' Feast. */
+  bond: Character | null = null;
+  feast = 0;
+  /** Vanished until its next turn (Blink). */
+  away = false;
   /** The level it turns undead as. */
   turnAs = 0;
   /** A Belt of the Hellhound: +1d6 fire on melee hits. */
@@ -323,12 +352,23 @@ function protect(c: Character): void {
     c.soak ??= {};
     c.soak[type] = Math.min(c.soak[type] ?? 1, share);
   };
-  c.hellfire = false;
+  c.hellfire = c.missiles = c.catches = c.displaces = c.blinks = c.unseen = false;
+  c.proof = c.checks = c.regrows = 0;
   c.charm = {};
-  for (const { device } of c.things) {
+  for (const { device, gem } of c.things) {
     if (device.resists) add(device.resists, 0.5);
+    if (gem && device.gem === "type") add(gem, 0.5);
+    if (gem) c.charm[gem as Tag] = (c.charm[gem as Tag] ?? 0) + 2;
+    c.proof |= device.proof ?? 0;
+    c.checks += device.checks ?? 0;
+    c.regrows += device.regrows ?? 0;
+    c.missiles ||= !!device.missiles;
+    c.catches ||= !!device.catches;
+    c.displaces ||= !!device.displaces;
+    c.blinks ||= !!device.blinks;
+    c.unseen ||= !!device.unseen;
     if (device.hellfire) c.hellfire = true;
-    for (const k of ["fire", "poison"] as const) if (device[k]) c.charm[k] = (c.charm[k] ?? 0) + device[k]!;
+    for (const k of ["fire", "poison", "cold"] as const) if (device[k]) c.charm[k] = (c.charm[k] ?? 0) + device[k]!;
   }
   for (const s of ["armour", "shield", "main", "melee", "off"] as const) {
     const item = c.worn[s];
@@ -379,11 +419,60 @@ function arms(c: Character): void {
   c.armourPlus = worn.armour?.gear.plus ?? 0;
   c.shieldPlus = worn.shield?.gear.plus ?? 0;
   c.ac = armourClass(c.classes, c.armour, c.shield, c.bonuses.ac).total - c.armourWorn + c.armourPlus + c.shieldPlus;
+  let daggers = 0;
+  for (const { device } of c.things) {
+    c.ac += (device.ac ?? 0) + (!c.armour && !c.shield ? (device.bare ?? 0) : 0);
+    daggers = Math.max(daggers, device.daggers ?? 0);
+    if (device.bows) for (const w of [c.main, c.opener, ...c.pack]) if (w && /Bow$/.test(w.name)) {
+      w.bonus += device.bows;
+      w.average += device.bows;
+    }
+  }
+  c.daggers = null;
+  if (daggers) {
+    // Thrown by the bracer, not the arm: the wearer's attack bonus and nothing for Strength.
+    c.daggers = Object.assign(setWeapon(new Weapon(), "Dagger", c, false), { ranged: true, hit: most(c, "attack"), bonus: 0, average: 2.5 });
+  }
+  if (c.guise) c.ac += 2;
   c.metal = c.armour !== null && !/Padded|Leather|Hide/.test(c.armour);
   protect(c);
 }
+/** Scores raised by items, and what follows from them. */
+function attune(c: Character): void {
+  if (!c.things.length && !hasAny(c.lift)) return;
+  let changed = false;
+  for (const stat of Object.keys(c.scores) as Stat[]) {
+    const own = c.scores[stat] - (c.lift[stat] ?? 0);
+    let n = own;
+    for (const { device: d } of c.things) if (d.adds?.[stat]) n = Math.max(n, Math.min(20, n + d.adds[stat]!));
+    for (const { device: d } of c.things) if (d.sets?.[stat]) n = Math.max(n, d.sets[stat]!);
+    if (n === own) delete c.lift[stat];
+    else c.lift[stat] = n - own;
+    if (n !== c.scores[stat]) {
+      c.scores[stat] = n;
+      changed = true;
+    }
+  }
+  if (!changed) return;
+  c.bonuses = statBonuses({ ...c.scores, STR: Math.max(3, c.scores.STR) });
+  c.armourDone = c.classes.some((cls) => cls === "Barbarian" || cls === "Wizard");
+  // Constitution counts for every Hit Die, those already rolled too.
+  let more = 0;
+  c.classes.forEach((cls, i) => {
+    const p = c.pool[i]!;
+    const con = conHp(cls, c.bonuses);
+    more += (con - p.con) * p.max;
+    p.con = con;
+  });
+  c.conPerDie = conHp(c.build.cls, c.bonuses);
+  more = Math.trunc(more / c.classes.length);
+  c.maxHp = Math.max(1, c.maxHp + more);
+  c.hp = Math.min(c.maxHp, c.hp > 0 ? Math.max(1, c.hp + more) : c.hp);
+}
+const hasAny = (o: object) => { for (const _ in o) return true; return false; };
 /** Numbers that change with level or equipment. */
 export function refresh(c: Character): void {
+  attune(c);
   arms(c);
   const { worn } = c;
   const barbarian = levelIn(c, "Barbarian");
@@ -397,7 +486,9 @@ export function refresh(c: Character): void {
     const x = c.saves[k as SaveKind];
     c.saves[k as SaveKind] = { base: x.base, bonus: x.bonus + luck };
   }
-  c.evasion = levelIn(c, "Thief") >= 7;
+  const sure = c.things.reduce((t, x) => t + (x.device.itemSaves ?? 0), 0);
+  if (sure) c.saves.item = { base: c.saves.item.base, bonus: c.saves.item.bonus + sure };
+  c.evasion = levelIn(c, "Thief") >= 7 || c.things.some((x) => x.device.evades);
   c.backstab = most(c, "backstab");
   c.barbarian = barbarian > 0;
   c.explode = barbarian >= 9;
@@ -647,8 +738,8 @@ export function drainStrength(c: Character, n: number): void {
   c.strLost += n;
   c.scores.STR -= n;
   if (c.scores.STR > 0) {
-    // The tables start at 3, so 1 and 2 count as 3.
-    c.bonuses = statBonuses({ ...c.scores, STR: Math.max(3, c.scores.STR) });
+    // The tables start at 3, so 1 and 2 count as 3. Above 24 is only for a moment: refresh puts a belt's score right.
+    c.bonuses = statBonuses({ ...c.scores, STR: Math.min(24, Math.max(3, c.scores.STR)) });
     refresh(c);
   }
 }
@@ -794,6 +885,19 @@ function suitsThing(c: Character, d: Device): number {
   if (d.recalls) return c.slotsMax.length || c.two ? 1 + c.level : 0;
   if (d.turns) return c.level > turnLevel(c) ? 100 + c.level - 2 * turnLevel(c) : 0;
   if (d.hellfire && !c.main.ranged) return 200 + c.attacks;
+  const near = c.front ? 2 : 1;
+  if (d.sets || d.adds) {
+    const [stat, n] = Object.entries(d.sets ?? d.adds!)[0] as [Stat, number];
+    // A manual's worth of Strength is no use to an archer, nor Intelligence to a Fighter.
+    const own = c.scores[stat] - (c.lift[stat] ?? 0);
+    const up = d.sets ? n - own : Math.min(n, 20 - own);
+    if (up <= 0 || (stat === "STR" && c.main.ranged) || (stat === "INT" && c.castAs !== "Wizard" && c.two?.castAs !== "Wizard")) return 0;
+    return (up * (stat === "DEX" ? (c.main.ranged ? 3 : c.metal ? 0.5 : 1) : near)) / (stat === "STR" && c.caster ? 4 : 1);
+  }
+  if (d.bare) return c.armour || c.shield ? 0 : near;
+  if (d.bows) return /Bow$/.test(c.main.name) ? 1 + c.attacks : 0;
+  if (d.camp || d.regrows || d.saves || d.checks || d.ac || d.proof || d.gem || d.cold || d.missiles || d.catches || d.evades || d.displaces || d.blinks || d.unseen || d.cushions)
+    return near + (d.evades && c.evasion ? -near : 0) + (d.regrows ? c.maxHp / 100 : 0);
   return 100 / (1 + Math.max(0, worth(c, c.main, c.main.ranged)) * (c.caster ? 0.5 : 1));
 }
 /** Hands out items. A better one takes the place of a cheaper one, which goes to the next in line or back on the pile. */

@@ -3,7 +3,8 @@ import { C, type Ail, type Effect, type Tag } from "./abilities";
 import type { Character } from "./character";
 import type { Foe } from "./foes";
 import { TALLY, inspired } from "./gifts";
-import { W, fends } from "./protect";
+import { TAINTS, W, fends } from "./protect";
+import { ABILITIES } from "./abilities";
 import type { Dice } from "./rng";
 import type { SaveKind } from "./spells";
 
@@ -37,7 +38,7 @@ export const PINNED = C.HELD | C.SWALLOWED | C.RESTRAINED | C.GONE | C.DOMINATED
 /** Ends when the monster that caused it dies. */
 const BOUND = C.HELD | C.SWALLOWED | C.SONG | C.FRIGHTENED | C.FLEEING | C.CHARMED | C.DOMINATED | C.WRAPPED | C.HAMPERED;
 
-export const reachable = (c: Character) => c.hp > 0 && (c.state & HIDDEN) === 0;
+export const reachable = (c: Character) => c.hp > 0 && (c.state & HIDDEN) === 0 && !c.away;
 /** Can this character regain hit points? */
 export const mends = (c: Character) => !c.dead && !c.stone && !c.cursed && (c.state & (C.NOHEAL | C.SWALLOWED | C.GONE)) === 0;
 
@@ -48,7 +49,9 @@ function settle(c: Character): void {
 
 export function afflict(c: Character, ail: Ail, by: Foe | null, src: number, mod: number, tag: Tag | undefined, dice: Dice): boolean {
   if (c.shape && c.shape.proof & ail.state) return false;
-  if (c.wards && fends(c, ail.state, by?.def.type)) return false;
+  if (c.proof & ail.state) return false;
+  if (c.guise && ail.state & (c.guise === "upper" ? C.CHARMED | C.DOMINATED | C.SONG : C.POISONED)) return false;
+  if (c.wards && fends(c, ail.state, by?.def.type, src >= ABILITIES.length)) return false;
   // The same condition twice does not add up, unless two monsters are both hurting the character.
   for (const a of c.ails) if (a.state === ail.state && (a.by === by || !ail.dot)) return false;
   const left = ail.rounds === undefined ? Infinity : typeof ail.rounds === "number" ? ail.rounds : dice.roll(ail.rounds[0], ail.rounds[1]);
@@ -82,12 +85,17 @@ export function check(c: Character, stat: "STR" | "CON" | "WIS" | "INT", dice: D
   if (r === 20 && c.lucky) r = dice.d(20);
   if (c.wards & W.SIGHT) r = Math.min(r, dice.d(20));
   if (o.hard || c.state & (C.POISONED | C.FRIGHTENED) || (stat === "STR" && c.state & C.RESTRAINED)) r = Math.max(r, dice.d(20));
-  const short = r + (o.plus ?? 0) - (c.scores[stat] - c.weak) + 1;
+  const short = r + (o.plus ?? 0) - (c.scores[stat] + c.checks - c.weak) + 1;
   return short <= 0 || inspired(c, short, 2, dice) >= short;
 }
 
+const LATER = W.HOPE | W.INTEL | W.FEAST | W.POISON | W.PURITY | W.CIRCLE;
+/** Advantage on this save from a protection spell. */
+const warded = (c: Character, kind: SaveKind | "item", x: Pick<Effect, "tag" | "ail">, spell: boolean) =>
+  (kind === "spell" && (c.wards & (W.HOPE | W.INTEL | W.FEAST)) !== 0) || (spell && (c.wards & W.CIRCLE) !== 0) || ((c.wards & W.POISON) !== 0 && x.tag === "poison") || ((c.wards & W.PURITY) !== 0 && x.ail !== undefined && (x.ail.state & TAINTS) !== 0);
+
 /** How far a save beats its target, or falls short (below 0). */
-export function save(c: Character, kind: SaveKind | "item", mod: number, x: Pick<Effect, "tag" | "edge" | "metal">, dice: Dice, spell = kind === "spell"): number {
+export function save(c: Character, kind: SaveKind | "item", mod: number, x: Pick<Effect, "tag" | "edge" | "metal" | "ail">, dice: Dice, spell = kind === "spell"): number {
   if (kind === "blast" && c.state & LIMP) return -20;
   const t = c.saves[kind];
   let n = t.bonus + mod - c.weak;
@@ -98,10 +106,11 @@ export function save(c: Character, kind: SaveKind | "item", mod: number, x: Pick
   if (c.state & C.BANED) n -= dice.d(4);
   if (c.wards & W.BLESS) n += dice.d(4);
   if (c.wards & W.PRAYER) n++;
+  if (c.wards & W.BOND) n++;
   const graced = c.graced !== null && c.graced.hp > 0;
   if (graced) n++;
   if (kind === "blast" && c.state & C.SLOWED) n -= 2;
-  const edge = (x.edge === "all" || (x.edge === "elf" && c.elf) || (spell && (c.spellguard || c.blessed)) || (kind === "blast" && (c.frenzy || c.wards & W.HASTE)) || c.wards & W.SIGHT ? 1 : 0) - ((kind === "blast" && c.state & C.RESTRAINED) || (x.metal && c.metal) ? 1 : 0);
+  const edge = (x.edge === "all" || (x.edge === "elf" && c.elf) || (spell && (c.spellguard || c.blessed)) || (kind === "blast" && (c.frenzy || c.wards & W.HASTE)) || c.wards & W.SIGHT || (c.wards & LATER && warded(c, kind, x, spell)) ? 1 : 0) - ((kind === "blast" && c.state & C.RESTRAINED) || (x.metal && c.metal) ? 1 : 0);
   let r = dice.d(20);
   if (r === 1 && c.lucky) r = dice.d(20);
   if (edge) r = edge > 0 ? Math.max(r, dice.d(20)) : Math.min(r, dice.d(20));

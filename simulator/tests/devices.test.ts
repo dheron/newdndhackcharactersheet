@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import tables from "../data/tables.json";
 import { Campaign } from "../src/campaign";
 import { BUILDS, handOut, newCharacter, refresh, type Character } from "../src/character";
+import { check, save } from "../src/conditions";
 import { DEVICES, EMPTY_MISC, MISC, MISC_TIERS, NOT_BUILT, POTIONS, STAFFS, WANDS, build, deviceByName, miscItem, potion, recharge, type Potion } from "../src/devices";
 import { Fight } from "../src/fight";
 import { gearByName } from "../src/magic";
@@ -213,3 +214,95 @@ test("campaigns find and use them, and leave them alone when told to", () => {
   for (let i = 0; i < 20; i++) w.run(i, STYLES[0]!);
   expect(wand.thing.uses[deviceByName.get("Wand of Fire")!.id]).toBeGreaterThan(20);
 }, 60_000);
+
+/** The same character with and without an item. */
+const wearing = (name: string, over: (c: Character) => void = () => {}): Character => {
+  const c = newCharacter(seeded(12), BUILDS.findIndex((b) => b.id === "fighter-great"));
+  over(c);
+  c.things.push(build(deviceByName.get(name)!, seeded(1)));
+  refresh(c);
+  return c;
+};
+const plain = (): Character => { const c = newCharacter(seeded(12), BUILDS.findIndex((b) => b.id === "fighter-great")); refresh(c); return c; };
+
+test("items that set or raise a score change what comes from it, and only while worn", () => {
+  const p = plain();
+  for (const [name, stat, score] of [["Belt of Hill Giant Strength", "STR", 19], ["Belt of Storm Giant Strength", "STR", 24], ["Gauntlets of Dexterity", "DEX", 19], ["Amulet of Health", "CON", 19]] as const) {
+    const c = wearing(name);
+    expect(c.scores[stat], name).toBe(score);
+    if (stat === "STR") expect(c.main.hit).toBeGreaterThan(p.main.hit);
+    if (stat === "DEX") expect(c.ac).toBeGreaterThanOrEqual(p.ac);
+    if (stat === "CON") expect(c.maxHp).toBeGreaterThanOrEqual(p.maxHp);
+    c.things.length = 0;
+    refresh(c);
+    expect([c.scores[stat], c.maxHp, c.main.hit], name).toEqual([p.scores[stat], p.maxHp, p.main.hit]);
+  }
+});
+
+test("a Cloak of Protection helps AC and saves", () => {
+  const p = plain();
+  const c = wearing("Cloak of Protection");
+  expect(c.ac).toBe(p.ac + 1);
+  const rate = (x: Character) => { const d = seeded(3); let n = 0; for (let i = 0; i < 20000; i++) if (save(x, "spell", 0, {}, d) >= 0) n++; return n / 20000; };
+  p.lucky = c.lucky = false;
+  expect(rate(c) - rate(p)).toBeCloseTo(0.05, 1);
+  void check;
+});
+
+/** Share of a monster's swings that hit in the first rounds. */
+function struck(names: string[], monster: Partial<Monster>, rounds = 4): { hits: number; damage: number } {
+  const dice = seeded(7);
+  const stats = new Stats();
+  let hits = 0;
+  let swings = 0;
+  for (let i = 0; i < 400; i++) {
+    const c = holder(dice, null, { front: true });
+    for (const n of names) c.things.push(build(deviceByName.get(n)!, dice));
+    refresh(c);
+    Object.assign(c, { hp: 1e6, maxHp: 1e6, ac: 10, attacks: 0, lucky: false });
+    const f = new Fight(dice, false);
+    let r = 0;
+    try {
+      f.run([c], [dummy(monster)], STYLES[0]!, stats, (l) => {
+        if (/^ {2}Round/.test(l) && ++r > rounds) throw new Error("stop");
+        if (/^ +Ogre .* (hits|misses) /.test(l)) swings++;
+        if (/^ +Ogre .* hits /.test(l)) hits++;
+      });
+    } catch (e) { if ((e as Error).message !== "stop") throw e; }
+  }
+  return { hits: hits / swings, damage: stats.build.taken.reduce((a, b) => a + b, 0) };
+}
+const club = (over: object = {}) => ({ ranged: false, average: 10, attacks: [{ count: 1, name: "club", hit: 0, ranged: false, dice: [], flat: 10, ...over }] });
+
+test("cloaks that hide the wearer give attacks disadvantage", () => {
+  // AC 10 against +0: 55%, and 30% with disadvantage.
+  expect(struck([], { melee: club() }).hits).toBeCloseTo(0.55, 1);
+  expect(Math.abs(struck(["Cloak of Invisibility"], { melee: club() }).hits - 0.3025)).toBeLessThan(0.03);
+  // Displacement stops once a blow lands, until the wearer's next turn: one attack a round always finds it working.
+  expect(Math.abs(struck(["Cloak of Displacement"], { melee: club() }).hits - 0.3025)).toBeLessThan(0.03);
+});
+
+test("Gloves of Missile Snaring stop one missile a round", () => {
+  const bow = (n: number) => ({ melee: null, ranged: { ranged: true, average: 10 * n, attacks: [{ count: n, name: "longbow", hit: 99, ranged: true, dice: [], flat: 10 }] } });
+  const none = struck([], bow(2)).damage;
+  expect(Math.abs(struck(["Gloves of Missile Snaring"], bow(2)).damage / none - 0.525)).toBeLessThan(0.05);
+});
+
+test("a Ring of Regeneration heals one hit point a round, and a Ring of Blinking takes its wearer away", () => {
+  const dice = seeded(2);
+  const c = holder(dice, "Ring of Regeneration", { front: true });
+  c.hp = 1e6 - 100;
+  let r = 0;
+  try { new Fight(dice, false).run([c], [dummy()], STYLES[0]!, new Stats(), (l) => { if (/^ {2}Round/.test(l) && ++r > 20) throw new Error("stop"); }); } catch (e) { if ((e as Error).message !== "stop") throw e; }
+  expect(c.hp - (1e6 - 100)).toBeGreaterThanOrEqual(19);
+  expect(c.hp - (1e6 - 100)).toBeLessThanOrEqual(21);
+  const away = struck(["Ring of Blinking"], { melee: club({ hit: 99 }) }, 10).damage / struck([], { melee: club({ hit: 99 }) }, 10).damage;
+  expect(Math.abs(away - 0.55)).toBeLessThan(0.08);
+});
+
+test("a Ring of Spell Storing holds five levels of spells from slots left at the end of the day", () => {
+  const lines: string[] = [];
+  const c = new Campaign(new Stats(), { give: ["Ring of Spell Storing"] });
+  for (let i = 0; i < 15; i++) c.run(i, STYLES[0]!, (l) => lines.push(l));
+  expect(lines.filter((l) => / stores .* ring$/.test(l)).length).toBeGreaterThan(5);
+});

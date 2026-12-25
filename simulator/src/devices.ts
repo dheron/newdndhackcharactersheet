@@ -3,10 +3,12 @@
 // have no caster's bonus behind them, and take effect at once.
 import tables from "../data/tables.json";
 import misc from "../data/misc-items.json";
+import type { Stat } from "../../src/rules";
 import type { Dice } from "./rng";
+import { C } from "./abilities";
 import { CASTS, SPELLS, spellByName, type Damage, type Part, type SaveKind, type Spell } from "./spells";
 
-export type Place = "head" | "neck" | "body" | "back" | "waist" | "ring" | "held";
+export type Place = "head" | "neck" | "body" | "back" | "waist" | "hands" | "feet" | "ring" | "held";
 /** What an item does with some of its charges. cast: a place in CASTS. */
 export interface Power { cast: number; slot: number; cost: number }
 export interface Device {
@@ -37,10 +39,47 @@ export interface Device {
   turns?: boolean;
   /** Gives back a spent slot of up to this level. */
   recalls?: number;
+  /** The rest work all the time. sets: raises a score to this. adds: to a score, up to 20. */
+  sets?: Partial<Record<Stat, number>>;
+  adds?: Partial<Record<Stat, number>>;
+  /** Bonus to AC. bare: only with no armour and no shield. */
+  ac?: number;
+  bare?: number;
+  /** Damage with bows. */
+  bows?: number;
+  /** Bonus to saves against Magic Item, and against cold. */
+  itemSaves?: number;
+  cold?: number;
+  /** Added to ability scores for checks. */
+  checks?: number;
+  /** Conditions it keeps off, as bits of C. */
+  proof?: number;
+  /** Magic Missile does nothing. */
+  missiles?: boolean;
+  /** One arrow or the like caught each round, as a reaction. */
+  catches?: boolean;
+  evades?: boolean;
+  /** Hit points back each round. */
+  regrows?: number;
+  /** Attacks have disadvantage until one hits, each round. */
+  displaces?: boolean;
+  blinks?: boolean;
+  unseen?: boolean;
+  /** Daggers it can throw as an action. */
+  daggers?: number;
+  /** One damage type, picked when it is found: half damage and +2 to saves. Or an elemental, which obeys. */
+  gem?: "type" | "elemental";
+  /** Cushions an ally's fall: 2d6 off the damage, as a reaction. */
+  cushions?: boolean;
+  /** Hit points added to each Hit Die the party spends. */
+  camp?: number;
+  /** Levels of spells that it holds, cast into it by the party. */
+  stores?: number;
   /** What the simulator leaves out, or has had to assume. */
   missing: string;
 }
-export interface Thing { device: Device; charges: number }
+/** gem: what a ring's stone stands for. stored: the spells cast into it. */
+export interface Thing { device: Device; charges: number; gem?: Damage; stored?: Power[] }
 export const DEVICES: Device[] = [];
 export const deviceByName = new Map<string, Device>();
 
@@ -82,6 +121,37 @@ add("Horn of Blasting", "Rare D", "held", 0, "none", [[breath("Blast", true, tru
 add("Amulet Versus Undead", "Very Rare B", "neck", 0, "none", [], { turns: true });
 add("Staff of Thunder & Lightning", "Very Rare C", "held", 2, "all", [], { missing: "stunning instead of the lightning damage" });
 add("Robe of Stars", "Very Rare D", "body", 6, [1, 6, 0], [[from("Magic Missile"), 5, 1]], { saves: 1, missing: "the Astral Plane" });
+// Items without charges. Descriptions are the sheet's own.
+const always = (name: string, tier: string, place: Place, more: Partial<Device>) => add(name, tier, place, 0, "none", [], more);
+always("Bonfire Charm *needs new name", "Common B", "held", { camp: 2 });
+always("Ring of Mind Shielding", "Uncommon B", "ring", { proof: C.CHARMED | C.DOMINATED | C.SONG, missing: "mind reading" });
+always("Ring of Warmth", "Uncommon B", "ring", { cold: 2 });
+always("Boots of the Winterlands", "Uncommon C", "feet", { resists: "cold", cold: 2 });
+always("Brooch of Shielding", "Uncommon D", "neck", { resists: "force", missiles: true });
+always("Bracers of Archery", "Uncommon D", "hands", { bows: 2 });
+always("Stone of Good Luck (Luckstone)", "Rare A", "held", { saves: 1, checks: 1 });
+always("Gloves of Missile Snaring", "Rare A", "hands", { catches: true, missing: "throwing the missile back" });
+always("Cloak of Protection", "Rare B", "back", { ac: 1, saves: 1 });
+always("Ring of Resistance", "Rare C", "ring", { gem: "type" });
+always("Cloak of Displacement", "Rare C", "back", { displaces: true });
+for (const [n, tier] of [[2, "Rare C"], [3, "Very Rare C"], [4, "Legendary D"]] as const) always(`Bracers of Defense +${n}`, tier, "hands", { bare: n });
+for (const [name, tier, str] of [["Hill Giant", "Rare D", 19], ["Hill Stone", "Very Rare B", 20], ["Frost Giant", "Legendary A", 21], ["Fire Giant", "Legendary D", 22], ["Cloud Giant", "Artifact A", 23], ["Storm Giant", "Artifact C", 24]] as const)
+  always(`Belt of ${name} Strength`, tier, "waist", { sets: { STR: str } });
+always("Gauntlets of Ogre Power", "Rare D", "hands", { sets: { STR: 19 } });
+always("Gauntlets of Dexterity", "Rare D", "hands", { sets: { DEX: 19 } });
+always("Headband of Intellect", "Rare D", "head", { sets: { INT: 19 } });
+always("Amulet of Health", "Rare D", "neck", { sets: { CON: 19 } });
+always("Ring of Free Action", "Rare D", "ring", { proof: C.PARALYZED | C.SLOWED });
+add("Cloak of Boundless Spirit", "Rare D", "back", 3, "all", [], { cushions: true });
+add("Ring of Spell Storing", "Rare C", "ring", 0, "none", [], { stores: 5, missing: "every spell but those that attack or control" });
+always("Ring of Evasion", "Very Rare A", "ring", { evades: true });
+always("Watchful Helm", "Very Rare A", "head", { ac: 1, missing: "seeing the invisible" });
+always("Belt of Dwarvenkind", "Very Rare C", "waist", { adds: { CON: 2 }, poison: 2, itemSaves: 2 });
+always("Bracer of Flying Daggers", "Very Rare D", "hands", { daggers: 3 });
+always("Ring of Regeneration", "Very Rare E", "ring", { regrows: 1 });
+always("Ring of Elemental Command", "Legendary A", "ring", { gem: "elemental" });
+always("Ring of Blinking", "Legendary D", "ring", { blinks: true });
+always("Cloak of Invisibility", "Legendary E", "back", { unseen: true, missing: "monsters that can see the invisible" });
 /** In the hands of whoever has the staff: each once a day. */
 export const STAFF: Device[] = [
   { ...deviceByName.get("Staff of Thunder & Lightning")!, charges: 1, powers: [{ cast: from("Lightning Bolt"), slot: 3, cost: 1 }] },
@@ -100,9 +170,19 @@ wand("Wand of Magic Missiles", [[from("Magic Missile"), 1, 3]], "how many missil
 wand("Wand of Web", [[from("Web"), 2, 1]]);
 export const WANDS = DEVICES.filter((d) => d.tier === null);
 
+/** What a Ring of Resistance can be set with: the sheet does not list the types, so any kind that is not a weapon's. */
+export const GEMS: Damage[] = ["acid", "cold", "fire", "lightning", "poison", "force", "psychic", "necrotic", "radiant"];
+/** The elementals that obey a Ring of Elemental Command, and a damage type to know each by. */
+export const KINDS: Partial<Record<Damage, string>> = { lightning: "Air Elemental", bludgeoning: "Earth Elemental", fire: "Fire Elemental", cold: "Water Elemental" };
+/** What an item can cast now. */
+export const powersOf = (t: Thing): Power[] => t.stored ?? t.device.powers;
+
 export function build(device: Device, dice: Dice): Thing {
   const c = device.charges;
-  return { device, charges: typeof c === "number" ? c : dice.roll(c[0], c[1]) + c[2] };
+  const t: Thing = { device, charges: typeof c === "number" ? c : dice.roll(c[0], c[1]) + c[2] };
+  if (device.gem) t.gem = dice.pick(device.gem === "type" ? GEMS : Object.keys(KINDS) as Damage[]);
+  if (device.stores) t.stored = [];
+  return t;
 }
 /** Dawn. */
 export function recharge(t: Thing, dice: Dice): void {
@@ -121,21 +201,24 @@ const miscId = new Map<string, number>(Object.entries(LISTS).flatMap(([tier, nam
 export const MISC_TIERS = [...miscId.keys()].map((k) => k.split("|")[0]!);
 /** Weapons listed among the staffs. */
 export const STAFFS = ["Staff of Striking", "Staff of Thunder & Lightning"];
-/** Items that cast spells or have charges and are not built, and why. The rest of the list is for later. */
+/** Items that are not built, and why. */
 export const NOT_BUILT: Record<string, string> = {
   "Gem of Brightness": "no number of charges",
-  "Ring of Spell Storing": "needs casters to fill it: not built yet",
   "Robe of Scintillating Colors": "no number of uses, and no length for the stun",
-  "Cloak of Boundless Spirit": "not built yet",
   "Cape of the Mountebank": "Dimension Door does nothing without a map",
   "Dust of Disappearance": "invisibility that ends on an attack: running already works",
   "Hat of Disguise": "no use in a fight",
   Driftglobe: "no use in a fight",
   "Crystal Ball": "no use in a fight",
-  "Watchful Helm": "invisible enemies are not tracked",
   "Ring of Telekinesis": "only moves objects",
   "Ring of Three Wishes": "a wish can do anything",
-  "Ring of Djinni Summoning": "summoning is not built yet",
+  "Ring of Djinni Summoning": "the Monster Manual has no djinni",
+  ...Object.fromEntries(["Manual of Bodily Health", "Manual of Gainful Exercise", "Manual of Quickness of Action", "Tome of Clear Thought", "Tome of Leadership and Influence", "Tome of Understanding"].map((n) => [n, "six weeks of study, and campaigns are over long before that"])),
+  ...Object.fromEntries(["Broom of Flying", "Wings of Flying", "Carpet of Flying", "Winged Boots", "Boots of Levitation", "Cloak of the Bat"].map((n) => [n, "flight does nothing without a map"])),
+  ...Object.fromEntries(["Boots of Speed", "Boots of Striding and Springing", "Ring of Jumping", "Slippers of Climbing", "Gloves of Swimming and Climbing", "Bracers of Brachiation", "Claws of the Umber Hulk", "Mammoth Boots", "Rope of Climbing", "Ring of Swimming", "Cloak of the Manta Ray", "Ring of Water Walking", "Ring of Feather Falling"].map((n) => [n, "movement does nothing without a map"])),
+  ...Object.fromEntries(["Quiver of Ehlonna", "Sending Stones", "Ring of Sustenance", "Amulet of Proof Against Detection and Location", "Goggles of Night", "Lantern of Revealing", "Gloves of Thievery", "Cloak of Elvenkind", "Ring of Chameleon Power"].map((n) => [n, "no use in a fight"])),
+  "Ring of Invisibility": "attacking ends it",
+  "Sphere Of Annihilation": "destroys whatever it touches, with no rule for hitting or for losing control",
 };
 /** What "Rare Misc B" turns into: a name and its place in MISC. Null when the sheet has nothing of that tier. */
 export function miscItem(line: string, dice: Dice): { id: number; name: string } | null {

@@ -1,15 +1,12 @@
 // What each monster ability does in a fight, from David's Monster Manual. Names and numbers only; the wording stays there.
 // simulator/tools/check-abilities.mjs compares the numbers with the manual. Tests check that no ability is forgotten.
 import data from "../data/monsters.json";
+import { CHANGES, adjust } from "./changes";
 import type { Damage, SaveKind } from "./spells";
+import { C } from "./states";
 
-/** Conditions on a character, one bit each. */
-export const C = {
-  POISONED: 1, FRIGHTENED: 2, RESTRAINED: 4, HELD: 8, PRONE: 16, PARALYZED: 32, STUNNED: 64, ASLEEP: 128, BLINDED: 256, SLOWED: 512,
-  CONFUSED: 1 << 10, CHARMED: 1 << 11, GONE: 1 << 12, SWALLOWED: 1 << 13, STALLED: 1 << 14, TRANCE: 1 << 15, SONG: 1 << 16, FLEEING: 1 << 17,
-  DOMINATED: 1 << 18, OUTLINED: 1 << 19, BANED: 1 << 20, ENFEEBLED: 1 << 21, WRAPPED: 1 << 22, NOHEAL: 1 << 23, HAMPERED: 1 << 24,
-  BLEEDING: 1 << 25, CURSED: 1 << 26, GIBBERED: 1 << 27,
-} as const;
+export { C };
+
 
 /** Dice of damage: count, sides, flat. */
 export type Dmg = readonly [n: number, s: number, flat: number, type: Damage];
@@ -671,6 +668,13 @@ export function covered(monster: string, ability: string): true | string | null 
   // Lines under Legendary Actions are part of that entry.
   if (/\(cost /.test(ability) && KITS[monster]?.["Legendary Actions"]) return true;
   return null;
+}
+
+// What --changes says about abilities.
+for (const [monster, { abilities }] of Object.entries(CHANGES)) for (const [name, change] of Object.entries((abilities ?? {}) as Record<string, Record<string, unknown> | null>)) {
+  const kit = (KITS[monster] ??= {});
+  if (!kit[name]) throw new Error(`--changes: ${monster} has no ability called "${name}" that the simulator uses. It has ${Object.keys(kit).join(", ") || "none"}`);
+  kit[name] = change ? (adjust(kit[name], change) as Part) : handled;
 }
 
 /** One line in the report for each modelled ability. */

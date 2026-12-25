@@ -1,15 +1,17 @@
 // One campaign: a random party from level 1 until everyone reaches level 20 or everyone is dead.
 import { spells } from "../../src/rules";
-import { dieWorth, fillSlots, nearlyUp, regainDice, spendDie, xpFor, bestArmour, buyWeapon, drainStrength, equip, gain, handOut, levelUp, newCharacter, nextWeapon, levelIn, outfit, refresh, slotsOf, strip, wear, type Character } from "./character";
+import { dieWorth, bookFor, fillSlots, nearlyUp, regainDice, spendDie, xpFor, bestArmour, buyWeapon, drainStrength, equip, gain, handOut, levelUp, newCharacter, nextWeapon, levelIn, outfit, refresh, slotsOf, strip, wear, type Character } from "./character";
 import { GEAR, fromTable, gearByName, make, ofRarity, type Found, type Gear } from "./magic";
 import { COIN_SETS, MAX_DUNGEON_LEVEL, emptyRoomDl, primaryDl, topDl, rollCoins, rollEncounter, rollItems, rollRoom, rollWandering, type Encounter, type FightKind, type Item } from "./dungeon";
 import { check, mends, save } from "./conditions";
 import { Fight, magicOn, slotFor, type Log } from "./fight";
-import { SPELLS, spellByName } from "./spells";
+import { SPELLS, spellByName, type Spell } from "./spells";
 import { W, defence, lapse, mageGain, shelter } from "./protect";
 import { DEVICES, STAFFS, build, deviceByName, miscItem, potion, recharge, type Device, type Potion, type Thing } from "./devices";
 import { canCopy, canRead, ownList, scroll, unroll, type Scroll } from "./scrolls";
 import type { Gift } from "./gifts";
+import { disarm } from "./arms";
+import { SUMMONS } from "./summons";
 import tables from "../data/tables.json";
 import { Dice } from "./rng";
 import { combatSpellId, type Book } from "./spellbook";
@@ -31,6 +33,8 @@ export interface Failure {
   party: { build: string; race: string; level: number; hp: number; maxHp: number; ac: number; hitDice: number }[];
 }
 export interface Result { outcome: "finished" | "wiped" | "stalled"; level: number; failure: Failure | null }
+/** One fight, for the outlier check. */
+export interface Seen { level: number; e: Encounter; hp: number; outcome: string; deaths: number; party: Character[] }
 export interface Options {
   /** The party plays up from level 1 to this level, winning every fight untouched, and only then fights for real. For testing high levels. */
   startLevel?: number;
@@ -118,6 +122,8 @@ export class Campaign {
     dice.seed(seed);
     Object.assign(this, { party: [], gold: 0, spent: 0, hoard: 0, hours: 0, restedAt: -999, wary: false, flights: 0, missing: 0, bodies: [], stash: [], pile: [], bag: [], scrolls: [], roomsSince: 0, failure: null, seed, rooms: 0, style, log });
     this.spareArmour.clear();
+    this.fight.pets = [];
+    this.fight.hour = 0;
     this.haul.fill(0);
     for (let i = 0; i < SETTINGS.partySize; i++) this.join(this.options.party?.[i]);
     this.climbing = false;
@@ -158,6 +164,7 @@ export class Campaign {
       this.hours += SETTINGS.hoursPerRoom;
       stats.level.rooms[level]!++;
       stats.level.hours[level]! += SETTINGS.hoursPerRoom;
+      this.regrow(SETTINGS.hoursPerRoom);
       this.keepUp();
       const depth = this.dungeonLevel();
       stats.level.depth[level]! += depth;
@@ -358,6 +365,9 @@ export class Campaign {
     return true;
   }
 
+  /** Told about every fight. */
+  watch: ((s: Seen) => void) | null = null;
+
   private battle(level: number, e: Encounter): boolean {
     const { stats, party, fight } = this;
     const S = stats.level;
@@ -393,6 +403,7 @@ export class Campaign {
       if (m.id !== last) stats.monster.fights[m.id]!++;
       last = m.id;
     }
+    fight.hour = this.hours;
     fight.gold = this.gold;
     fight.bag = this.bag;
     fight.scrolls = this.scrolls;
@@ -406,6 +417,7 @@ export class Campaign {
     fight.tooStrong = [topDl(strength), primaryDl(strength)];
     const outcome = this.options.charmed || this.climbing ? fight.skip() : fight.run(party, e.monsters, this.style, stats, this.log);
     const won = outcome !== "lost";
+    this.watch?.({ level, e, hp: hp / max, outcome, deaths: fight.deaths, party });
     S.raiseSpend[at]! += this.gold - fight.gold;
     this.spent += this.gold - fight.gold;
     this.gold = fight.gold;
@@ -451,6 +463,7 @@ export class Campaign {
       this.pray(this.fled ? this.carried : party);
     }
     if (won && !this.fled) this.restore(party);
+    if (won && !this.fled && !this.options.charmed && !this.climbing) this.callUp("after", fight.bodies());
     // Corroded weapons are cheap to replace; the cost is ignored.
     if (won) for (const c of party) if (c.main.worn || c.melee?.worn || c.off?.worn) refresh(c);
     if (out) out = !this.castHealing(() => party.some((c) => !c.dead && !c.stone && c.hp <= 0));
@@ -780,7 +793,13 @@ export class Campaign {
 
   private pass(hours: number): void {
     this.hours += hours;
+    this.regrow(hours);
     this.stats.level.hours[this.averageLevel()]! += hours;
+  }
+
+  /** A Ring of Regeneration heals 1 hit point a round, which is 600 an hour. */
+  private regrow(hours: number): void {
+    for (const c of this.party) if (c.regrows && mends(c) && c.hp > 0) c.hp = Math.min(c.maxHp, c.hp + Math.round(600 * hours * c.regrows));
   }
 
   /** Would counting the treasure raise anyone's level? */
@@ -828,7 +847,13 @@ export class Campaign {
 
   /** Spells that last an hour or more, cast as soon as they are not up. Not with a slot more than one level above the spell's own. */
   private keepUp(): void {
-    for (const c of this.party) if (c.on.length) lapse(c, (w) => w.ends <= this.hours);
+    this.fight.hour = this.hours;
+    for (const c of this.party) {
+      if (c.on.length) lapse(c, (w) => w.ends <= this.hours);
+      disarm(c, (b) => b.ends <= this.hours);
+    }
+    this.hone();
+    this.callUp("before", 0);
     if (this.options.noProtection) return;
     for (const c of this.party) {
       if (c.hp <= 0) continue;
@@ -840,7 +865,7 @@ export class Campaign {
         if (gold > this.gold) continue;
         const slot = slotFor(c, s, false);
         if (!slot || slot > s.level + 1) continue;
-        const help = (t: Character) => (t.hp <= 0 || t.wards & k.state ? 0 : k.state === W.MAGE ? mageGain(t) - 1 : k.state === W.BARK ? (15 - defence(t)) * (t.front ? 3 : 1) : k.state === W.LIFE ? +(t === c) : 1 + (t.front ? 100 : 0) - t.hp / 1000);
+        const help = (t: Character) => (t.hp <= 0 || (k.state === W.BOND && (t === c || !t.front || c.hp < c.maxHp / 2)) || t.wards & k.state ? 0 : k.state === W.MAGE ? mageGain(t) - 1 : k.state === W.BARK ? (15 - defence(t)) * (t.front ? 3 : 1) : k.state === W.LIFE ? +(t === c) : 1 + (t.front ? 100 : 0) - t.hp / 1000);
         const who = this.party.filter((t) => help(t) > 0).sort((a, b) => help(b) - help(a) || +(b === c) - +(a === c)).slice(0, k.n);
         // Aid waits until it helps at least half the party.
         if (!who.length || (k.n > 1 && who.length < 2)) continue;
@@ -850,7 +875,13 @@ export class Campaign {
         for (const t of who) {
           shelter(t, { state: k.state, id, ends: this.hours + k.lasts, left: 0 });
           this.stats.spell.enemies[id]!++;
-          if (k.state === W.AID) {
+          if (k.state === W.BOND) t.bond = c;
+          else if (k.state === W.FEAST) {
+            t.feast = this.dice.roll(2, 10);
+            t.maxHp += t.feast;
+            t.hp += t.feast;
+            t.rot = false;
+          } else if (k.state === W.AID) {
             t.aid = 5 * (1 + slot - s.level);
             t.maxHp += t.aid;
             t.hp += t.aid;
@@ -858,6 +889,44 @@ export class Campaign {
         }
         if (this.log) this.log(`  ${c.build.name} casts ${s.name} on ${who.map((t) => t.build.name).join(", ")}`);
       }
+    }
+  }
+
+  /** Magic Weapon and Elemental Weapon, on the best fighter whose weapon is not magical. */
+  private hone(): void {
+    for (const c of this.party) for (const id of c.hp > 0 ? c.ready : []) {
+      const s = SPELLS[id]!;
+      if (s.arm?.when !== "before") continue;
+      const slot = slotFor(c, s, false);
+      if (!slot || slot > s.level + 1) continue;
+      let best: Character | null = null;
+      for (const t of this.party) if (t.hp > 0 && !t.main.item && !t.honed && (t.front || !t.caster) && (!best || t.attacks * t.main.average > best.attacks * best.main.average)) best = t;
+      if (!best) return;
+      this.fight.spend(c, id, slot, this.stats);
+      this.stats.spell.enemies[id]!++;
+      this.fight.arms(c, best, id, slot, null, this.hours + s.arm.lasts, s.arm.parts.length ? this.dice.pick(["acid", "cold", "fire", "lightning"] as const) : null);
+      if (this.log) this.log(`  ${c.build.name} casts ${s.name} on ${best.build.name}`);
+    }
+  }
+  /** Creatures that take a minute to call: an elemental before a fight, or the dead after one. One casting at a time. */
+  private callUp(when: "before" | "after", bodies: number): void {
+    const { fight } = this;
+    for (const c of this.party) for (const id of c.hp > 0 ? c.ready : []) {
+      const s = SPELLS[id]!;
+      const k = s.use === "summon" ? SUMMONS[s.name]! : null;
+      if (k?.when !== when || (k.corpses && bodies < 1) || fight.pets.some((p) => p.pet!.id === id && p.pet!.by === c)) continue;
+      // The four elementals are DL 6, one more than a 5th level slot can call.
+      const slot = s.name === "Conjure Elemental" ? slotFrom(c, s, 6) : slotFor(c, s, false);
+      if (!slot || slot > s.level + 1) continue;
+      const gold = k.gold * Math.min(3, bodies);
+      if (fight.cost(c, s, gold) > this.gold) continue;
+      this.gold -= fight.cost(c, s, gold);
+      this.spent += fight.cost(c, s, gold);
+      fight.spend(c, id, slot, this.stats);
+      if (this.log) this.log(`  ${c.build.name} casts ${s.name}`);
+      const come = fight.conjures(c, id, slot, bodies, this.stats, this.log);
+      bodies -= k.corpses ? come.length : 0;
+      fight.pets.push(...come);
     }
   }
 
@@ -948,12 +1017,14 @@ export class Campaign {
     if (this.log) this.log("Short rest.");
     this.pass(1);
     if (!this.wander(SETTINGS.shortRestChecks)) return false;
+    // Bonfire Charm.
+    const charm = Math.max(0, ...this.party.flatMap((c) => c.things.map((t) => t.device.camp ?? 0)));
     for (const c of this.party) {
       this.refreshed(c);
       c.shifts = 2; // Wild Shape
       while (c.hitDice > 0 && !c.cursed && c.maxHp - c.hp >= dieWorth(c)) {
         const before = c.hp;
-        c.hp = Math.min(c.maxHp, c.hp + spendDie(c, this.dice));
+        c.hp = Math.min(c.maxHp, c.hp + spendDie(c, this.dice) + charm);
         this.stats.level.restDice[this.averageLevel()]!++;
         this.stats.level.restHp[this.averageLevel()]! += c.hp - before;
       }
@@ -979,6 +1050,7 @@ export class Campaign {
     if (!this.wander(SETTINGS.longRestChecks)) return false;
     this.restedAt = this.hours;
     this.roomsSince = 0;
+    this.store();
     // It has not run since it dropped back: ready for its own level again.
     if (this.flights === 0) this.wary = false;
     this.flights = 0;
@@ -1027,6 +1099,29 @@ export class Campaign {
     return true;
   }
 
+  /** Slots left at the end of the day go into a Ring of Spell Storing, the highest level spells that fit first. */
+  private store(): void {
+    for (const w of this.party) for (const t of w.things) {
+      if (!t.stored) continue;
+      let room = t.device.stores! - t.stored.reduce((n, p) => n + p.slot, 0);
+      while (room > 0) {
+        let best: [Character, number, number] | null = null;
+        for (const c of this.party) for (const id of c.hp > 0 ? c.ready : []) {
+          const s = SPELLS[id]!;
+          if ((s.use !== "attack" && s.use !== "control") || !(s.parts.length || s.control) || s.again || s.slow || s.control?.gold || this.fight.byScroll(c, s)) continue;
+          const slot = slotFor(c, s, false);
+          if (slot && slot <= room && (!best || slot > best[2])) best = [c, id, slot];
+        }
+        if (!best) break;
+        const [c, id, slot] = best;
+        bookFor(c, SPELLS[id]!).slots[slot - 1]!--;
+        t.stored.push({ cast: id, slot, cost: 0 });
+        room -= slot;
+        if (this.log) this.log(`  ${c.build.name} stores ${SPELLS[id]!.name} in ${w.build.name}'s ring`);
+      }
+    }
+  }
+
   /** New characters for the dead: a share of the lowest living member's XP, starting equipment, plus armour the party kept. */
   private replace(): void {
     if (this.missing === 0) return;
@@ -1045,6 +1140,13 @@ export class Campaign {
       if (this.log) this.log(`  A new character joins: ${describe(c)}`);
     }
   }
+}
+
+/** The lowest slot left of at least this level. */
+function slotFrom(c: Character, s: Spell, level: number): number {
+  const { slots } = bookFor(c, s);
+  for (let l = level; l <= slots.length; l++) if (slots[l - 1]! > 0) return l;
+  return 0;
 }
 
 function upgrade(c: Character, name: string): boolean {

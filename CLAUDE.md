@@ -51,7 +51,12 @@ The approved character sheet layout and the rules decisions behind it are in [`d
 
 Plan: [`docs/development-plan.md`](docs/development-plan.md).
 
-Dungeon simulator (a separate app in `simulator/`; campaign loop, damage, healing, control and main protection spells, multiclass characters, monster abilities, Turn Undead, Wild Shape, Bardic Inspiration, Aura of Protection, Divine Intervention, magic weapons and armour, potions, scrolls, and items with charges built, base characters awaiting David's review): [`docs/simulator-plan.md`](docs/simulator-plan.md), [`simulator/README.md`](simulator/README.md). Run `npm run sim:check` before committing changes to it, or to `src/rules` and `src/engine`, which it shares.
+Dungeon simulator (a separate app in `simulator/`): built, with base characters and results awaiting David's review. [`docs/simulator-plan.md`](docs/simulator-plan.md) has the rules decisions and results, [`simulator/README.md`](simulator/README.md) how to run it. It runs on any computer with Node 22 or later, after `npm ci`.
+
+- `npm run sim`: 10,000 campaigns, about a minute, and `simulator/results/report.html`.
+- `npm run -s sim -- outliers`: monsters, classes, parties and spells that stand out. Use this first when David asks what is off. Add `--changes file.json` to try a different version of a monster (`simulator/changes/` has examples). The Monster Manual is David's: suggest changes, do not edit `simulator/data/monsters.json` by hand.
+- `npm run -s sim -- replay --seed N`: the log of one campaign.
+- `npm run sim:check` before committing changes to it, or to `src/rules` and `src/engine`, which it shares.
 
 - Stack: TypeScript, Vite, Preact; Tauri 2 desktop shell in `src-tauri/`.
 - `npm run dev`: front end in a browser at http://localhost:1420.

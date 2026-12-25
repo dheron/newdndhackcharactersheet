@@ -1,4 +1,5 @@
 import data from "../data/monsters.json";
+import "./changes";
 import { KIT, PLAIN, type Loaded } from "./abilities";
 import { STEADY, type Guard } from "./control";
 import type { Damage, SaveKind } from "./spells";

@@ -1,6 +1,7 @@
 // What each modelled spell does, from the Spell Compendium. Numbers are checked against its text by simulator/tests.
 // There is no map, so areas follow David's rule: the most dangerous enemy, and a 50% chance for each other one.
 import { F, type Control, type Guard } from "./control";
+import type { Arm } from "./arms";
 import { W, type Shelter } from "./protect";
 import type { Dice } from "./rng";
 
@@ -13,7 +14,7 @@ const D = (n: number, s: number, type: Part["type"], up = 0, flat = 0, per = 1):
 export interface Spell {
   name: string;
   level: number;
-  use: "attack" | "heal" | "rest" | "control" | "react" | "guard";
+  use: "attack" | "heal" | "rest" | "control" | "react" | "guard" | "weapon" | "summon";
   /** Hits an area by David's rule. */
   area: boolean;
   /** Separate enemies the caster picks (Chain Lightning, Steel Wind Strike), and more for each higher slot. */
@@ -50,6 +51,8 @@ export interface Spell {
   special: "drain" | "kill" | "prismatic" | "spare" | "dispel" | "calm" | "wind" | "shell" | "word" | null;
   /** What a protection spell does for characters. */
   shelter: Shelter | null;
+  /** What a spell on weapon attacks does. */
+  arm: Arm | null;
   /** What a control spell does to monsters. */
   control: Control | null;
   heal: { n: number; s: number; flat: number; up: number; upFlat: number; all: boolean; full: boolean } | null;
@@ -70,7 +73,7 @@ function spell(name: string, level: number, o: Over): void {
   const { again, after, stays, ...rest } = o;
   SPELLS.push({
     name, level, use: "attack", area: false, picks: 0, upPicks: 0, attack: null, floats: false, rays: 0, upRays: 0, save: null, half: false,
-    parts: [], burst: null, lasts: null, holds: null, slow: false, noEffect: [], weakTo: [], minInt: 0, special: null, shelter: null, control: null, heal: null, revive: null, cure: null, missing: "",
+    parts: [], burst: null, lasts: null, holds: null, slow: false, noEffect: [], weakTo: [], minInt: 0, special: null, shelter: null, arm: null, control: null, heal: null, revive: null, cure: null, missing: "",
     ...rest,
     after: after ? { parts: after } : null,
     stays: stays ? { when: "start", now: false, ram: false, save: rest.burst?.save ?? rest.save ?? null, parts: rest.burst?.parts ?? rest.parts ?? [], grows: false, ...stays } : null,
@@ -197,6 +200,7 @@ spell("Greater Restoration", 5, { use: "heal", cure: { gold: 100, stone: true },
 // Control: what each does to monsters. A minute is 10 rounds. An hour or more is longer than any fight.
 const MINUTE = 10;
 const TEN_MINUTES = 100;
+const HOUR = 600;
 const HOURS = Infinity;
 type Hold = Partial<Control> & { state?: number };
 const control = (name: string, level: number, save: SaveKind | null, k: Hold, over: Over = {}) =>
@@ -305,14 +309,82 @@ guard("Death Ward", 4, W.DEATH, { when: "before", lasts: 8 });
 guard("Fire Shield", 4, W.FIRE, { lasts: TEN_MINUTES, who: "self", up: 1 });
 guard("Greater Invisibility", 4, W.UNSEEN, {}, "monsters that can see the invisible");
 guard("Stoneskin", 4, W.STONE, { when: "before", lasts: 1, gold: 100 });
+guard("Protection from Poison", 2, W.POISON, { lasts: HOUR }, "ending a poison already at work");
+guard("Warding Bond", 2, W.BOND, { when: "before", lasts: 1 }, "the pair of platinum rings, worth 50 gp each and not used up");
+guard("Beacon of Hope", 3, W.HOPE, { n: 99 });
+guard("Blink", 3, W.BLINK, { who: "self" });
+guard("Intellect Fortress", 3, W.INTEL, { lasts: HOUR, up: 1 });
+guard("Protection from Energy", 3, W.ENERGY, { lasts: HOUR });
+guard("Protection from Normal Missiles", 3, W.ARROWS, { lasts: TEN_MINUTES });
+guard("Aura of Life", 4, W.LIVING, { lasts: TEN_MINUTES, who: "self", n: 99 });
+guard("Aura of Purity", 4, W.PURITY, { lasts: TEN_MINUTES, who: "self", n: 99 });
+guard("Freedom of Movement", 4, W.FREE, { lasts: HOUR });
+guard("Minor Globe of Invulnerability", 4, 0, { who: "self" }, "everyone but the caster's own line");
+guard("Circle of Power", 5, W.CIRCLE, { lasts: TEN_MINUTES, who: "self", n: 99 }, "magical effects that are not spells");
+guard("Dispel Evil and Good", 5, W.BANISH, { who: "self" }, "Break Enchantment");
+guard("Mislead", 5, W.UNSEEN, { lasts: HOUR, who: "self" }, "the double, and monsters that can see the invisible");
+guard("Globe of Invulnerability", 6, 0, { who: "self" }, "everyone but the caster's own line");
+guard("Heroes' Feast", 6, W.FEAST, { when: "before", lasts: 24, n: 12, gold: 1000 });
+guard("Primordial Ward", 6, W.ENERGY, { who: "self" });
+guard("Mind Blank", 8, W.MIND, { when: "before", lasts: 24 });
+guard("Shapechange", 9, 0, { lasts: HOUR, who: "self" }, "changing again on later turns, and what the form does besides its attacks");
 guard("Foresight", 9, W.SIGHT, { when: "before", lasts: 8 }, "never being surprised");
 
-/** Protection spells that are not built yet, or do nothing here. */
+// Weapon spells. Most include one weapon attack as part of casting them.
+type ArmOver = Partial<Omit<Arm, "burst">> & { burst?: Partial<NonNullable<Arm["burst"]>> };
+const arm = (name: string, level: number, mode: Arm["mode"], how: Arm["how"], parts: Part[], o: ArmOver = {}, missing = "") =>
+  spell(name, level, { use: "weapon", missing, arm: { mode, how, parts, who: "self", when: "fight", lasts: MINUTE, strike: true, own: false, save: null, then: null, hone: null, edge: false, attacks: 0, shots: 0, temp: 0, uses: 0, upUses: 0, ...o, burst: o.burst ? { parts: [], save: null, all: false, ...o.burst } : null } });
+const foul = { save: "spell" } as const;
+arm("Divine Favor", 1, "hits", "any", [D(1, 4, "radiant")]);
+arm("Ensnaring Strike", 1, "next", "any", [], { ...foul, then: "vines" });
+arm("Hail of Thorns", 1, "next", "ranged", [], { burst: { parts: [D(1, 10, "piercing", 1)], save: "blast", all: true } });
+arm("Hunter's Mark", 1, "mark", "any", [D(1, 6, "slashing")], { lasts: HOUR, own: true });
+arm("Searing Smite", 1, "next", "melee", [D(1, 6, "fire", 1)], { then: "fire" });
+arm("Thunderous Smite", 1, "next", "melee", [D(2, 6, "force")], { ...foul, then: "prone" }, "the push");
+arm("Wrathful Smite", 1, "next", "melee", [D(1, 6, "psychic")], { ...foul, then: "fear" }, "the Wisdom check to shake off the fear");
+arm("Zephyr Strike", 1, "shot", "any", [D(1, 8, "force")], { edge: true }, "speed");
+arm("Enlarge/Reduce", 1, "hits", "any", [D(1, 4, "slashing")], { who: "ally", own: true, strike: false }, "shrinking an enemy");
+arm("Branding Smite", 2, "next", "any", [D(2, 6, "radiant", 1)]);
+arm("Magic Weapon", 2, "hits", "any", [], { when: "before", lasts: 24, who: "ally", strike: false, hone: { steps: [2, 4], damage: true } });
+arm("Blinding Smite", 3, "next", "melee", [D(3, 8, "radiant")], { ...foul, then: "blind" });
+arm("Crusader's Mantle", 3, "hits", "any", [D(1, 4, "radiant")], { who: "party", strike: false });
+arm("Elemental Weapon", 3, "hits", "any", [D(1, 4, "best")], { when: "before", lasts: 1, who: "ally", strike: false, hone: { steps: [2, 4], damage: false } });
+arm("Flame Arrows", 3, "quiver", "ranged", [D(1, 6, "fire")], { lasts: HOUR, who: "ally", uses: 12, upUses: 2 });
+arm("Lightning Arrow", 3, "shot", "ranged", [D(4, 8, "lightning", 1)], { burst: { parts: [D(2, 8, "lightning", 1)] } });
+arm("Staggering Smite", 4, "next", "melee", [D(4, 6, "psychic")], { ...foul, then: "stagger" }, "stopping reactions");
+arm("Banishing Smite", 5, "next", "any", [D(5, 10, "force")], { then: "banish" });
+arm("Holy Weapon", 5, "hits", "any", [D(2, 8, "radiant")], { lasts: HOUR, who: "ally" }, "the burst that ends it");
+arm("Swift Quiver", 5, "hits", "ranged", [], { shots: 2 });
+arm("Tenser's Transformation", 6, "hits", "any", [D(2, 12, "force")], { lasts: TEN_MINUTES, strike: false, edge: true, attacks: 2, temp: 50 }, "armour and weapons the caster does not carry, and the save against exhaustion");
+arm("Tasha's Otherworldly Guise", 6, "hits", "any", [D(2, 6, "radiant")], { strike: false, attacks: 2 }, "flying, and the 500 gp object, which is not used up");
+spell("Absorb Elements", 1, { use: "react", missing: "elemental damage that comes with a weapon or claw" });
+
+// Creatures that fight for the party. What appears is in summons.ts.
+const SPECIAL = "what the creatures do besides their attacks";
+for (const [name, level, missing] of [
+  ["Animate Dead", 3, SPECIAL], ["Conjure Animals", 3, SPECIAL], ["Giant Insect", 4, `${SPECIAL}, and finding the insects: they are taken to be there`], ["Animate Objects", 5, "finding the objects: they are taken to be there"],
+  ["Conjure Elemental", 5, SPECIAL], ["Danse Macabre", 5, SPECIAL], ["Create Undead", 6, `${SPECIAL}, and waiting for night`],
+] as const) spell(name, level, { use: "summon", missing });
+
+/** Weapon and summoning spells that are not modelled, and why. */
+export const NOT_USED: Record<string, string> = {
+  Shillelagh: "no character here fights with a club or an ordinary quarterstaff",
+  "Alter Self": "claws of 1d6 are no better than the weapon in hand",
+  "Conjure Minor Elementals": "the Monster Manual has no elemental of DL 2 or lower",
+  "Conjure Woodland Beings": "the Monster Manual has no fey of DL 2 or lower",
+  "Conjure Celestial": "the Monster Manual has no celestial of DL 5 or lower",
+  "Summon Celestial": "the Spell Compendium has no stat block for the spirit",
+  "Planar Ally": "a bargain that the DM decides, and ten minutes to cast",
+};
+
+/** Protection spells that do nothing here, and why. */
 const MAP = "moves the caster, and there is no map";
 export const NOT_YET: Record<string, string> = {
   "Misty Step": MAP, "Dimension Door": MAP, "Far Step": MAP, Fly: MAP,
   "Magic Circle": "takes a minute to cast, and needs a map",
-  ...Object.fromEntries(["Sanctuary", "Invisibility", "Protection from Poison", "Warding Bond", "Beacon of Hope", "Blink", "Intellect Fortress", "Protection from Energy", "Protection from Normal Missiles", "Aura of Life", "Aura of Purity", "Freedom of Movement", "Minor Globe of Invulnerability", "Circle of Power", "Dispel Evil and Good", "Mislead", "Globe of Invulnerability", "Heroes' Feast", "Primordial Ward", "Mass Invisibility", "Mind Blank", "Shapechange"].map((n) => [n, "not built yet"])),
+  Sanctuary: "ends when the one it protects fights back, and everyone here does",
+  Invisibility: "ends when the one it hides attacks, and everyone here does",
+  "Mass Invisibility": "ends when those it hides attack, and everyone here does",
 };
 
 /** The class spells, then those that magic items cast (devices.ts adds them). Fights use this list. */

@@ -7,13 +7,14 @@ import { Campaign, type Failure, type Options } from "./campaign";
 import { LINES } from "./builds";
 import { GIFTS } from "./gifts";
 import { GEAR } from "./magic";
+import { describe, merge, note, tables, type Tables } from "./outliers";
 import { writeReport } from "./report";
 import { STYLES, type Style } from "./settings";
 import { Stats, add } from "./stats";
 
-interface Job { from: number; to: number; seed: number; styles: number[]; options: Options; check: number; items: number; /** This worker, and how many share the two checks. */ core: number; cores: number }
+interface Job { from: number; to: number; seed: number; styles: number[]; options: Options; check: number; items: number; /** This worker, and how many share the two checks. */ core: number; cores: number; outliers: boolean }
 /** levels: the level check, all start levels together. items: the item check. */
-interface Done { stats: Stats[]; failures: Failure[]; levels: Stats; items: Stats; treasure: Stats }
+interface Done { stats: Stats[]; failures: Failure[]; levels: Stats; items: Stats; treasure: Stats; seen: Tables }
 const TREASURE = 1000;
 
 /** Runs a slice of campaigns. Even seeds are cautious and odd seeds reckless when both are asked for. */
@@ -21,6 +22,8 @@ function work(job: Job): Done {
   const stats = STYLES.map(() => new Stats());
   const runs = stats.map((s) => new Campaign(s, job.options));
   const failures: Failure[] = [];
+  const seen = tables();
+  if (job.outliers) for (const c of runs) c.watch = (s) => note(seen, s);
   for (let i = job.from; i < job.to; i++) {
     const seed = job.seed + i;
     const s = job.styles[seed % job.styles.length]!;
@@ -44,7 +47,7 @@ function work(job: Job): Done {
   const treasure = new Stats();
   const lucky = new Campaign(treasure, { charmed: true });
   if (job.items > 0) for (let i = job.core; i < TREASURE; i += job.cores) lucky.run(job.seed + i, STYLES[i % 2]!);
-  return { stats, failures, levels, items, treasure };
+  return { stats, failures, levels, items, treasure, seen };
 }
 
 async function main(): Promise<void> {
@@ -114,18 +117,19 @@ async function main(): Promise<void> {
     new Campaign(new Stats(), options).run(seed, style, (line) => process.stdout.write(`${line}\n`));
     return;
   }
-  if (command !== "run") throw new Error(`Unknown command "${command}". Use run or replay.`);
+  if (command !== "run" && command !== "outliers") throw new Error(`Unknown command "${command}". Use run, outliers or replay.`);
+  const outliers = command === "outliers";
 
   const total = number("campaigns", 10000);
-  const check = options.startLevel ? 0 : Math.min(total, number("level-check", 2000));
-  const itemCheck = options.startLevel || options.noItems ? 0 : Math.min(total, number("item-check", 1000));
+  const check = options.startLevel || outliers ? 0 : Math.min(total, number("level-check", 2000));
+  const itemCheck = options.startLevel || options.noItems || outliers ? 0 : Math.min(total, number("item-check", 1000));
   const seed = number("seed", 1);
   const cores = Math.max(1, Math.min(number("cores", cpus().length), total));
   const out = flag("out") ?? "simulator/results";
   const began = performance.now();
   const parts = await Promise.all(
     Array.from({ length: cores }, (_, i) => {
-      const job: Job = { from: Math.floor((total * i) / cores), to: Math.floor((total * (i + 1)) / cores), seed, styles, options, check, items: itemCheck, core: i, cores };
+      const job: Job = { from: Math.floor((total * i) / cores), to: Math.floor((total * (i + 1)) / cores), seed, styles, options, check, items: itemCheck, core: i, cores, outliers };
       return new Promise<Done>((resolve, reject) => {
         const w = new Worker(fileURLToPath(import.meta.url), { workerData: job });
         w.once("message", resolve);
@@ -140,6 +144,12 @@ async function main(): Promise<void> {
   const treasure = parts.map((p) => p.treasure).reduce(add, new Stats());
   const failures = parts.flatMap((p) => p.failures).sort((a, b) => a.seed - b.seed);
   mkdirSync(out, { recursive: true });
+  if (outliers) {
+    const text = describe(parts.map((p) => p.seen).reduce(merge, tables()), total);
+    writeFileSync(`${out}/outliers.md`, text);
+    console.log(`${text}\n${total} campaigns in ${seconds.toFixed(1)} s. Written to ${out}/outliers.md`);
+    return;
+  }
   writeFileSync(`${out}/failures.jsonl`, failures.map((f) => JSON.stringify(f)).join("\n") + "\n");
   writeReport(`${out}/report.html`, { stats, levels, check, items: itemStats, treasure, itemCheck, failures, total, seed, seconds, cores, options });
   const fights = [...stats, levels, itemStats].reduce((t, s) => t + [...s.level.roomFights, ...s.level.wanderFights].reduce((a, b) => a + b, 0), 0);

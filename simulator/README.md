@@ -2,7 +2,26 @@
 
 A separate app from the character sheet. It plays parties through dungeons from level 1, thousands of times, using the character sheet's own rules code. Plan and decisions: [`docs/simulator-plan.md`](../docs/simulator-plan.md). Base characters: [`docs/simulator-base-characters.md`](../docs/simulator-base-characters.md).
 
-**Built so far:** weapon attacks, damage, healing, control and the main protection spells (183 of the 263 combat spells), multiclass characters, and the monsters' abilities, spells, legendary actions and defences, the class abilities (Turn Undead, Wild Shape, Bardic Inspiration, Aura of Protection, Divine Intervention), magic weapons and armour, potions, scrolls, and magic items with charges. Other magic items, and the party's weapon and summoning spells, are not modelled yet, so results are not balance findings.
+**Built:** weapon attacks, the party's spells of every kind, multiclass characters, the class abilities (Turn Undead, Wild Shape, Bardic Inspiration, Aura of Protection, Divine Intervention), magic weapons, armour and miscellaneous items, potions, scrolls, and the monsters' abilities, spells, legendary actions and defences. The report ends with a list of what is left out and why.
+
+## Running it on your own computer
+
+You need [Node.js](https://nodejs.org) 22 or later, Git, and [Claude Code](https://code.claude.com/docs) if you want Claude to run it. Everything it needs is in this repository: no internet, account or database once it is installed.
+
+```
+git clone https://github.com/dheron/newdndhackcharactersheet.git
+cd newdndhackcharactersheet
+git checkout claude/nice-meitner-ci5fpn     (until it is merged)
+npm ci
+npm run sim
+```
+
+Then open `simulator/results/report.html` in a browser. For Claude, start `claude` in the same folder and ask in plain words, for example:
+
+- "Run the simulator and tell me what stands out."
+- "Which monsters wipe out the most parties?"
+- "Try the Priest without Hold Person and compare."
+- "Show me the fight log of the campaign with seed 3335."
 
 ## Use
 
@@ -14,10 +33,27 @@ npm run sim -- --campaigns 50000 --style reckless
 npm run sim -- --start-level 10                  play up to level 10 unhurt, then for real
 npm run sim -- --party fighter-great,cleric-war,thief-sniper,wizard-blaster
 npm run -s sim -- replay --seed 3335             the full log of one campaign
+npm run -s sim -- outliers                       monsters, classes, parties and spells that stand out
+npm run -s sim -- outliers --changes my.json     the same, with changes to monsters
 npm run sim:check                                type check and tests
 ```
 
 The report is written to `simulator/results/report.html`, and every failed campaign to `failures.jsonl` beside it. A replay needs the same `--style`, `--party`, `--start-level` and `--retreat` as the run it came from. A change to the code or data can change what a seed does.
+
+**Outliers** compares each thing with others in the same situation (dungeon level, kind of fight, place on the worksheet's row, hit points and number of characters), and writes `simulator/results/outliers.md`. A run of 10,000 campaigns is enough for the common monsters.
+
+**Changes** tries a different version of a monster without touching the data. The file names monsters, with new values for anything in `data/monsters.json` (`dl`, `ac`, `hp`, `saves`, `options` and so on), and under `abilities` anything in `src/abilities.ts`:
+
+```json
+{
+  "Troll": { "hp": 84 },
+  "Priest": { "abilities": { "Spells": { "spells": "Command, Cure Wounds, Spiritual Hammer, Dispel Magic" } } },
+  "Mummy": { "abilities": { "Dreadful Glare": { "rounds": 1 } } },
+  "Gelatinous Cube": { "abilities": { "Engulf": null } }
+}
+```
+
+`null` takes an ability away. Settings: `uses` (a fight), `recharge`, `reach` (one, two, all, front), `save`, `mod` (added to the character's save), `half`, `dmg`, `rounds`, `repeat` (a save each turn), `spells`, `slots`. `simulator/changes/` has examples.
 
 Other options: `--seed` (first seed), `--cores`, `--out` (folder), `--retreat off` (fight to the death, to compare), `--protection off` (no protection spells, to compare), `--turning off` (nobody turns undead), `--without aura,inspiration,wildshape,divine,scrolls` (any of these, to compare), `--charges off` (nobody uses potions or items with charges), `--give "Wand of Fire"` (every party starts with these items, separated by commas), and `--level-check` (parties that play up to each level for the level by level check, 2,000 unless set; 0 turns it off), `--item-check` (fights for each magic weapon, 1,000 unless set; 0 turns it off), `--items off`, `weapons` or `armour` (nobody uses magic items, or only one kind, to compare), and `--buy-armour off` (the party keeps its starting armour, to compare).
 
@@ -32,8 +68,10 @@ Other options: `--seed` (first seed), `--cores`, `--out` (folder), `--retreat of
 - `src/protect.ts`: what protection spells do for characters.
 - `src/turning.ts`: Turn Undead. `src/gifts.ts`: the other class abilities.
 - `src/scrolls.ts`: what scrolls hold, who can read them, and who can copy them.
-- `src/devices.ts`: potions, wands and other items with charges. `data/misc-items.json` lists the Misc tabs of the Magic Items sheet by tier.
+- `src/devices.ts`: potions, wands and miscellaneous items, and the items left out, with the reason. `data/misc-items.json` lists the Misc tabs of the Magic Items sheet by tier.
 - `src/builds.ts`: the multiclass combinations, and which build a set of scores suits.
+- `src/arms.ts`: weapon spells. `src/summons.ts`: summoning spells. `src/threats.ts`: what a monster can do that a protection spell would stop.
+- `src/outliers.ts` and `src/changes.ts`: the outlier check and `--changes`.
 - `src/control.ts`: the conditions that control spells put on monsters.
 - `src/magic.ts`: every magic weapon and suit of armour in the Magic Items sheet, with what is left out.
 - `src/settings.ts`: the choices that are not in the docs.

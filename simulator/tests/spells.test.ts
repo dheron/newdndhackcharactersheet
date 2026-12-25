@@ -8,7 +8,7 @@ import { MONSTERS, type Monster } from "../src/monsters";
 import { Dice } from "../src/rng";
 import { STYLES } from "../src/settings";
 import { COMBAT_SPELLS } from "../src/spellbook";
-import { NOT_MODELLED, NOT_YET, SPELLS, spellByName } from "../src/spells";
+import { NOT_MODELLED, NOT_USED, NOT_YET, SPELLS, spellByName } from "../src/spells";
 import { Stats } from "../src/stats";
 import groups from "../data/combat-spells.json";
 
@@ -21,11 +21,12 @@ test("every damage, healing and control spell is modelled or listed with a reaso
   const all = [...groups.groups.damage, ...groups.groups.healing, ...groups.groups.control];
   for (const s of all) expect(spellByName.has(s) !== s in NOT_MODELLED, s).toBe(true);
   for (const s of groups.groups.protection) expect(spellByName.has(s) !== s in NOT_YET, s).toBe(true);
-  expect(SPELLS.filter((s) => s.use !== "guard").length).toBe(all.length - Object.keys(NOT_MODELLED).length);
+  for (const s of [...groups.groups.weapon, ...groups.groups.summoning]) expect(spellByName.has(s) !== s in NOT_USED, s).toBe(true);
+  expect(SPELLS.filter((s) => !["guard", "weapon", "summon"].includes(s.use) && s.name !== "Absorb Elements").length).toBe(all.length - Object.keys(NOT_MODELLED).length);
   for (const s of SPELLS) expect(COMBAT_SPELLS).toContain(s.name);
 });
 
-for (const s of SPELLS.filter((x) => x.use !== "control" && x.use !== "react" && x.use !== "guard"))
+for (const s of SPELLS.filter((x) => x.use !== "control" && x.use !== "react" && x.use !== "guard" && x.use !== "weapon" && x.use !== "summon"))
   test(`${s.name} matches the Spell Compendium`, () => {
     const t = text.get(s.name)!;
     const [body, higher = ""] = t.split("*Higher:");

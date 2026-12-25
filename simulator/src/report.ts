@@ -9,7 +9,7 @@ import { DEVICES, EMPTY_MISC, MISC, MISC_TIERS, NOT_BUILT, POTIONS, STAFF, STAFF
 import { EMPTY_TIERS, GEAR, NO_PRICE, priceOf } from "./magic";
 import { MONSTERS } from "./monsters";
 import { COMBAT_SPELLS } from "./spellbook";
-import { NOT_MODELLED, NOT_YET, SPELLS, type Spell } from "./spells";
+import { NOT_MODELLED, NOT_USED, NOT_YET, SPELLS, type Spell } from "./spells";
 import { SETTINGS, STYLES } from "./settings";
 import { CELLS, Stats, add } from "./stats";
 
@@ -78,7 +78,7 @@ export function buildReport(d: ReportData): string {
   const first = L.wipes.findIndex((_, i) => i > 0 && sum(L.wipes.slice(0, i + 1)) >= wipes / 2);
   parts.push(`<h1>Dungeon simulator</h1><p>${int(d.total)} campaigns, seeds ${d.seed} to ${d.seed + d.total - 1}, in ${d.seconds.toFixed(1)} seconds on ${d.cores} cores.${d.options.startLevel ? ` Every party started at level ${d.options.startLevel}.` : ""}</p>
 <p class="key">${pct(all.finished, all.campaigns, 1)} of parties reached level 20. Half of the failures came by level ${first}.</p>
-<p class="warn">Weapon attacks, damage, healing, control and the main protection spells, and monsters' abilities and spells. Magic weapons and armour are in${d.options.noItems ? ", but turned off for this run" : ""}. Scrolls, potions, other magic items, and the party's weapon and summoning spells, are not modelled yet, so high levels are harder than they should be.${d.options.noRetreat ? " Retreat is turned off." : ""} These are not balance findings.</p>`);
+<p class="warn">Weapon attacks, spells of every kind, class abilities, and monsters' abilities and spells. Magic weapons and armour are in${d.options.noItems ? ", but turned off for this run" : ""}. What is left out is listed at the end.${d.options.noRetreat ? " Retreat is turned off." : ""} These are not balance findings.</p>`);
 
   h("How far parties get", "Share of parties that reached each level.");
   parts.push(table(["Level", ...shown.map((x) => x.name)], Array.from({ length: 20 }, (_, i) => i + 1).filter((l) => l === 1 || l === 20 || L.reached[l]! > 0).map((l) => [l, ...shown.map((x) => pct(x.s.level.reached[l]!, x.s.campaigns, 1))])));
@@ -184,7 +184,12 @@ export function buildReport(d: ReportData): string {
   parts.push(`<p>Counterspell was cast ${int(casts(id("Counterspell")))} times and stopped ${pct(X.landed[id("Counterspell")]!, X.tries[id("Counterspell")]!)} of the spells. Dispel Magic freed ${int(X.cured[id("Dispel Magic")]!)} allies, and Calm Emotions was cast ${int(casts(id("Calm Emotions")))} times to end fear and charm. ${["Warding Wind", "Wall of Water", "Control Winds", "Antilife Shell"].map((n) => `${n}: ${int(casts(id(n)))}`).join(", ")} casts.${never.length ? ` Never cast: ${esc(never.join(", "))}.` : ""}</p>`);
 
   h("Protection spells", "Includes the level check. Helped counts attacks that would have hit without the spell, for those that raise AC, give disadvantage or make copies. For Shield it is hits and Magic Missiles stopped, for Stoneskin blows halved, for Death Ward deaths avoided, and for False Life hit points absorbed. Bless, Heroism, Aid, Prayer, Haste's extra attack and Greater Invisibility's advantage show up in the results, not here.");
-  parts.push(spellTable(["Spell", "Level", "Casts", "Average slot", "Characters per cast", "Helped", "Helped per cast", "Damage", "Lost when hurt", "Not modelled"], SPELLS.flatMap((s, i) => (s.use !== "guard" ? [] : [[s.name, ths[s.level]!, int(casts(i)), per(X.slots[i]!, casts(i)), s.shelter!.who === "self" ? 1 : per(X.enemies[i]!, casts(i)), X.landed[i] ? int(X.landed[i]!) : "", X.landed[i] ? per(X.landed[i]!, casts(i)) : "", X.damage[i] ? int(X.damage[i]!) : "", X.spoiled[i] ? pct(X.spoiled[i]!, casts(i) + X.spoiled[i]!) : "", s.missing]]))));
+  parts.push(spellTable(["Spell", "Level", "Casts", "Average slot", "Characters per cast", "Helped", "Helped per cast", "Damage", "Lost when hurt", "Not modelled"], SPELLS.flatMap((s, i) => (s.use !== "guard" ? [] : [[s.name, ths[s.level]!, int(casts(i)), per(X.slots[i]!, casts(i)), s.shelter!.who === "self" && s.shelter!.n === 1 ? 1 : per(X.enemies[i]!, casts(i)), X.landed[i] ? int(X.landed[i]!) : "", X.landed[i] ? per(X.landed[i]!, casts(i)) : "", X.damage[i] ? int(X.damage[i]!) : "", X.spoiled[i] ? pct(X.spoiled[i]!, casts(i) + X.spoiled[i]!) : "", s.missing]]))));
+
+  h("Weapon spells", "Smites, marks and blessed weapons. Damage is what the spell adds, not the weapon's own. Includes the level check.");
+  parts.push(spellTable(["Spell", "Level", "Casts", "Average slot", "Damage per cast", "Enemies who failed a save", "Lost when hurt", "Not modelled"], SPELLS.flatMap((s, i) => (s.use !== "weapon" && s.name !== "Absorb Elements" ? [] : [[s.name, ths[s.level]!, int(casts(i)), per(X.slots[i]!, casts(i)), per(X.damage[i]!, casts(i)), X.tries[i] ? pct(X.landed[i]!, X.tries[i]!) : "", X.spoiled[i] ? pct(X.spoiled[i]!, casts(i) + X.spoiled[i]!) : "", s.missing]]))));
+  h("Summoning spells", "Damage and kills are what the creatures did. Damage taken is what they drew away from the party. Includes the level check.");
+  parts.push(spellTable(["Spell", "Level", "Casts", "Average slot", "Creatures per cast", "Damage per cast", "Kills per 100 casts", "Damage taken per cast", "Not modelled"], SPELLS.flatMap((s, i) => (s.use !== "summon" ? [] : [[s.name, ths[s.level]!, int(casts(i)), per(X.slots[i]!, casts(i)), per(X.enemies[i]!, casts(i)), per(X.damage[i]!, casts(i)), per(100 * X.kills[i]!, casts(i), 0), per(X.landed[i]!, casts(i)), s.missing]]))));
 
   h("Class abilities", "Wild Shape, Bardic Inspiration, Aura of Protection and Divine Intervention. Includes the level check.");
   {
@@ -199,7 +204,7 @@ export function buildReport(d: ReportData): string {
   parts.push(`<p>${int(compare.scrollsFound)} found, ${pct(compare.dullScrolls, compare.scrollsFound)} of them with a spell that does nothing in the simulator. ${int(sum(compare.scrollsRead))} were read. Wizards and Bards tried to copy ${int(compare.scrollsCopied + compare.copyFailed)} into their spellbooks and managed ${pct(compare.scrollsCopied, compare.scrollsCopied + compare.copyFailed)}. The rest were not used: nobody could read them, or the party died first.</p>`);
   parts.push(table(["Read most often", "Level", "Times"], SPELLS.map((s, i) => ({ s, n: compare.scrollsRead[i]! })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n).slice(0, 25).map(({ s, n }) => [s.name, s.level, int(n)])));
 
-  h("Items with charges", "Found on the Misc lines of the loot tables, and worn by whoever's own attacks are worth least, or whoever they suit. Used when that beats the character's own attack. Item spells save against Magic Item and get no bonus from the wearer. Includes the level check.");
+  h("Miscellaneous magic items", "Found on the Misc lines of the loot tables, and worn by whoever's own attacks are worth least, or whoever they suit. Those with charges are used when that beats the character's own attack. Uses are counted for those and for a few others: catching a missile, softening a blow, calling an elemental to heel, throwing daggers. Item spells save against Magic Item and get no bonus from the wearer. Includes the level check.");
   {
     const H = compare.thing;
     const Y = compare.spell;
@@ -272,8 +277,7 @@ export function buildReport(d: ReportData): string {
     const why = covered(m.name, a);
     if (typeof why === "string") reasons.set(why, (reasons.get(why) ?? new Set()).add(a.replace(/ \(.*/, "")));
   }
-  parts.push(`<ul><li>Miscellaneous magic items that do not cast spells or have charges. Those found are counted and their value gives XP.</li>
-<li>Weapon and summoning spells. Casters carry them but never cast them.</li>
+  parts.push(`<ul>${Object.entries(NOT_USED).map(([s, why]) => `<li>${esc(s)}: ${esc(why)}.</li>`).join("\n")}
 ${[...new Set(Object.values(NOT_YET))].map((why) => `<li>Protection spells: ${esc(Object.keys(NOT_YET).filter((n) => NOT_YET[n] === why).join(", "))}: ${esc(why)}.</li>`).join("\n")}
 ${Object.entries(NOT_MODELLED).map(([s, why]) => `<li>${esc(s)}: ${esc(why)}.</li>`).join("\n")}
 <li>What beasts and elementals can do besides their attacks, when a Druid takes their form. Dragonborn breath and other racial powers.</li>
