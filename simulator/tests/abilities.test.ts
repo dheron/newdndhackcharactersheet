@@ -268,11 +268,11 @@ test("every ability that is modelled comes up, and long campaigns leave nobody i
       }
     }
   const quiet = MONSTERS.flatMap((m) => Object.entries(KITS[m.name] ?? {}).filter(([k]) => counted(m.name, k) && stats.trick.uses[abilityId(m.name, k)] === 0).map(([k]) => `${m.name}: ${k}`));
-  // Two claws and a tail are always better than one thrown flame. The others are too rare to count on here.
-  const rare = ["Death Knight: Reflect Spell", "Carrion Ghast: Feast", "Goblin Boss: Redirect Attack", "Spirit Naga: Poison", "Drow Priestess: Sleep Dart", "Will-o'-Wisp: Consume Life", "Stirge: Blood Drain", "Gnoll: Rampage", "Assassin: Backstab"];
+  // Too rare to count on here. The Barbed Devil throws flame only when a control spell keeps it from reaching anyone: its claws and tail are better.
+  const rare = ["Death Knight: Reflect Spell", "Carrion Ghast: Feast", "Goblin Boss: Redirect Attack", "Spirit Naga: Poison", "Drow Priestess: Sleep Dart", "Will-o'-Wisp: Consume Life", "Stirge: Blood Drain", "Gnoll: Rampage", "Assassin: Backstab", "Barbed Devil: Hurl Flame"];
   // Only slashing weapons split them, which do them no damage, so characters switch to something blunt.
   rare.push("Ochre Jelly: Split", "Black Pudding: Split");
-  expect(quiet.filter((x) => !rare.includes(x))).toEqual(["Barbed Devil: Hurl Flame"]);
+  expect(quiet.filter((x) => !rare.includes(x))).toEqual([]);
   expect(SPELLS.length).toBeGreaterThan(0);
 }, 20_000);
 
