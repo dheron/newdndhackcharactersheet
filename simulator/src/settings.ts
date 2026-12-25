@@ -20,6 +20,10 @@ export const SETTINGS = {
   barbarianDex: 14,
   /** A potion of healing is drunk below this share of hit points. */
   drinkBelow: 0.35,
+  /** Copying a scroll into a spellbook, for each level of the spell (Player's Handbook v3). */
+  copyCost: 50,
+  /** Days before a deity answers the same Cleric again, in hours (Player's Handbook v3: 7 days). */
+  prayerRest: 168,
   /** A Cleric or Paladin tries to turn undead when the chance is at least this. It costs an action and works once a fight. */
   turnWorth: 0.1,
   /** A Paladin's Charisma must be this good (David). */

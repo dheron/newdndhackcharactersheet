@@ -88,6 +88,7 @@ export function learn(who: Character, c: Book, level: number, dice: Dice): void 
 export function prepare(c: Character, dice: Dice): void {
   fill(c, dice, []);
   if (c.two) fill(c.two, dice, c.prepared);
+  c.reads.length = c.copies.length = 0;
   c.ready = [...c.prepared, ...(c.two?.prepared ?? [])].flatMap((s) => spellByName.get(s) ?? []);
   if (c.two) c.two.own = c.two.prepared.flatMap((s) => SPELLS[spellByName.get(s) ?? -1] ?? []);
 }

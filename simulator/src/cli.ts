@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import { Campaign, type Failure, type Options } from "./campaign";
 import { LINES } from "./builds";
+import { GIFTS } from "./gifts";
 import { GEAR } from "./magic";
 import { writeReport } from "./report";
 import { STYLES, type Style } from "./settings";
@@ -86,6 +87,14 @@ async function main(): Promise<void> {
   const turning = flag("turning") ?? "on";
   if (turning !== "on" && turning !== "off") throw new Error("--turning is on or off");
   if (turning === "off") options.noTurning = true;
+  const without = flag("without");
+  if (without) {
+    options.without = without.split(",").map((x) => {
+      const g = GIFTS.find((k) => k === x.trim());
+      if (!g) throw new Error(`--without takes ${GIFTS.join(", ")}`);
+      return g;
+    });
+  }
   const party = flag("party");
   if (party) {
     options.party = party.split(",").map((id) => {

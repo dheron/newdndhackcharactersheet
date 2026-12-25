@@ -21,6 +21,8 @@ export interface Device {
   back: "all" | "none" | readonly [number, number, number];
   /** Spending the last charge destroys it on a d20 roll of 1. */
   melts?: boolean;
+  /** The chance that a use destroys it. */
+  breaks?: number;
   powers: Power[];
   resists?: Damage;
   /** Bonus to every save, and to saves against fire. */
@@ -71,12 +73,12 @@ add("Pearl of Power", "Uncommon D", "held", 1, "all", [], { recalls: 3 });
 add("Ring of Human Influence", "Uncommon D", "ring", 3, "all", [[from("Charm Person"), 1, 1]]);
 add("Cloak of Arachnida", "Uncommon D", "back", 1, "all", [[from("Web"), 2, 1]], { poison: 2, missing: "ignoring webs and climbing" });
 add("Helm of Telepathy", "Rare A", "head", 1, "all", [[from("Suggestion"), 3, 1]], { missing: "reading thoughts" });
-add("Ring of the Ram", "Rare B", "ring", 3, [1, 3, 0], [[breath("Ram", false, false, D(2, 10, "force")), 0, 1]], { missing: 'the push. The sheet says "save of 2d10 damage": a save is taken to stop all of it' });
+add("Ring of the Ram", "Rare B", "ring", 3, [1, 3, 0], [[breath("Ram", false, false, D(2, 10, "force")), 0, 1]], { missing: "the push" });
 add("Hell Hound Cloak", "Rare B", "back", 3, "all", [[breath("Fire breath", true, true, D(4, 6, "fire")), 0, 1]], { fire: 2 });
 add("Belt of the Hellhound*", "Rare C", "waist", 1, "all", [[breath("Fire breath", true, true, D(6, 6, "fire"), "blast"), 0, 1]], { hellfire: true, cursed: true, missing: "turning to ash after death" });
 add("Ring of Shocking Grasp", "Rare C", "ring", 0, "none", [[from("Shocking Grasp"), 1, 0]], { missing: "stopping reactions. The attack uses the wearer's own bonus: the sheet gives none" });
 add("Boreal Pedant", "Rare D", "neck", 8, [1, 6, 2], [[from("Charm Person"), 1, 1], [from("Color Spray"), 1, 1], [from("Hypnotic Pattern"), 3, 3], [from("Ice Storm"), 4, 4]], { resists: "cold", melts: true });
-add("Horn of Blasting", "Rare D", "held", 0, "none", [[breath("Blast", true, true, D(5, 6, "force")), 0, 0]], { missing: "deafness. Only the Claude Description says what it does: no limit on uses, and no damage type, so force is assumed" });
+add("Horn of Blasting", "Rare D", "held", 0, "none", [[breath("Blast", true, true, D(5, 6, "force")), 0, 0]], { breaks: 0.2, missing: "deafness" });
 add("Amulet Versus Undead", "Very Rare B", "neck", 0, "none", [], { turns: true });
 add("Staff of Thunder & Lightning", "Very Rare C", "held", 2, "all", [], { missing: "stunning instead of the lightning damage" });
 add("Robe of Stars", "Very Rare D", "body", 6, [1, 6, 0], [[from("Magic Missile"), 5, 1]], { saves: 1, missing: "the Astral Plane" });

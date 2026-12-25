@@ -175,13 +175,13 @@ test("healing comes first, and the dead are raised if the party can pay", () => 
 });
 
 test("high slots only when they help, and slots never run below zero", () => {
-  const c = { slots: [2, 1, 1] } as Character;
+  const c = { slots: [2, 1, 1], reads: [] as Character["reads"], copies: [] as Character["copies"] } as Character;
   const s = (n: string) => SPELLS[spellByName.get(n)!]!;
   expect(slotFor(c, s("Magic Missile"), true)).toBe(3);
   expect(slotFor(c, s("Magic Missile"), false)).toBe(1);
   expect(slotFor(c, s("Mind Spike"), false)).toBe(2);
   expect(slotFor(c, s("Tidal Wave"), true)).toBe(3);
-  expect(slotFor({ slots: [2, 0, 0] } as Character, s("Mind Spike"), true)).toBe(0);
+  expect(slotFor({ ...c, slots: [2, 0, 0] } as Character, s("Mind Spike"), true)).toBe(0);
 
   // Classes gain levels at different speeds, so casters of the highest spells are rare: many start levels.
   const stats = new Stats();

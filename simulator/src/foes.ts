@@ -303,6 +303,7 @@ export abstract class MonsterSide {
   // ---- Harm to characters ----
 
   die(c: Character, stats: Stats, by: Monster | null, log: Log): void {
+    if (c.shape) this.unshape(c);
     c.dead = true;
     c.dying = false;
     c.hp = 0;
@@ -344,8 +345,19 @@ export abstract class MonsterSide {
     S.build.taken[c.buildId]! += dealt;
     if (src >= 0) S.trick.damage[src]! += dealt;
     c.hp -= dmg;
+    if (c.shape) S.form.soaked[c.shape.form.id]! += dealt;
     this.shaken(c);
     this.say(`${c.build.name} takes ${dmg} (${what}), ${Math.max(0, c.hp)} hp left`);
+    if (c.hp <= 0 && c.shape) {
+      // What the beast could not take carries over to the Druid.
+      const over = -c.hp;
+      S.form.broken[c.shape.form.id]!++;
+      this.unshape(c);
+      S.build.taken[c.buildId]! += Math.min(over, c.hp);
+      S.monster.damage[f.def.id]! += Math.min(over, c.hp);
+      c.hp -= over;
+      this.say(`${c.build.name} returns to its own form, ${Math.max(0, c.hp)} hp left`);
+    }
     if (c.hp > 0) {
       if (c.state) this.jolt(f, c);
       return;
@@ -442,6 +454,12 @@ export abstract class MonsterSide {
         break;
       }
       case "str":
+        if (c.shape) {
+          // The beast's Strength, not the Druid's.
+          c.scores.STR -= dice.d(4);
+          if (c.scores.STR <= 0) this.unshape(c);
+          break;
+        }
         drainStrength(c, dice.d(4));
         this.say(`${c.build.name} has ${c.scores.STR} Strength left`);
         if (c.scores.STR <= 0) {
@@ -485,6 +503,7 @@ export abstract class MonsterSide {
   }
   /** Acid or rust. */
   private eat(c: Character, rusts = false): void {
+    if (c.shape) return;
     const had = c.armour;
     if (!(rusts ? rust(c) : corrode(c))) return;
     if (had && !c.armour) this.S.armourLost++;
@@ -506,6 +525,7 @@ export abstract class MonsterSide {
     this.die(c, S, f.def, this.L);
   }
   protected petrify(f: Foe | null, c: Character, src: number, how: string): void {
+    if (c.shape) this.unshape(c);
     c.stone = true;
     c.stoneHp = c.hp;
     c.hp = 0;
@@ -1368,8 +1388,11 @@ export abstract class MonsterSide {
     const plain = c.ac + c.parry - (c.state & C.SLOWED ? 2 : 0);
     const guarded = c.wards !== 0 || c.shieldUp > 0;
     const ac = guarded ? plain + defence(c) - c.ac : plain;
-    const total = r + bonus - (f.state & F.BANED ? this.dice.d(4) : 0) + (this.n > 1 ? this.boost(f) : 0) - (this.prayer > 0 ? 1 : 0);
+    // Aura of Protection: evil and summoned creatures fighting the front line are within 10 feet of a Paladin there.
+    const awed = this.halo.length > 0 && !ranged && c.front && (f.def.evil || f.called) && this.halo.some((p) => p.hp > 0);
+    const total = r + bonus - (f.state & F.BANED ? this.dice.d(4) : 0) + (this.n > 1 ? this.boost(f) : 0) - (this.prayer > 0 ? 1 : 0) - (awed ? 1 : 0);
     let hit = r === 20 || (r > 1 && total >= ac);
+    if (awed && !hit && r > 1 && total + 1 >= ac) this.S.aura++;
     if (guarded && !hit && r > 1) {
       // For the totals: what stopped this one.
       if (total >= plain) for (const w of armouring(c)) this.S.spell.landed[w.id]!++;
@@ -1390,10 +1413,14 @@ export abstract class MonsterSide {
     return { hit, crit: hit && !c.solid && (top || (!ranged && (c.state & HELPLESS) !== 0)), r, edge };
   }
 
+  /** Paladins with an Aura of Protection. */
+  protected readonly halo: Character[] = [];
   /** Rounds of Prayer left: -1 to the monsters' attacks, damage and saves. */
   protected prayer = 0;
   /** Shield, as a reaction to a hit it would stop. */
   protected abstract shields(c: Character): boolean;
+  /** A Druid returns to its own form. */
+  protected abstract unshape(c: Character): void;
   /** Fire Shield burns whoever hits in melee. */
   protected abstract scorch(c: Character, f: Foe): void;
 

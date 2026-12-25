@@ -60,6 +60,9 @@ for (const block of text.split(/\n### /).slice(1)) {
   if (!r) throw new Error(`${name}: cannot read "${head[2]}"`);
   const def = /\*\*AC\*\* (\d+).*?\*\*HP\*\* ([\d,]+)/.exec(block);
   if (!def) throw new Error(`${name}: no AC or HP`);
+  // How it gets about, and whether it is evil: for Wild Shape and the Paladin's aura.
+  const speed = /\*\*Speed\*\* (.*)/.exec(block)[1];
+  const moves = { walk: Number(/^(\d+) ft/.exec(speed)?.[1] ?? 0), ...(/swim/.test(speed) ? { swim: true } : {}), ...(/fly/.test(speed) ? { fly: true } : {}), ...(/Evil/.test(head[2]) ? { evil: true } : {}) };
   const lines = block.split("\n").map((l) => l.trim());
   const atkAt = lines.findIndex((l) => l.startsWith("**Atk**"));
   const atk = lines[atkAt].replace("**Atk** ", "");
@@ -101,7 +104,7 @@ for (const block of text.split(/\n### /).slice(1)) {
   // "4d6": regains that much. "all": regains what it would have taken.
   for (const [, type, d] of block.matchAll(/\*\*(Lightning|Fire) Absorption:\*\*.*?regains (4d6|that many)/g)) (magic.absorbs ??= {})[type.toLowerCase()] = d === "4d6" ? "4d6" : "all";
   monsters.push({
-    name, str: score("STR"), dex: score("DEX"), con: score("CON"), saves: { death: score("DEATH"), petri: score("PETRI"), blast: score("BLAST"), spell: score("SPELL"), item: score("ITEM") }, takes, ...(Object.keys(guard).length ? { guard } : {}), ...(holdable ? {} : { holdable }), ...(Object.keys(magic).length ? { magic } : {}), int, ...(finishes ? { finishes } : {}), type: r[1], size: SIZES.indexOf(/^\w+, (\w+)/.exec(head[2])[1]), wis: score("WIS"), ...(immune.length ? { immune } : {}), dl: DL[r[2]] ?? Number(r[2]), xp: num(r[3]), ac: Number(def[1]), hp: num(def[2]),
+    name, str: score("STR"), dex: score("DEX"), con: score("CON"), saves: { death: score("DEATH"), petri: score("PETRI"), blast: score("BLAST"), spell: score("SPELL"), item: score("ITEM") }, takes, ...(Object.keys(guard).length ? { guard } : {}), ...(holdable ? {} : { holdable }), ...(Object.keys(magic).length ? { magic } : {}), int, ...(finishes ? { finishes } : {}), type: r[1], size: SIZES.indexOf(/^\w+, (\w+)/.exec(head[2])[1]), wis: score("WIS"), ...(immune.length ? { immune } : {}), dl: DL[r[2]] ?? Number(r[2]), xp: num(r[3]), ac: Number(def[1]), hp: num(def[2]), ...moves,
     options, ...(SPECIAL[name] ? { note: SPECIAL[name].note } : {}), defences, abilities,
   });
 }

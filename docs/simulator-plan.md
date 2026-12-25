@@ -1,6 +1,6 @@
 # Dungeon simulator: plan
 
-Status: the campaign loop, damage, healing, control and the main protection spells, multiclass characters, monster abilities, Turn Undead, magic weapons and armour, potions, and magic items with charges are built (`simulator/README.md`). Next: the other missing class abilities and scrolls. The base characters are waiting for David's review (`docs/simulator-base-characters.md`).
+Status: the campaign loop, damage, healing, control and the main protection spells, multiclass characters, monster abilities, Turn Undead, magic weapons and armour, potions, scrolls, magic items with charges, Wild Shape, Bardic Inspiration, Aura of Protection and Divine Intervention are built (`simulator/README.md`). Next: magic items without charges, and the other protection, weapon and summoning spells. The base characters are waiting for David's review (`docs/simulator-base-characters.md`).
 
 ## Goal
 
@@ -234,7 +234,7 @@ Claude's assumptions, waiting for David:
 - Mage Armor, Barkskin, Aid, False Life, Stoneskin, Death Ward and Foresight are kept up between fights.
 - Monsters do not cast their own protection spells yet.
 
-**Order of work.** Damage, healing and control are done: 165 of 181. The other 16 are listed with a reason in `simulator/src/spells.ts`. Magic weapons and armour are done, and so are the main protection spells. Next come the class abilities, then the other protection spells (27), weapon spells (25) and summoning (12). Spells not modelled yet are listed in every report, and a caster never picks one until it is.
+**Order of work.** Damage, healing and control are done: 165 of 181. The other 16 are listed with a reason in `simulator/src/spells.ts`. Magic weapons and armour are done, and so are the main protection spells. The class abilities and scrolls are done too. Next come the other protection spells (27), weapon spells (25) and summoning (12). Spells not modelled yet are listed in every report, and a caster never picks one until it is.
 
 ## Monster abilities (built)
 
@@ -325,10 +325,14 @@ If most parties die early, few will reach the high levels. The report always sho
 - **Sleep:** only 3 of 23 undead and none of the 11 constructs in the Monster Manual list sleep as an immunity. David wants all of them immune, so the manual needs changing.
 - **Magic weapons and armour:** the baseline assumes rarity decides the bonus, and the Magic Items sheet does not work that way. Armour falls well short. See [`loot-tables-findings.md`](loot-tables-findings.md).
 - **Wands:** no wand has a rarity or a price, so none can be found. Seven are built and can be tried with `--give`. Their effects are in the Claude Description column only. Two staffs can be found: Staff of Striking and Staff of Thunder & Lightning.
-- **Turn Undead:** the handbook does not say what turned undead do, or for how long.
-- **Potions:** no doc says how long drinking one takes, or whether one can be given to a dying ally. An action for both is assumed.
+- **Turn Undead:** the handbook does not say what turned undead do, or for how long. David: they flee for good and give full XP.
+- **Wild Shape:** the class table says "larger forms" at 3rd level, and nothing says how large a form can be before that. Medium at most is assumed.
+- **Divine Intervention:** what the deity does is up to the DM. Raising a dead friend, or healing the party, is a placeholder.
+- **Aura of Protection:** characters have no alignment here, so the whole party counts as good.
+- **Potions:** no doc says how long drinking one takes, or whether one can be given to a dying ally. David: an action for both.
+- **Scrolls:** no doc says whether costly materials are still needed, or whether reading one can be interrupted. Yes to both is assumed.
 - **Magic items worn:** no doc says how many a character can use. One in each place on the body and two rings are assumed.
-- **Horn of Blasting:** no limit on uses and no damage type. **Ring of the Ram:** "save of 2d10 damage" is unclear. **Ring of Shocking Grasp:** no attack bonus. **Gem of Brightness** and **Robe of Scintillating Colors:** no number of uses.
+- **Horn of Blasting:** the sheet gives no limit on uses and no damage type. David: force damage, and a 20% chance to be destroyed with each use. **Ring of the Ram:** David: a save avoids all damage. **Ring of Shocking Grasp:** no attack bonus. **Gem of Brightness** and **Robe of Scintillating Colors:** no number of uses.
 - The Cloak of the Manta Ray is in the sheet twice, as Uncommon B and Uncommon C.
 - The Monster Manual gives less XP for DL 21 (9,400) and DL 22 (11,000) than for DL 20 (11,200). They can appear at dungeon level 19.
 - High DLs have few monsters: 26 in total at DL 13 and up. High level results will rest on a handful of stat blocks.
@@ -349,7 +353,7 @@ If most parties die early, few will reach the high levels. The report always sho
 
 ## Results so far
 
-10,000 campaigns each, run on 2026-12-24 and 2026-12-25. No weapon or summoning spells or scrolls, and potions and items with charges only in the last row, so these are not balance findings.
+10,000 campaigns each, run on 2026-12-24 and 2026-12-25. No weapon or summoning spells, potions and items with charges only in the last two rows, and scrolls only in the last, so these are not balance findings.
 
 | Rules | Reached level 2 | Level 5 | Level 8 | Level 10 |
 |---|---|---|---|---|
@@ -377,6 +381,9 @@ If most parties die early, few will reach the high levels. The report always sho
 | The same, with 4 to 5% each of Barbarians and Rangers too, wanted by race | 93% | 81% | 48% | 13% |
 | The same, with Turn Undead | 93% | 81% | 49% | 16% |
 | The same, with potions and items with charges | 93% | 81% | 50% | 16% |
+| The same, with Wild Shape, Bardic Inspiration, Aura of Protection, Divine Intervention and scrolls | 93% | 83% | 53% | 18% |
+
+**Class abilities**, in a fixed party of the class with a Two-handed Sword Fighter, a War Cleric and a Blaster Wizard, reaching level 8 with the ability and without (5,000 campaigns each, so about a point either way is luck): Bardic Inspiration 50% and 47%, Wild Shape 51% and 50%, Aura of Protection 57% and 57%. Scrolls and Divine Intervention make no difference that shows in random parties.
 
 **Wands**, if every party started with one (3,000 campaigns each, so a point or two either way is luck). Reached level 8, against 50% with none: Frost 59%, Fire 57%, Lightning 57%, Web 57%, Fear 56%, Entangle 55%, Magic Missiles 51%.
 
@@ -391,7 +398,7 @@ Over 5,000 campaigns each with the new way of rolling characters:
 - **Protection spells** help most: 24% of parties reach level 8 with them and 18% without.
 - **Changing class when a second high score turns up** helps a little: 71% reach level 5 with it and 69% without.
 
-Parties that start with a Barbarian or Paladin do best: 76% reach level 5, against 68% to 69% without one. Parties with a Thief do worst: 65% against 74%. That was before Turn Undead. Wild Shape, Bardic Inspiration and Aura of Protection are not in yet, so Druids, Bards and Paladins are weaker than they should be.
+Parties that start with a Barbarian or Paladin do best: 76% reach level 5, against 68% to 69% without one. Parties with a Thief do worst: 65% against 74%. That was before Turn Undead. Wild Shape, Bardic Inspiration and Aura of Protection were not in yet either.
 
 What gear is worth, 10,000 campaigns each, before control spells:
 

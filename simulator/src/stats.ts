@@ -35,6 +35,10 @@ export type ThingField = (typeof THING_FIELDS)[number];
 export const POTION_FIELDS = ["found", "drunk", "woke"] as const;
 export type PotionField = (typeof POTION_FIELDS)[number];
 
+/** Wild Shape, by form. taken: times. broken: times it fell to 0 hit points. soaked: damage it took. */
+export const FORM_FIELDS = ["taken", "turns", "damage", "kills", "soaked", "broken"] as const;
+export type FormField = (typeof FORM_FIELDS)[number];
+
 /** What monsters do to characters. One line for each ability, then each damage spell, then each condition spell.
  * tries and failed: saves and checks. turns: actions characters lost. spoiled: spells lost to a failed Constitution check. */
 export const TRICK_FIELDS = ["uses", "tries", "failed", "damage", "downs", "turns", "stoned", "spoiled"] as const;
@@ -105,6 +109,23 @@ export class Stats {
   /** Turn Undead by Clerics, by Paladins and with an Amulet Versus Undead: attempts, and those that did something. */
   turnTries = [0, 0, 0];
   turnWorked = [0, 0, 0];
+  form = Object.fromEntries(FORM_FIELDS.map((f) => [f, new Array<number>(MONSTERS.length).fill(0)])) as Record<FormField, number[]>;
+  /** Aura of Protection: hits stopped, and saves made because of it. */
+  aura = 0;
+  graced = 0;
+  /** Bardic Inspiration: dice given, then used and worked for attacks, saves and checks. */
+  sung = 0;
+  sungUsed = [0, 0, 0];
+  sungWorked = [0, 0, 0];
+  /** Divine Intervention: prayers, those answered, and what came of them: a friend raised, or the party healed. */
+  prayers = 0;
+  answered = [0, 0];
+  /** Scrolls by rarity found, those of no use here, spells read from one, and copying into a spellbook: tries and successes. */
+  scrollsFound = 0;
+  dullScrolls = 0;
+  scrollsRead = new Array<number>(SPELLS.length).fill(0);
+  scrollsCopied = 0;
+  copyFailed = 0;
   /** Turned to stone or left mindless, and how many never came back. Cursed, and cured. */
   stoned = 0;
   stoneLost = 0;

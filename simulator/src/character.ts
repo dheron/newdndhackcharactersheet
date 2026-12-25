@@ -1,5 +1,6 @@
 // Party members: built with the character sheet's own rules, then boiled down to the numbers a fight needs.
 import type { Device, Place, Thing } from "./devices";
+import { renewGifts, type Shape } from "./gifts";
 import { turnLevel } from "./turning";
 import { clampScore, racialModifiers, rollForPick } from "../../src/engine/abilities";
 import { armourClass, conHp, hpForClassLevel, level1Hp, saves, statBonuses, type StatBonuses } from "../../src/engine/derive";
@@ -82,6 +83,8 @@ export class Weapon {
   silver = false;
   /** Blood drunk in this fight (Bone Sword). */
   fury = 0;
+  /** Dice beyond the first pair, for a beast's natural attacks. No type: the blow's own. */
+  more: [n: number, sides: number, type: Damage | null][] = [];
   /** Lost to corrosion in this fight. */
   worn = 0;
 }
@@ -181,6 +184,20 @@ export class Character {
   prepared: string[] = [];
   /** The prepared spells the simulator can cast, as numbers into SPELLS. */
   ready: number[] = [];
+  /** Spells in ready only because the party has a scroll of them, and prepared spells it also has a scroll of. */
+  reads: Spell[] = [];
+  copies: Spell[] = [];
+  /** Wild Shape: uses left, and the form it is in. */
+  shifts = 0;
+  shape: Shape | null = null;
+  /** Bardic Inspiration: uses left, and the size of the die it has been given. */
+  songs = 0;
+  inspired = 0;
+  /** The Paladin whose aura helps its saves. */
+  graced: Character | null = null;
+  /** Divine Intervention: tried since the last long rest, and the hour it can be answered again. */
+  prayed = false;
+  prayAgain = 0;
   /** Slots left and slots a day, 1st level first. */
   slots: number[] = [];
   slotsMax: number[] = [];
@@ -410,8 +427,9 @@ function power(c: Character, b: Book): void {
 }
 /** Whose spell this is, and whose slots it uses. Each class keeps its own. */
 export const bookFor = (c: Character, s: Spell): Book => (c.two && c.two.own.includes(s) ? c.two : c);
-/** All slots back. */
+/** All slots back, and the uses of class abilities. */
 export function fillSlots(c: Character): void {
+  renewGifts(c);
   c.slots = [...c.slotsMax];
   if (c.two) c.two.slots = [...c.two.slotsMax];
 }

@@ -25,7 +25,7 @@ export const fends = (c: Character, state: number, type: string | undefined) =>
   ((c.wards & W.HERO) !== 0 && (state & SCARED) !== 0) || ((c.wards & W.HOLY) !== 0 && type !== undefined && UNNATURAL.includes(type) && (state & (SCARED | C.CHARMED | C.DOMINATED | C.SONG)) !== 0);
 
 /** What Mage Armor adds: a base of 13 in place of 10, with the ordinary Dexterity bonus. */
-export const mageGain = (c: Character) => (c.armour ? 0 : Math.max(0, 3 - (c.barbarian ? c.bonuses.ac : 0)));
+export const mageGain = (c: Character) => (c.armour || c.shape ? 0 : Math.max(0, 3 - (c.barbarian ? c.bonuses.ac : 0)));
 /** AC with spells. Barkskin is a floor, so it does not add to anything. */
 export function defence(c: Character): number {
   if (!c.wards && !c.shieldUp) return c.ac;

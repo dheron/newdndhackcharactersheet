@@ -2,7 +2,7 @@
 // Positions are a front line and a back line. This is the party's side; the monsters' side is in foes.ts.
 import { ABILITIES, C, HEX_NAMES } from "./abilities";
 import { CALM, F, FAR, FLACCID, IDLE, OUTSIDERS, MAMMALS, gripNames, type Control, type Grip } from "./control";
-import { bookFor, ownAttack, wearWeapon, type Character, type Running, type Weapon } from "./character";
+import { bookFor, levelIn, ownAttack, wearWeapon, type Character, type Running, type Weapon } from "./character";
 import { LIMP, OUT, PINNED, SHAKY, check, clear, cure, mends, reachable, release, save } from "./conditions";
 import { MonsterSide, SHIELD, levelOf, sourceOf, type Foe, type Log } from "./foes";
 import { beheads, type Found, type Gear } from "./magic";
@@ -14,6 +14,8 @@ import { CASTS as SPELLS, SPELLS as LISTED, averagePart, rollPart, spellByName, 
 import type { Stats } from "./stats";
 import { turnOdds, turnResult } from "./turning";
 import type { Potion, Power, Thing } from "./devices";
+import { TALLY, chooseForm, beastsFor, inspired, inspirationDie, revert, transform, type Gift } from "./gifts";
+import { unroll, type Scroll } from "./scrolls";
 
 export type Outcome = "won" | "lost" | "fled";
 export type { Log } from "./foes";
@@ -27,6 +29,10 @@ export class Fight extends MonsterSide {
   unprotected = false;
   /** Nobody turns undead, to compare with. */
   unturning = false;
+  /** Class abilities nobody uses, to compare with. */
+  without: readonly Gift[] = [];
+  /** The party's scrolls. The campaign sets it. */
+  scrolls: Scroll[] = [];
   /** Who has tried to turn undead in this fight, and who means to this turn. */
   private readonly prayed: Character[] = [];
   private readonly turning: Character[] = [];
@@ -47,8 +53,24 @@ export class Fight extends MonsterSide {
     return "won";
   }
 
-  /** Runs the fight until one side is beaten or the party gets away. */
+  /** Runs the fight until one side is beaten or the party gets away. Whoever is still in a beast's form then leaves it. */
   run(party: Character[], monsters: Monster[], style: Style, stats: Stats, log: Log): Outcome {
+    this.readers = party;
+    unroll(party, this.scrolls);
+    try {
+      return this.play(party, monsters, style, stats, log);
+    } finally {
+      for (const c of party) if (c.shape) this.unshape(c);
+      for (let i = 0; i < 3; i++) {
+        stats.sungUsed[i]! += TALLY.used[i]!;
+        stats.sungWorked[i]! += TALLY.worked[i]!;
+        TALLY.used[i] = TALLY.worked[i] = 0;
+      }
+      stats.graced += TALLY.graced;
+      TALLY.graced = 0;
+    }
+  }
+  private play(party: Character[], monsters: Monster[], style: Style, stats: Stats, log: Log): Outcome {
     const dice = this.dice;
     this.party = party;
     this.S = stats;
@@ -82,6 +104,8 @@ export class Fight extends MonsterSide {
       c.guarded = false;
       if (c.on.length) lapse(c, (w) => w.ends === 0);
       c.frenzy = c.blessed = false;
+      c.inspired = 0;
+      c.graced = null;
       c.main.fury = 0;
       if (c.off) c.off.fury = 0;
       if (c.melee) c.melee.fury = 0;
@@ -91,6 +115,14 @@ export class Fight extends MonsterSide {
     // A Holy Avenger protects its wielder and the front line around them.
     const holy = party.find((c) => c.hp > 0 && c.main.item?.gear.aura);
     if (holy) for (const c of party) c.blessed = c === holy || (c.front && holy.front);
+    this.halo.length = 0;
+    if (!this.without.includes("aura")) for (const p of party) {
+      const level = levelIn(p, "Paladin");
+      if (p.hp <= 0 || level < 6) continue;
+      this.halo.push(p);
+      // At 10th level it helps the saves of good creatures: the party is taken to be good.
+      if (level >= 10) for (const c of party) if (!c.graced && (c === p || (c.front && p.front))) c.graced = p;
+    }
     this.picky = monsters.some((m) => m.guard !== null);
     this.stumped = false;
     this.fresh = true;
@@ -223,8 +255,10 @@ export class Fight extends MonsterSide {
     for (const c of party) {
       if (c.dead && !revive) return 1;
       if (!c.dead && !c.stone) c.hp > 0 ? up++ : down++;
-      hp += c.hp;
-      max += c.maxHp + c.maxLost;
+      // A Druid in a beast's form still has its own hit points underneath.
+      const own = c.shape?.own ?? c;
+      hp += own.hp;
+      max += own.maxHp + own.maxLost;
     }
     if (hp < max * SETTINGS.retreatBelow) return 2;
     if (down > 0 && enemies >= up) return 3;
@@ -286,7 +320,15 @@ export class Fight extends MonsterSide {
   /** The damage a normal hit does to this enemy, or below 0 if none. */
   private dent(c: Character, w: Weapon, f: Foe): number {
     let n = w.average;
-    if (f.def.picky) n = Math.max(0, n) * this.bite(w, f);
+    if (f.def.picky) {
+      let extra = 0;
+      let through = 0;
+      for (const [d, s, type] of w.more) if (type) {
+        extra += (d * (s + 1)) / 2;
+        through += ((d * (s + 1)) / 2) * multiplier(f, type);
+      }
+      n = Math.max(0, n - extra) * this.bite(w, f) + through;
+    }
     const item = w.item;
     if (item) {
       const { gear } = item;
@@ -379,13 +421,16 @@ export class Fight extends MonsterSide {
       if (c.hp <= 0) continue;
       const engaged = !c.front && past > 0;
       if (engaged) past--;
+      if (c.songs > 0) this.sing(c);
       c.crowded = engaged || (c.front && this.standingFoes(false) > 0);
       // Spells already running strike again, some of them for free.
       const spent = this.keepGoing(c, party, stats, log);
       if (this.beaten()) return true;
       if (c.lost > 1) this.wild(c);
       else if (spent || c.casting >= 0 || c.lost) c.reckless = false;
-      else if (!this.shake(c, party) && !this.revives(c, party) && !this.help(c, party, log) && !(this.turning.includes(c) && this.turnUndead(c)) && !this.quaff(c) && !this.useThing(c)) {
+      else if (!this.shake(c, party) && !this.revives(c, party) && !this.help(c, party, log) && !(this.turning.includes(c) && this.turnUndead(c)) && !this.quaff(c) && !this.shift(c) && !this.useThing(c)) {
+        if (c.shape) this.maulAs(c, charging++ >= this.standingFoes(false) * SETTINGS.heldByEachFront);
+        else {
         c.reckless = c.barbarian && c.hp > c.maxHp * style.recklessAbove;
         let weapon: Weapon = c.main;
         if (engaged && c.melee && c.main.ranged) weapon = c.melee;
@@ -428,6 +473,7 @@ export class Fight extends MonsterSide {
           this.strike(c, f, x, engaged && x.ranged, stats, log);
           // Cleave: killing an enemy of the listed DL or less gives another attack.
           if (f.hp <= 0 && f.def.dl <= c.cleaveDl && !slow) left++;
+        }
         }
       }
       this.countHeads();
@@ -507,8 +553,9 @@ export class Fight extends MonsterSide {
     const fav = c.favoured === f.def.type ? 4 : 0;
     const crit = r === 20 || (r > 1 && this.atMercy(f, w.ranged) && r + w.hit - c.weak >= this.acOf(f));
     const more = bane?.plus ? bane.plus - w.plus : 0;
-    const total = r + w.hit + more - (gear?.defends ? c.parry : 0) + fav - c.weak - (c.state & C.BANED ? dice.d(4) : 0) + (c.wards ? this.uplift(c) : 0);
+    let total = r + w.hit + more - (gear?.defends ? c.parry : 0) + fav - c.weak - (c.state & C.BANED ? dice.d(4) : 0) + (c.wards ? this.uplift(c) : 0);
     const ac = this.acOf(f);
+    if (!crit && r > 1 && total < ac && c.inspired) total += inspired(c, ac - total, 0, dice);
     if (!crit && (r === 1 || total < ac)) {
       if (log) log(`    ${c.build.name} misses ${f.label} (${w.name}, rolled ${r})`);
       return;
@@ -540,6 +587,7 @@ export class Fight extends MonsterSide {
     }
     const share = f.def.picky ? this.bite(w, f) : 1;
     if (share !== 1) dmg = Math.floor(dmg * share);
+    for (const [n, s, type] of w.more) dmg += Math.floor(dice.roll(n * (crit ? 2 : 1), s) * (type ? multiplier(f, type) : share));
     if (dmg === 0 && share === 0 && log) log(`    ${f.label} is not hurt by the ${w.name}`);
     const stab = this.unaware && c.backstab > 1;
     if (stab) {
@@ -563,8 +611,12 @@ export class Fight extends MonsterSide {
       if (f.hp <= 0) stats.gear.kills[gear.id]!++;
     }
     stats.build.damage[c.buildId]! += dealt;
+    if (c.shape) {
+      stats.form.damage[c.shape.form.id]! += dealt;
+      if (f.hp <= 0) stats.form.kills[c.shape.form.id]!++;
+    }
     if (log) log(`    ${c.build.name} hits ${f.label} for ${dmg}${dealt > plain ? ` and ${dealt - plain} more` : ""}${stab ? ` (backstab x${c.backstab})` : ""}${crit ? " (critical)" : ""}${f.hp <= 0 ? ", killing it" : `, ${f.hp} hp left`}`);
-    if (f.kit.corrodes && wearWeapon(w)) stats.trick.uses[f.kit.owner.corrodes!]!++;
+    if (f.kit.corrodes && !c.shape && wearWeapon(w)) stats.trick.uses[f.kit.owner.corrodes!]!++;
     const thorns = f.kit.thorns;
     if (thorns && !w.ranged) {
       const src = f.kit.owner.thorns!;
@@ -689,7 +741,7 @@ export class Fight extends MonsterSide {
       hp += c.hp;
       max += c.maxHp;
       if (c.hp > 0) standing++;
-      if (c.hp < c.maxHp * SETTINGS.healBelow && this.canMend(c)) low++;
+      if (!c.shape && c.hp < c.maxHp * SETTINGS.healBelow && this.canMend(c)) low++;
       if (c.hp > 0 && (c.state & (C.PARALYZED | C.BLINDED) || hexed(c) || afraid(c))) numb++;
     }
     let foes = 0;
@@ -699,7 +751,7 @@ export class Fight extends MonsterSide {
     for (const c of party) {
       const turns = this.wouldTurn(c);
       if (turns) this.turning.push(c); // unless there is healing to do
-      if (c.hp <= 0 || c.lost || c.state & C.SWALLOWED || c.ready.length === 0 || !(c.slots.some((n) => n > 0) || c.two?.slots.some((n) => n > 0))) continue;
+      if (c.hp <= 0 || c.lost || c.state & C.SWALLOWED || c.ready.length === 0 || !(c.slots.some((n) => n > 0) || c.two?.slots.some((n) => n > 0) || c.reads.length || c.copies.length)) continue;
       let list: number[] = [];
       if (dead > 0 && (list = this.healChoices(c, true)).length) dead--;
       if (!list.length && low > 0) list = this.healChoices(c, false);
@@ -709,6 +761,8 @@ export class Fight extends MonsterSide {
       if (!list.length) {
         if (turns) continue;
         if (c.running.some((r) => SPELLS[r.id]!.again!.action && !SPELLS[r.id]!.heal && !(SPELLS[r.id]!.control && !this.carriesOn(c, r)) && !(SPELLS[r.id]!.stays && this.inside(r.id, c)))) continue; // already busy with a spell
+        // A front line Druid would rather fight as a beast.
+        if (c.front && this.wouldShift(c, foes, standing)) continue;
         const left = c.slots.reduce((a, b) => a + b, 0) + (c.two ? c.two.slots.reduce((a, b) => a + b, 0) : 0);
         // The last slot is for Shield, or for healing.
         if (left === 1 && !this.unprotected && c.ready.includes(SHIELD)) continue;
@@ -717,14 +771,17 @@ export class Fight extends MonsterSide {
         const wide = this.attackChoices(c, true, high);
         const narrow = this.attackChoices(c, false, high);
         this.size(c, [...wide, ...narrow], high);
-        if (foes >= 2) list = this.controlChoices(c, true, high);
-        if (!list.length && foes > 0) list = this.controlChoices(c, foes === 1 ? null : false, high);
-        if (!list.length && foes >= 2) list = wide;
+        // Scrolls are kept for enemies that are dangerous.
+        const save = (c.reads.length > 0 || c.copies.length > 0) && !this.serious(foes, standing);
+        const own = (ids: number[]) => (save ? ids.filter((id) => !this.byScroll(c, SPELLS[id]!)) : ids);
+        if (foes >= 2) list = own(this.controlChoices(c, true, high));
+        if (!list.length && foes > 0) list = own(this.controlChoices(c, foes === 1 ? null : false, high));
+        if (!list.length && foes >= 2) list = own(wide);
         // Then a protection spell, in the first two rounds, if the enemy is dangerous and will not fall to an attack spell. One to a fight.
         if (!list.length && this.rounds <= 2 && c.tough.length > 0 && !c.guarded && this.serious(foes, standing)) list = this.guardChoices(c);
-        if (!list.length) list = narrow;
+        if (!list.length) list = own(narrow);
         // A last enemy is still worth an area spell when nothing else is ready.
-        if (!list.length && foes <= 1) list = wide;
+        if (!list.length && foes <= 1) list = own(wide);
       }
       if (!list.length) continue;
       c.casting = this.dice.pick(list);
@@ -876,6 +933,11 @@ export class Fight extends MonsterSide {
       c.things.splice(c.things.indexOf(t), 1);
       if (this.L) this.L(`    The ${t.device.name} is gone`);
     }
+    if (t.device.breaks && this.dice.next() < t.device.breaks) {
+      S.thing.gone[t.device.id]!++;
+      c.things.splice(c.things.indexOf(t), 1);
+      if (this.L) this.L(`    The ${t.device.name} is destroyed`);
+    }
     return true;
   }
 
@@ -887,7 +949,7 @@ export class Fight extends MonsterSide {
   }
   /** Pours a potion into someone who is dying, the weakest that heals, or cures someone who cannot act. */
   private revives(c: Character, party: Character[]): boolean {
-    if (!this.bag.length || c.state & C.SWALLOWED) return false;
+    if (!this.bag.length || c.shape || c.state & C.SWALLOWED) return false;
     if (!party.some((x) => x.casting >= 0 && SPELLS[x.casting]!.heal)) for (const t of party) {
       if (!t.dying || !this.canMend(t)) continue;
       const p = this.bag.reduce<Potion | null>((a, b) => (SPELLS[b.cast]!.heal && (!a || b.level < a.level) ? b : a), null);
@@ -906,7 +968,7 @@ export class Fight extends MonsterSide {
   }
   /** Drinks for itself: healing when badly hurt, or protection early in a serious fight, one to a fight. */
   private quaff(c: Character): boolean {
-    if (!this.bag.length || c.state & C.SWALLOWED) return false;
+    if (!this.bag.length || c.shape || c.state & C.SWALLOWED) return false;
     if (c.hp < c.maxHp * SETTINGS.drinkBelow && this.canMend(c)) {
       let best: Potion | null = null;
       for (const p of this.bag) {
@@ -953,6 +1015,95 @@ export class Fight extends MonsterSide {
     if (k.state === W.IMAGES) c.images = 3;
     if (k.state === W.FIRE) c.flames = 2;
     return true;
+  }
+
+  // ---- Scrolls ----
+
+  /** Would casting this now use up a scroll? */
+  private byScroll(c: Character, s: Spell): boolean {
+    return c.reads.includes(s) || (c.copies.includes(s) && !bookFor(c, s).slots.some((n, i) => n > 0 && i >= s.level - 1));
+  }
+  /** Who can use the scrolls: the campaign's party. */
+  readers: Character[] = [];
+  private useUp(id: number, stats: Stats): void {
+    const i = this.scrolls.findIndex((x) => x.cast === id);
+    if (i < 0) return;
+    this.scrolls.splice(i, 1);
+    stats.scrollsRead[id]!++;
+    unroll(this.readers, this.scrolls);
+  }
+
+  // ---- Wild Shape ----
+
+  private wouldShift(c: Character, foes: number, standing: number): boolean {
+    if (c.shape || c.shifts < 1 || c.hp <= 0 || foes < 1 || c.lost || c.state & (C.SWALLOWED | C.GONE) || this.without.includes("wildshape")) return false;
+    const level = levelIn(c, "Druid");
+    if (!level) return false;
+    const low = c.hp < c.maxHp / 2;
+    if (!low && !this.serious(foes, standing)) return false;
+    // Claws are not magical, and a good weapon may beat them.
+    for (let i = 0; i < this.n; i++) if (this.foes[i]!.hp > 0 && this.foes[i]!.def.guard?.immune) return false;
+    return low || beastsFor(level)[0]!.melee!.average >= 0.75 * c.attacks * c.main.average;
+  }
+  private shift(c: Character): boolean {
+    if (c.shifts < 1 || c.shape) return false;
+    let foes = 0;
+    let up = 0;
+    for (let i = 0; i < this.n; i++) if (this.foes[i]!.hp > 0 && !(this.foes[i]!.state & (F.GONE | CALM))) foes++;
+    for (const t of this.party) if (t.hp > 0) up++;
+    if (!this.wouldShift(c, foes, up)) return false;
+    const { form, cost } = chooseForm(levelIn(c, "Druid"), c.shifts, this.dice);
+    c.shifts -= cost;
+    transform(c, form);
+    this.S.form.taken[form.id]!++;
+    if (this.L) this.L(`    ${c.build.name} becomes a ${form.name}: ${form.hp} hp, AC ${form.ac}`);
+    return true;
+  }
+  protected unshape(c: Character): void {
+    revert(c);
+    unroll([c], this.scrolls);
+  }
+  /** A Druid's turn as a beast: all its natural attacks. */
+  private maulAs(c: Character, free: boolean): void {
+    const { claws, form } = c.shape!;
+    this.S.form.turns[form.id]!++;
+    c.reckless = false;
+    const slow = (c.state & C.SLOWED) !== 0;
+    let left = slow ? 1 : c.attacks + (c.wards & W.HASTE ? 1 : 0);
+    for (let k = 0; left > 0 && c.hp > 0; k = (k + 1) % claws.length)
+      for (let i = claws[k]!.count; i > 0 && left > 0 && c.hp > 0; i--) {
+        const { weapon } = claws[k]!;
+        const f = this.target(c, weapon, free) ?? this.target(c, weapon, true);
+        if (!f) return;
+        left--;
+        this.strike(c, f, weapon, false, this.S, this.L);
+        // Thorns and the like can end the form.
+        if (!c.shape) return;
+      }
+  }
+
+  // ---- Bardic Inspiration ----
+
+  /** Once a turn, for free: a die for the ally who hits hardest, in a serious fight. */
+  private sing(c: Character): void {
+    if (c.shape || c.state & (OUT | C.SWALLOWED) || c.lost || this.without.includes("inspiration")) return;
+    let foes = 0;
+    let up = 0;
+    for (let i = 0; i < this.n; i++) if (this.foes[i]!.hp > 0 && !(this.foes[i]!.state & F.GONE)) foes++;
+    for (const t of this.party) if (t.hp > 0) up++;
+    if (!foes || !this.serious(foes, up)) return;
+    let best: Character | null = null;
+    let top = -Infinity;
+    for (const t of this.party) {
+      if (t === c || t.hp <= 0 || t.inspired || t.state & (OUT | C.SWALLOWED)) continue;
+      const n = t.attacks * t.main.average + (t.front ? 5 : 0);
+      if (n > top) [top, best] = [n, t];
+    }
+    if (!best) return;
+    c.songs--;
+    best.inspired = inspirationDie(levelIn(c, "Bard"));
+    this.S.sung++;
+    if (this.L) this.L(`    ${c.build.name} inspires ${best.build.name} (d${best.inspired})`);
   }
 
   // ---- Protection spells ----
@@ -1255,7 +1406,7 @@ export class Fight extends MonsterSide {
   /** A slot for a reaction. Whatever the spell it is already casting needs is taken. */
   private spare(c: Character, id: number, level: number): number {
     const { slots } = bookFor(c, SPELLS[id]!);
-    const taken = c.casting >= 0 && bookFor(c, SPELLS[c.casting]!).slots === slots ? c.castSlot - 1 : -1;
+    const taken = c.casting >= 0 && !this.byScroll(c, SPELLS[c.casting]!) && bookFor(c, SPELLS[c.casting]!).slots === slots ? c.castSlot - 1 : -1;
     if (taken >= 0) slots[taken]!--;
     const own = id === COUNTER ? counterSlot(slots, level) : slots.findIndex((n, i) => i >= level - 1 && n > 0) + 1;
     if (taken >= 0) slots[taken]!++;
@@ -1347,6 +1498,7 @@ export class Fight extends MonsterSide {
       c.casting = -1;
       if (id < 0 || c.hp <= 0) continue;
       const s = SPELLS[id]!;
+      if (!this.byScroll(c, s) && !(bookFor(c, s).slots[c.castSlot - 1]! > 0)) continue; // someone else has read the scroll
       if (c.state & C.SLOWED && this.dice.next() < 0.5) continue; // takes effect too late: no slot spent
       if (c.hurt && !check(c, "CON", this.dice)) {
         stats.spell.spoiled[id]!++;
@@ -1372,7 +1524,8 @@ export class Fight extends MonsterSide {
   }
 
   spend(c: Character, id: number, slot: number, stats: Stats): void {
-    bookFor(c, SPELLS[id]!).slots[slot - 1]!--;
+    if (this.byScroll(c, SPELLS[id]!)) this.useUp(id, stats);
+    else bookFor(c, SPELLS[id]!).slots[slot - 1]!--;
     stats.spell.casts[id]!++;
     stats.spell.slots[id]! += slot;
     if (slot === SPELLS[id]!.level) stats.spell.castsAtLevel[id]!++;
@@ -1442,7 +1595,7 @@ export class Fight extends MonsterSide {
     }
     let worst: Character | null = null;
     if (!h.all) {
-      for (const t of party) if (this.canMend(t) && t.hp < t.maxHp && !(amount && t === c) && (!worst || t.hp / t.maxHp < worst.hp / worst.maxHp)) worst = t;
+      for (const t of party) if (this.canMend(t) && !t.shape && t.hp < t.maxHp && !(amount && t === c) && (!worst || t.hp / t.maxHp < worst.hp / worst.maxHp)) worst = t;
       if (!worst) return;
     }
     for (const t of party) {
@@ -1504,7 +1657,7 @@ export class Fight extends MonsterSide {
     const edge = (guard > 0 ? 1 : 0) - ((s.attack === "ranged" && c.crowded) || guard < 0 || c.state & SHAKY ? 1 : 0);
     if (edge) r = edge > 0 ? Math.max(r, this.dice.d(20)) : Math.min(r, this.dice.d(20));
     if (r === 1 && c.lucky) r = this.dice.d(20);
-    const spellAttack = s.item ? (s.item.attack === "own" ? ownAttack(c) : s.item.attack) : bookFor(c, s).spellAttack;
+    const spellAttack = s.item ? (s.item.attack === "own" ? ownAttack(c) : s.item.attack) : bookFor(c, s).spellAttack || ownAttack(c); // a Thief reading a scroll has only its own
     const crit = r === 20 || (r > 1 && this.atMercy(f, s.attack === "ranged") && r + spellAttack - c.weak >= this.acOf(f));
     if (!crit && (r === 1 || r + spellAttack - c.weak - (c.state & C.BANED ? this.dice.d(4) : 0) + (c.wards ? this.uplift(c) : 0) < this.acOf(f))) {
       if (log) log(`    ${s.name} misses ${f.label} (rolled ${r})`);
@@ -1819,12 +1972,13 @@ export const magicOn = (c: Character) => Object.values(c.worn).filter(Boolean).l
 
 /** The slot to use: the highest left, or the lowest that works. 0 when there is none. */
 export function slotFor(c: Character, s: Spell, high: boolean): number {
+  if (c.reads.includes(s)) return s.level;
   const { slots } = bookFor(c, s);
   const grows = high && (s.upRays > 0 || s.upPicks > 0 || !!s.control?.pool || s.parts.some((p) => p.up > 0) || !!s.heal?.up || !!s.heal?.upFlat || !!s.again?.upUses || !!s.burst || !!s.lasts?.parts.some((p) => p.up > 0));
   if (grows) {
     for (let l = slots.length; l >= s.level; l--) if (slots[l - 1]! > 0) return l;
   } else for (let l = s.level; l <= slots.length; l++) if (slots[l - 1]! > 0) return l;
-  return 0;
+  return c.copies.includes(s) ? s.level : 0;
 }
 
 /** The share of spell damage taken. Avoidance turns half into none, and full into half. */

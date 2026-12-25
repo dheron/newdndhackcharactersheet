@@ -199,7 +199,7 @@ Back line. Area damage and control.
 
 ### Shield Druid
 
-Front line. Toughens itself, then fights. Wild Shape is added later.
+Front line. Becomes a beast in serious fights, or toughens itself and fights.
 
 - **Stats:** WIS, STR, CON, then DEX, INT, CHA in random order
 - **Weapons:** Mace, Shield

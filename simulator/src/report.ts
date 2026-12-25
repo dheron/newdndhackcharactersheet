@@ -105,7 +105,7 @@ export function buildReport(d: ReportData): string {
   const thiefFights = LINES.reduce((t, b, i) => t + (b.classes.includes("Thief") ? all.build.fights[i]! : 0), 0);
   parts.push(`<p>The party surprised the monsters in ${pct(all.ambushFights, fights)} of fights and was surprised in ${pct(all.surprisedFights, fights)}. Thieves landed a Backstab in about 1 fight in ${all.backstabs ? Math.round(thiefFights / all.backstabs) : "0"}, for ${per(all.backstabDamage, all.backstabs)} damage on average.</p>`);
 
-  h("Turn Undead", "Turned undead run away. They count as beaten, with full XP: the handbook does not say what they do or for how long. Includes the level check.");
+  h("Turn Undead", "Turned undead run away. They count as beaten, with full XP (David). Includes the level check.");
   const undead = MONSTERS.filter((m) => m.type === "Undead");
   const M = compare.monster;
   parts.push(table(["Who", "Attempts", "Worked"], ["Clerics", "Paladins", "With an Amulet Versus Undead"].map((w, i) => [w, int(compare.turnTries[i]!), pct(compare.turnWorked[i]!, compare.turnTries[i]!)])));
@@ -186,6 +186,19 @@ export function buildReport(d: ReportData): string {
   h("Protection spells", "Includes the level check. Helped counts attacks that would have hit without the spell, for those that raise AC, give disadvantage or make copies. For Shield it is hits and Magic Missiles stopped, for Stoneskin blows halved, for Death Ward deaths avoided, and for False Life hit points absorbed. Bless, Heroism, Aid, Prayer, Haste's extra attack and Greater Invisibility's advantage show up in the results, not here.");
   parts.push(spellTable(["Spell", "Level", "Casts", "Average slot", "Characters per cast", "Helped", "Helped per cast", "Damage", "Lost when hurt", "Not modelled"], SPELLS.flatMap((s, i) => (s.use !== "guard" ? [] : [[s.name, ths[s.level]!, int(casts(i)), per(X.slots[i]!, casts(i)), s.shelter!.who === "self" ? 1 : per(X.enemies[i]!, casts(i)), X.landed[i] ? int(X.landed[i]!) : "", X.landed[i] ? per(X.landed[i]!, casts(i)) : "", X.damage[i] ? int(X.damage[i]!) : "", X.spoiled[i] ? pct(X.spoiled[i]!, casts(i) + X.spoiled[i]!) : "", s.missing]]))));
 
+  h("Class abilities", "Wild Shape, Bardic Inspiration, Aura of Protection and Divine Intervention. Includes the level check.");
+  {
+    const F = compare.form;
+    const forms = MONSTERS.filter((m) => F.taken[m.id]! > 0).sort((a, b) => a.dl - b.dl || a.name.localeCompare(b.name));
+    parts.push(`<p>Aura of Protection stopped ${int(compare.aura)} hits by evil or summoned monsters, and its +1 made ${int(compare.graced)} saves. Bards gave ${int(compare.sung)} dice of inspiration. Clerics of 10th level or more prayed ${int(compare.prayers)} times and were answered ${int(sum(compare.answered))} times: ${int(compare.answered[0]!)} raised a dead friend and ${int(compare.answered[1]!)} healed the party.</p>`);
+    parts.push(table(["Inspiration used on", "Times", "Turned a failure into a success"], ["Attack rolls", "Saving throws", "Ability checks"].map((w, i) => [w, int(compare.sungUsed[i]!), pct(compare.sungWorked[i]!, compare.sungUsed[i]!)])));
+    parts.push(table(["Wild Shape", "DL", "Times", "Rounds each", "Damage a round", "Kills per 100 times", "Hit points absorbed each time", "Beaten out of it"], forms.map((m) => [m.name, dlText(m.dl), int(F.taken[m.id]!), per(F.turns[m.id]!, F.taken[m.id]!), per(F.damage[m.id]!, F.turns[m.id]!), per(100 * F.kills[m.id]!, F.taken[m.id]!, 0), per(F.soaked[m.id]!, F.taken[m.id]!), pct(F.broken[m.id]!, F.taken[m.id]!)])));
+  }
+
+  h("Scrolls", "Each holds a random spell of a level from Loot and Magic Item Economy, from any class's list. Includes the level check.");
+  parts.push(`<p>${int(compare.scrollsFound)} found, ${pct(compare.dullScrolls, compare.scrollsFound)} of them with a spell that does nothing in the simulator. ${int(sum(compare.scrollsRead))} were read. Wizards and Bards tried to copy ${int(compare.scrollsCopied + compare.copyFailed)} into their spellbooks and managed ${pct(compare.scrollsCopied, compare.scrollsCopied + compare.copyFailed)}. The rest were not used: nobody could read them, or the party died first.</p>`);
+  parts.push(table(["Read most often", "Level", "Times"], SPELLS.map((s, i) => ({ s, n: compare.scrollsRead[i]! })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n).slice(0, 25).map(({ s, n }) => [s.name, s.level, int(n)])));
+
   h("Items with charges", "Found on the Misc lines of the loot tables, and worn by whoever's own attacks are worth least, or whoever they suit. Used when that beats the character's own attack. Item spells save against Magic Item and get no bonus from the wearer. Includes the level check.");
   {
     const H = compare.thing;
@@ -259,11 +272,11 @@ export function buildReport(d: ReportData): string {
     const why = covered(m.name, a);
     if (typeof why === "string") reasons.set(why, (reasons.get(why) ?? new Set()).add(a.replace(/ \(.*/, "")));
   }
-  parts.push(`<ul><li>Scrolls, and miscellaneous magic items that do not cast spells or have charges. Those found are counted and their value gives XP.</li>
+  parts.push(`<ul><li>Miscellaneous magic items that do not cast spells or have charges. Those found are counted and their value gives XP.</li>
 <li>Weapon and summoning spells. Casters carry them but never cast them.</li>
 ${[...new Set(Object.values(NOT_YET))].map((why) => `<li>Protection spells: ${esc(Object.keys(NOT_YET).filter((n) => NOT_YET[n] === why).join(", "))}: ${esc(why)}.</li>`).join("\n")}
 ${Object.entries(NOT_MODELLED).map(([s, why]) => `<li>${esc(s)}: ${esc(why)}.</li>`).join("\n")}
-<li>Wild Shape, Bardic Inspiration, Aura of Protection, Divine Intervention, Dragonborn breath and other racial powers.</li>
+<li>What beasts and elementals can do besides their attacks, when a Druid takes their form. Dragonborn breath and other racial powers.</li>
 ${PARTLY.map((x) => `<li>${esc(x)}.</li>`).join("")}
 ${MONSTERS.filter((m) => m.note).map((m) => `<li>${esc(m.name)}: ${esc(m.note)}.</li>`).join("")}</ul>`);
 
@@ -294,9 +307,17 @@ ${MONSTERS.filter((m) => m.note).map((m) => `<li>${esc(m.name)}: ${esc(m.note)}.
 <li>Mage Armor, Barkskin, Aid, False Life, Stoneskin, Death Ward and Foresight are cast between fights and renewed when they run out, on whoever gains most, with a slot at most one level above the spell's own. AC spells do not add to Barkskin, which is a floor of 16.</li>
 <li>Shield is cast only on a hit that it turns into a miss, or on Magic Missile. A slot above 1st level is used only below half hit points. It shares the one reaction a round with Counterspell. A Wizard keeps its last slot for them.</li>
 <li>Other protection spells are cast in the fight, one for each caster, if an enemy would survive the caster's best attack spell, no control or area spell fits, it is the first two rounds (David), and the enemy is at or above the Primary DL or there are as many enemies as characters. They go on the front line first.</li>
-<li>Turn Undead takes an action, once a fight, when it has at least a ${100 * SETTINGS.turnWorth}% chance on something. The enemies with the lowest DL go first. Turned undead run away for good and count as beaten, with full XP: the handbook does not say what they do. While a Ghoul King stands, ghouls count as DL 5 (Monster Manual).</li>
-<li>Using a magic item is an action and takes effect at once, spells that take a minute included. Item spells save against Magic Item, except where the save is Death, and get nothing from the wearer. An item in the sheet that names no attack bonus uses the wearer's own.</li>
-<li>A character uses one item in each place on the body, and two rings. Charges come back at a long rest.</li>
+<li>Wild Shape: a front line Druid takes a form at the start of a serious fight (see above for protection spells) or below half its hit points, before casting anything but healing. Others do so when they have no spell to cast. It picks one of the three strongest beasts it is allowed, by hit points, AC and damage, as if it had seen them all. From 10th level it becomes an elemental when that is stronger and both uses are left. Beasts that cannot move on land and swarms are left out.</li>
+<li>Until 3rd level a Druid takes no form larger than Medium: the class table says "larger forms" at 3rd, and nothing says how large before that.</li>
+<li>A transformed Druid has the beast's hit points, AC, attacks, saving throws, Strength, Dexterity and Constitution, and none of its magic items. It fights in the front line, cannot use items or turn undead, and returns to its own form after the fight. Spells already running go on.</li>
+<li>Bardic Inspiration: each turn of a serious fight the Bard gives a die to the ally who hits hardest and has none. The ally uses it on the first attack, save or check that fails by no more than the die can add, so it knows how close it was.</li>
+<li>Aura of Protection covers the front line. Melee attacks on the front line by evil or summoned monsters count as made inside it. The whole party counts as good. Two Paladins' auras do not add up. It works while the Paladin is above 0 hit points.</li>
+<li>Divine Intervention: the DM decides what the deity does, so this is a placeholder. A Cleric asks after a fight, once between long rests, if a friend is dead or someone needs a rest. The deity raises the dead friend as Resurrection does, or restores everyone's hit points.</li>
+<li>A scroll is read by a character with the spell on a class list or in a spellbook, and with slots of its level, or by a Thief of 10th level. Reading one works like casting the spell, with the reader's own numbers, and can be spoiled in the same way. Costly materials are still paid for. Reactions cannot be cast from a scroll. Attack, control and protection scrolls are kept for serious fights.</li>
+<li>Wizards and Bards copy scrolls of spells they lack at the next long rest, by the handbook's rule, for ${SETTINGS.copyCost} gp a level and an Intelligence check. The hours it takes are not counted. Healing scrolls that someone can read are not copied.</li>
+<li>Turn Undead takes an action, once a fight, when it has at least a ${100 * SETTINGS.turnWorth}% chance on something. The enemies with the lowest DL go first. Turned undead run away for good and count as beaten, with full XP (David). While a Ghoul King stands, ghouls count as DL 5 (Monster Manual).</li>
+<li>Using a magic item is an action, and so is drinking a potion or giving one (David). Items take effect at once, spells that take a minute included. Item spells save against Magic Item, except where the save is Death, and get nothing from the wearer. An item in the sheet that names no attack bonus uses the wearer's own.</li>
+<li>A character uses one item in each place on the body, and two rings (David). A save avoids all the damage of a Ring of the Ram, and a Horn of Blasting does force damage and has a 20% chance to be destroyed each time it is used (David). Charges come back at a long rest.</li>
 <li>A potion holds a random spell that helps one creature, of a level from Loot and Magic Item Economy, and only spells that do something in a fight are picked. Anyone in the party can reach any potion. Characters drink healing below ${100 * SETTINGS.drinkBelow}% of their hit points, and one protective potion in the first two rounds of a serious fight.</li>
 <li>Between fights the party uses Hit Dice first, then healing spells. A cautious party takes a long rest once half its spell slots are gone.</li>
 <li>The party pays for diamonds that are used up. Components that are not used up are ignored.</li>

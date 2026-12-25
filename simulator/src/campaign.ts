@@ -1,13 +1,15 @@
 // One campaign: a random party from level 1 until everyone reaches level 20 or everyone is dead.
 import { spells } from "../../src/rules";
-import { dieWorth, fillSlots, nearlyUp, regainDice, spendDie, xpFor, bestArmour, buyWeapon, drainStrength, equip, gain, handOut, levelUp, newCharacter, nextWeapon, outfit, refresh, slotsOf, strip, wear, type Character } from "./character";
+import { dieWorth, fillSlots, nearlyUp, regainDice, spendDie, xpFor, bestArmour, buyWeapon, drainStrength, equip, gain, handOut, levelUp, newCharacter, nextWeapon, levelIn, outfit, refresh, slotsOf, strip, wear, type Character } from "./character";
 import { GEAR, fromTable, gearByName, make, ofRarity, type Found, type Gear } from "./magic";
 import { COIN_SETS, MAX_DUNGEON_LEVEL, emptyRoomDl, primaryDl, topDl, rollCoins, rollEncounter, rollItems, rollRoom, rollWandering, type Encounter, type FightKind, type Item } from "./dungeon";
-import { mends, save } from "./conditions";
+import { check, mends, save } from "./conditions";
 import { Fight, magicOn, slotFor, type Log } from "./fight";
 import { SPELLS, spellByName } from "./spells";
 import { W, defence, lapse, mageGain, shelter } from "./protect";
 import { DEVICES, STAFFS, build, deviceByName, miscItem, potion, recharge, type Device, type Potion, type Thing } from "./devices";
+import { canCopy, canRead, ownList, scroll, unroll, type Scroll } from "./scrolls";
+import type { Gift } from "./gifts";
 import tables from "../data/tables.json";
 import { Dice } from "./rng";
 import { combatSpellId, type Book } from "./spellbook";
@@ -50,6 +52,8 @@ export interface Options {
   give?: string[];
   /** Nobody turns undead, to compare with. */
   noTurning?: boolean;
+  /** Class abilities nobody uses, or no scrolls, to compare with. */
+  without?: Gift[];
   /** Build ids for a fixed party; random when missing. */
   party?: number[];
 }
@@ -76,6 +80,7 @@ export class Campaign {
   /** Items with charges nobody is using, and the potions. */
   private pile: Thing[] = [];
   private bag: Potion[] = [];
+  private scrolls: Scroll[] = [];
   private hours = 0;
   /** Magic weapons and armour found so far: +1, +2, then +3 or better, weapon then armour. */
   private readonly haul = [0, 0, 0, 0, 0, 0];
@@ -105,12 +110,13 @@ export class Campaign {
     this.fight = new Fight(this.dice, !options.noRetreat);
     this.fight.unprotected = options.noProtection ?? false;
     this.fight.unturning = options.noTurning ?? false;
+    this.fight.without = options.without ?? [];
   }
 
   run(seed: number, style: Style, log: Log = null): Result {
     const { dice, stats } = this;
     dice.seed(seed);
-    Object.assign(this, { party: [], gold: 0, spent: 0, hoard: 0, hours: 0, restedAt: -999, wary: false, flights: 0, missing: 0, bodies: [], stash: [], pile: [], bag: [], roomsSince: 0, failure: null, seed, rooms: 0, style, log });
+    Object.assign(this, { party: [], gold: 0, spent: 0, hoard: 0, hours: 0, restedAt: -999, wary: false, flights: 0, missing: 0, bodies: [], stash: [], pile: [], bag: [], scrolls: [], roomsSince: 0, failure: null, seed, rooms: 0, style, log });
     this.spareArmour.clear();
     this.haul.fill(0);
     for (let i = 0; i < SETTINGS.partySize; i++) this.join(this.options.party?.[i]);
@@ -178,8 +184,8 @@ export class Campaign {
       this.room(this.dungeonLevel());
       if (this.rooms % SETTINGS.roomsPerCheck === 0) this.wander(1);
       this.recover();
-      // Potions get used up on the way: only those from the last level are left.
-      if (this.averageLevel() > before && this.averageLevel() < target) this.bag.length = 0;
+      // Potions and scrolls get used up on the way: only those from the last level are left.
+      if (this.averageLevel() > before && this.averageLevel() < target) this.bag.length = this.scrolls.length = 0;
     }
     this.climbing = false;
     this.stats = stats;
@@ -269,7 +275,7 @@ export class Campaign {
     dice.seed(seed * GEAR.length + g.id);
     const level = GEAR_LEVEL[g.rarity]!;
     for (let tries = 0; ; tries++) {
-      Object.assign(this, { party: [], gold: 0, spent: 0, hoard: 0, hours: 0, restedAt: -999, wary: false, flights: 0, missing: 0, bodies: [], stash: [], pile: [], bag: [], roomsSince: 0, failure: null, seed, rooms: 0, style: STYLES[seed % 2]!, log: null });
+      Object.assign(this, { party: [], gold: 0, spent: 0, hoard: 0, hours: 0, restedAt: -999, wary: false, flights: 0, missing: 0, bodies: [], stash: [], pile: [], bag: [], scrolls: [], roomsSince: 0, failure: null, seed, rooms: 0, style: STYLES[seed % 2]!, log: null });
       for (let i = 0; i < SETTINGS.partySize; i++) this.join();
       this.raise(level);
       const item = make(g, dice);
@@ -389,6 +395,7 @@ export class Campaign {
     }
     fight.gold = this.gold;
     fight.bag = this.bag;
+    fight.scrolls = this.scrolls;
     for (const c of party) {
       for (const t of c.things) stats.thing.held[t.device.id]!++;
       const staff = c.main.item?.things[0];
@@ -438,7 +445,11 @@ export class Campaign {
       const fallen = party.filter((c) => c.dead && !fight.left.includes(c)).sort((x, y) => y.xp - x.xp);
       for (const c of fallen) if (hands-- > 0) this.carried.push(c);
     }
-    if (won) this.revive("Revivify", this.fled ? this.carried : party);
+    if (won) {
+      unroll(party, this.scrolls);
+      this.revive("Revivify", this.fled ? this.carried : party);
+      this.pray(this.fled ? this.carried : party);
+    }
     if (won && !this.fled) this.restore(party);
     // Corroded weapons are cheap to replace; the cost is ignored.
     if (won) for (const c of party) if (c.main.worn || c.melee?.worn || c.off?.worn) refresh(c);
@@ -501,6 +512,59 @@ export class Campaign {
       found = true;
     }
     if (found) this.shareOut(this.stash.splice(0));
+  }
+  /**
+   * Divine Intervention, once a day at most, when there is something to ask for. The DM decides what the deity does.
+   * Here it raises a dead friend as Resurrection does, or heals everyone (Claude's choice).
+   */
+  private pray(dead: Character[]): void {
+    if (this.options.without?.includes("divine")) return;
+    for (const c of this.party) {
+      const level = levelIn(c, "Cleric");
+      if (level < 10 || c.hp <= 0 || c.prayed || c.prayAgain > this.hours) continue;
+      const t = dead.filter((x) => x.dead).sort((a, b) => b.xp - a.xp)[0];
+      if (!t && !this.below(this.style.shortRestBelow, false)) return;
+      c.prayed = true;
+      this.stats.prayers++;
+      if (level < 20 && this.dice.d(100) > level) continue;
+      c.prayAgain = this.hours + SETTINGS.prayerRest;
+      this.stats.answered[t ? 0 : 1]!++;
+      if (this.log) this.log(`  ${c.build.name}'s deity ${t ? `returns ${t.build.name} to life` : "heals the party"}`);
+      if (!t) {
+        for (const x of this.party) if (mends(x)) x.hp = x.maxHp;
+        return;
+      }
+      t.dead = t.dying = false;
+      t.hp = t.maxHp;
+      t.successes = t.failures = 0;
+    }
+  }
+  /** Works out who can read what, after anything that changes it. */
+  private sortScrolls(): void {
+    this.fight.scrolls = this.scrolls;
+    this.fight.readers = this.party;
+    unroll(this.party, this.scrolls);
+  }
+  /** Wizards and Bards copy spells they lack into their spellbooks, by the handbook's rule for scrolls: gold, an Intelligence check, and the scroll is gone. */
+  private copyScrolls(): void {
+    if (!this.scrolls.length) return;
+    for (const c of this.party) for (const b of c.two ? [c, c.two] : [c]) {
+      if (b.castAs !== "Wizard" && b.castAs !== "Bard") continue;
+      for (const x of [...this.scrolls].sort((p, q) => +ownList(b, q) - +ownList(b, p) || q.level - p.level)) {
+        const s = SPELLS[x.cast]!;
+        // Healing and raising the dead are worth more as scrolls to someone who can read them.
+        const kept = (s.use === "heal" || s.revive !== null || s.cure !== null) && this.party.some((t) => canRead(t, x));
+        const cost = SETTINGS.copyCost * x.level;
+        if (kept || !canCopy(b, x) || cost > this.gold) continue;
+        this.scrolls.splice(this.scrolls.indexOf(x), 1);
+        this.gold -= cost;
+        this.spent += cost;
+        const ok = check(c, "INT", this.dice);
+        if (ok) b.known.push(x.name);
+        ok ? this.stats.scrollsCopied++ : this.stats.copyFailed++;
+        if (this.log) this.log(`  ${c.build.name} ${ok ? "copies" : "fails to copy"} ${x.name} from a scroll`);
+      }
+    }
   }
   /** Takes everything magic from someone who is gone. */
   private salvage(c: Character): void {
@@ -623,6 +687,14 @@ export class Campaign {
         }
         continue;
       }
+      if (/ Scroll$/.test(i.name)) {
+        const x = scroll(i.rarity, dice);
+        stats.scrollsFound++;
+        if (x.cast < 0) stats.dullScrolls++;
+        else if (!this.options.noItems && !this.options.without?.includes("scrolls")) this.scrolls.push(x);
+        if (this.log) this.log(`  Found: scroll of ${x.name}`);
+        continue;
+      }
       if (/ Misc /.test(i.name)) {
         const m = miscItem(i.name, dice);
         if (!m) {
@@ -720,10 +792,13 @@ export class Campaign {
   /** Resting between rooms. False if wandering monsters wipe the party out. */
   private recover(): boolean {
     const { style } = this;
+    this.sortScrolls();
     this.recall();
     this.layHands();
     for (;;) {
       if (this.party.length < SETTINGS.partySize || this.below(style.longRestBelow, true) || this.slotsUsed() >= style.longRestAtSlotsUsed || this.levelWaiting()) return this.longRest();
+      if (!this.below(style.shortRestBelow, false)) return true;
+      this.pray([]);
       if (!this.below(style.shortRestBelow, false)) return true;
       // Hit Dice first, then healing spells. With neither, the loop goes round to a long rest.
       if (!this.shortRest()) return false;
@@ -870,6 +945,7 @@ export class Campaign {
     if (!this.wander(SETTINGS.shortRestChecks)) return false;
     for (const c of this.party) {
       this.refreshed(c);
+      c.shifts = 2; // Wild Shape
       while (c.hitDice > 0 && !c.cursed && c.maxHp - c.hp >= dieWorth(c)) {
         const before = c.hp;
         c.hp = Math.min(c.maxHp, c.hp + spendDie(c, this.dice));
@@ -933,12 +1009,15 @@ export class Campaign {
     }
     this.sicken();
     if (this.party.length === 0) return false;
+    this.copyScrolls();
+    this.sortScrolls();
     this.raiseBodies();
     // Someone new, or items from someone who is gone: look through everything again.
     const changed = this.missing > 0;
     this.replace();
     if (changed) this.shareOut(this.stash.splice(0));
     this.shop(Math.min(level, 20));
+    this.sortScrolls();
     this.stats.level.unspent[level]! += this.gold;
     return true;
   }
