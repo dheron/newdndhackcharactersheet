@@ -278,7 +278,7 @@ Claude's assumptions, waiting for David:
 - **Level check:** no party is created at a high level. It plays up from level 1, winning every fight until it reaches the level being tested, and keeps only what it found and bought (David, 2026-12-25). `--start-level` works the same way.
 - **Group sizes:** 1d2+1 monsters at PM +1, 1d3+1 at the Primary Monster DL and 1d3+2 below it (David, 2026-12-25). The worksheet still says 1d3+2 for all, and its own averages for groups assume that.
 - **Monsters that rarely come in numbers** (David, 2026-12-25): thirteen that hold, paralyze or petrify, listed in `simulator/data/groups.json`. They come in groups or as followers only two steps of DL or more below the Primary DL. Three of them later moved to the next list.
-- **Monsters that only come alone** (David, 2026-12-25): 87, in the same file. When a DL has no monster for a group, the nearest lower DL that has one is used, with treasure for the DL rolled (Claude's choice). That happens from dungeon level 12, see `docs/monster-suggestions.md`.
+- **Monsters that only come alone** (David, 2026-12-25): 85, in the same file. When a DL has no monster for a group, a boss of that DL with followers comes instead (David), with the group room's treasure. Followers with the same gap come from the nearest lower DL (Claude's choice). See `docs/monster-suggestions.md`.
 - **Item check:** the one place where parties are still made at a level. They get as many items as Loot and Magic Item Economy expects: a random Common item for each +1, Uncommon for +2 and Rare for +3.
 
 ## Base characters (draft for review)

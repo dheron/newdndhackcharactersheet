@@ -19,7 +19,8 @@ const slotOdds = [w.single, w.group, w.boss].map(cumulative);
 const minionOdds = cumulative(w.minions);
 const grid = tables.dlByDungeonLevel as Record<string, number[]>;
 
-export interface Encounter { kind: FightKind; slot: number; monsters: Monster[]; treasure: boolean; wandering: boolean; /** The DL rolled, which sets the treasure. A group can be of a lower one. */ dl: number }
+/** kind: 2 for a group that turned into a boss with followers. Its treasure is still the group room's. */
+export interface Encounter { kind: FightKind; slot: number; monsters: Monster[]; treasure: boolean; wandering: boolean; dl: number }
 
 export const rollRoom = (dice: Dice): RoomKind => ROOM_KINDS[dice.weighted(roomOdds)]!;
 
@@ -34,15 +35,16 @@ const listAt = (dl: number): Monster[] => {
   if (!list) throw new Error(`No monster of DL ${dl}`);
   return list;
 };
-/** Monsters that may come in numbers, at the slot's DL or the nearest DL below that has any (the step down is Claude's). */
-function crowdAt(level: number, slot: number): { list: Monster[]; slot: number } {
-  const top = STEPS.indexOf(grid[level]![PRIMARY]!);
-  const from = STEPS.indexOf(grid[level]![slot]!);
-  for (let i = from; i >= 0; i--) {
-    const list = (top - i < SETTINGS.rareBelow ? COMMON : MANY).get(STEPS[i]!)!;
-    if (list.length) return { list, slot: Math.max(0, slot - (from - i)) };
+/** Monsters of this DL that may come in numbers at this dungeon level. Can be none. */
+const crowdAt = (level: number, dl: number): Monster[] =>
+  (STEPS.indexOf(grid[level]![PRIMARY]!) - STEPS.indexOf(dl) < SETTINGS.rareBelow ? COMMON : MANY).get(dl) ?? [];
+/** Followers for a boss: of this DL, or of the nearest DL below that has any (the step down is Claude's). */
+function followers(level: number, dl: number): Monster[] {
+  for (let i = STEPS.indexOf(dl); i >= 0; i--) {
+    const list = crowdAt(level, STEPS[i]!);
+    if (list.length) return list;
   }
-  throw new Error(`No group for dungeon level ${level}`);
+  throw new Error(`No followers for dungeon level ${level}`);
 }
 
 /** The worksheet's slots run from Primary DL -3 to +3, so the Primary DL is slot 3. */
@@ -55,15 +57,20 @@ export const primaryDl = (level: number): number => grid[level]![PRIMARY]!;
 export const topDl = (level: number): number => grid[level]![PRIMARY + 1]!;
 
 export function rollEncounter(level: number, kind: FightKind, treasure: boolean, wandering: boolean, dice: Dice): Encounter {
-  let slot = dice.weighted(slotOdds[kind]!);
+  const slot = dice.weighted(slotOdds[kind]!);
   const dl = grid[level]![slot]!;
   let list = listAt(dl);
-  if (kind === 1) ({ list, slot } = crowdAt(level, slot));
+  if (kind === 1) {
+    const many = crowdAt(level, dl);
+    // Nothing of this DL comes in a group: a boss of this DL with followers comes instead (David).
+    if (many.length) list = many;
+    else kind = 2;
+  }
   const main = dice.pick(list);
   const monsters = [main];
   if (kind === 1) for (let n = groupSize(slot, dice); monsters.length < n; ) monsters.push(main);
   if (kind === 2) {
-    const minion = dice.pick(crowdAt(level, dice.weighted(minionOdds)).list);
+    const minion = dice.pick(followers(level, grid[level]![dice.weighted(minionOdds)]!));
     for (let n = dice.d(3) + 1; n > 0; n--) monsters.push(minion);
   }
   return { kind, slot, monsters, treasure, wandering, dl };

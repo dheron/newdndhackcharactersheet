@@ -47,22 +47,28 @@ test("groups are 1d3+2 below the Primary DL, 1d3+1 at it and 1d2+1 above it", ()
   }
 });
 
-test("solo monsters never come in numbers, and a group steps down to a DL that has one", () => {
+test("solo monsters never come in numbers, and a DL without a group monster sends a boss with followers (David)", () => {
   dice.seed(5);
   for (const n of groups.solo) expect(MONSTERS.some((m) => m.name === n), n).toBe(true);
   expect(groups.solo.filter((n) => groups.rare.includes(n))).toEqual([]);
   const seen = new Set<string>();
+  let turned = 0;
   for (let level = 1; level <= 19; level++) for (let i = 0; i < 6000; i++) {
-    const e = rollEncounter(level, (i % 3) as FightKind, false, false, dice);
+    const kind = (i % 3) as FightKind;
+    const e = rollEncounter(level, kind, false, false, dice);
     for (const m of new Set(e.monsters)) if (groups.solo.includes(m.name)) {
       seen.add(m.name);
       expect(e.monsters.filter((x) => x === m), `${m.name} at level ${level}`).toHaveLength(1);
     }
-    if (e.kind === 1) {
+    expect(e.monsters[0]!.dl).toBe(e.dl);
+    if (kind === 1) {
       expect(e.monsters.length).toBeGreaterThan(1);
-      expect(e.monsters[0]!.dl).toBeLessThanOrEqual(e.dl);
-    } else expect(e.monsters[0]!.dl).toBe(e.dl);
+      const some = BY_DL.get(e.dl)!.some((m) => !groups.solo.includes(m.name));
+      if (!some) turned++;
+      expect(e.kind, `DL ${e.dl}`).toBe(some ? 1 : 2);
+    } else expect(e.kind).toBe(kind);
   }
+  expect(turned).toBeGreaterThan(1000);
   expect(seen.size).toBeGreaterThan(groups.solo.length * 0.9);
 });
 

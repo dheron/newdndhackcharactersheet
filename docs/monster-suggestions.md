@@ -53,9 +53,9 @@ The same aura never stacks (David). With several Hobgoblin Warlords each gets on
 
 ## Monsters that only come alone (David, in the simulator)
 
-87 monsters, DL in brackets: Bandit Captain (2), Goblin Boss (2), Tiger (2), Banshee (4), Gibbering Mouther (4), Gnoll Pack Leader (4), Lizardfolk War Leader (4), Mimic (4), Nothic (4), Bugbear Chief (5), Hobgoblin Captain (5), Necromancer (5), Orc War Chief (5), Assassin (6), Black Pudding (6), Court Wizard (6), Gelatinous Cube (6), Ghoul King (6), Mercenary Captain (6), Otyugh (6), Unicorn (6), Cloaker (7), Hobgoblin Warlord (7), Bulette (8), Cult Leader (8), Flesh Golem (8), Giant Crocodile (8), High Priest (8), Roper (8), Shambling Mound (8), Umber Hulk (8), Warlord (8), Archmage (9), Chimera (9), Clay Golem (9), Medusa (9), Mind Flayer (9), Spirit Naga (9), Young White Dragon (9), Giant Ape (10), Hill Giant Chieftain (10), Hydra (10), Legendary Mage (10), Oni (10), Tyrannosaurus Rex (10), Young Black Dragon (10), Young Blue Dragon (10), Young Green Dragon (10), Young Red Dragon (10), Archpriest (11), Horned Devil (11), Rakshasa (11), Roc (11), Stone Golem (11), Behir (12), Efreeti (12), Fire Giant Warmaster (12), Frost Giant Jarl (12), Iron Golem (12), Storm Giant (12), Treant (12), Adult White Dragon (13), Legendary Knight (13), Vampire (13), Adult Green Dragon (14), Beholder (14), Drow Matron Mother (14), Mummy Lord (14), Remorhaz (14), Vampire Wizard (14), Adult Black Dragon (15), Death Knight (15), Ice Devil (15), Purple Worm (15), Adult Blue Dragon (16), Adult Red Dragon (16), Archdruid (17), Lich (17), Balor (18), Storm Giant King (18), Ancient White Dragon (19), Dracolich (19), Pit Fiend (19), Ancient Green Dragon (20), Ancient Black Dragon (21), Ancient Blue Dragon (22), Ancient Red Dragon (22).
+85 monsters, DL in brackets: Bandit Captain (2), Goblin Boss (2), Tiger (2), Banshee (4), Gibbering Mouther (4), Gnoll Pack Leader (4), Lizardfolk War Leader (4), Mimic (4), Nothic (4), Bugbear Chief (5), Hobgoblin Captain (5), Necromancer (5), Orc War Chief (5), Assassin (6), Black Pudding (6), Court Wizard (6), Gelatinous Cube (6), Ghoul King (6), Mercenary Captain (6), Otyugh (6), Unicorn (6), Cloaker (7), Hobgoblin Warlord (7), Bulette (8), Cult Leader (8), Flesh Golem (8), Giant Crocodile (8), High Priest (8), Roper (8), Shambling Mound (8), Umber Hulk (8), Warlord (8), Archmage (9), Chimera (9), Clay Golem (9), Medusa (9), Mind Flayer (9), Spirit Naga (9), Young White Dragon (9), Giant Ape (10), Hill Giant Chieftain (10), Hydra (10), Legendary Mage (10), Oni (10), Tyrannosaurus Rex (10), Young Black Dragon (10), Young Blue Dragon (10), Young Green Dragon (10), Young Red Dragon (10), Archpriest (11), Horned Devil (11), Rakshasa (11), Roc (11), Behir (12), Efreeti (12), Fire Giant Warmaster (12), Frost Giant Jarl (12), Iron Golem (12), Storm Giant (12), Adult White Dragon (13), Legendary Knight (13), Vampire (13), Adult Green Dragon (14), Beholder (14), Drow Matron Mother (14), Mummy Lord (14), Remorhaz (14), Vampire Wizard (14), Adult Black Dragon (15), Death Knight (15), Ice Devil (15), Purple Worm (15), Adult Blue Dragon (16), Adult Red Dragon (16), Archdruid (17), Lich (17), Balor (18), Storm Giant King (18), Ancient White Dragon (19), Dracolich (19), Pit Fiend (19), Ancient Green Dragon (20), Ancient Black Dragon (21), Ancient Blue Dragon (22), Ancient Red Dragon (22).
 
-Each can still be a boss with other monsters as followers. Those that could be a mated pair, the Ettin and the Cyclops still come in groups.
+Each can still be a boss with other monsters as followers. Those that could be a mated pair, the Ettin, the Cyclops, the Stone Golem and the Treant still come in groups.
 
 ### Gaps in the Monster Manual
 
@@ -67,8 +67,8 @@ Groups need a DL of up to one above the Primary DL, so up to 19 at dungeon level
 | 8 | 18 | 9: Barbed Devil, Barlgura, Bodak, Cyclops, Drow Priestess, Gorgon, Hill Giant, Mud Golem, Wyvern |
 | 9 | 11 | 4: Frost Giant, Mammoth, Stone Giant, Triceratops |
 | 10 | 12 | 2: Fire Giant, Frost Giant Shaman |
-| 11 | 6 | 1: Cloud Giant |
-| 12 | 7 | 0 |
+| 11 | 6 | 2: Cloud Giant, Stone Golem |
+| 12 | 7 | 1: Treant |
 | 13 | 3 | 0 |
 | 14 | 6 | 0 |
 | 15 | 4 | 0 |
@@ -77,26 +77,25 @@ Groups need a DL of up to one above the Primary DL, so up to 19 at dungeon level
 | 18 | 2 | 0 |
 | 19 | 3 | 0 |
 
-Share of rolls that find no monster at their DL:
+When a group is rolled and no monster of that DL comes in groups, a boss of that DL with followers comes instead (David). It keeps the group room's treasure.
 
-| Dungeon level | Groups | Followers of a boss |
+Followers are 1 to 3 DLs below the Primary DL. When none of the rolled DL can follow, the nearest lower DL that has one is used (Claude's choice). From dungeon level 17 that is always Treants.
+
+| Dungeon level | Groups that become a boss | Followers from a lower DL |
 |---|---|---|
-| 1 to 11 | 0% | 0% |
-| 12 | 20% | 0% |
-| 13 | 45% | 0% |
-| 14 | 75% | 10% |
-| 15 | 90% | 80% |
-| 16 to 19 | 100% | 100% |
+| 1 to 12 | 0% | 0% |
+| 13 | 20% | 0% |
+| 14 | 45% | 0% |
+| 15 | 75% | 10% |
+| 16 | 90% | 80% |
+| 17 to 19 | 100% | 100% |
 
-Until there are more, the simulator takes the nearest lower DL that has one, with the group size for that DL and the treasure for the DL rolled (Claude's choice). From dungeon level 16 that is always Cloud Giants.
+Parties that start at a level and reach 20 (1,000 campaigns each):
 
-That makes the highest levels far too easy, so results from dungeon level 12 up mean little until the gaps are filled. Parties that start at a level and reach 20 (1,000 campaigns each):
-
-| Start at | Before the solo list | After |
+| Start at | Before the solo list | Now |
 |---|---|---|
-| 11 | 0% | 0.6% |
-| 15 | 0% | 11% |
-| 19 | 6% | 79% |
+| 15 | 0% | 0% |
+| 19 | 6% | 2.5% |
 
 ## Problems mainly in groups
 
