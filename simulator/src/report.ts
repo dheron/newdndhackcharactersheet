@@ -85,7 +85,7 @@ export function buildReport(d: ReportData): string {
   h("Losing a fight at full strength, at every level", d.check
     ? `Chance the whole party dies in a fight it starts at full hit points. ${int(d.check)} parties for each level played up from level 1, winning every fight on the way so that enough of them got there, and fought for real from then on (David). They have only the items and gold they found. Nobody died on the way, so they are somewhat better off than real survivors. Blank means fewer than ${FEW} fights.`
     : "Chance the whole party dies in a fight it starts at full hit points.");
-  parts.push(table(["Dungeon level", "Single monster", "Group of 3 to 5", "Boss and minions"], LEVELS.filter((l) => sum(fresh.freshFights.slice(l * 3, l * 3 + 3)) > 0).map((l) => [l, ...[0, 1, 2].map((k) => (fresh.freshFights[l * 3 + k]! < FEW ? "" : pct(fresh.freshWipes[l * 3 + k]!, fresh.freshFights[l * 3 + k]!)))])));
+  parts.push(table(["Dungeon level", "Single monster", "Group of 2 to 5", "Boss and minions"], LEVELS.filter((l) => sum(fresh.freshFights.slice(l * 3, l * 3 + 3)) > 0).map((l) => [l, ...[0, 1, 2].map((k) => (fresh.freshFights[l * 3 + k]! < FEW ? "" : pct(fresh.freshWipes[l * 3 + k]!, fresh.freshFights[l * 3 + k]!)))])));
 
   h("Level by level", "Per party that reached the level. A death includes the final wipe. Hit Dice and hit points on a short rest are for the whole party together.");
   parts.push(table(["Level", "Parties", "Rooms", "Days", "Fights in rooms", "Wandering", "Ran away", "Rounds per fight", "Short rests", "Hit Dice spent per short rest", "Hit points per short rest", "Long rests", "Deaths", "Ended here"],

@@ -19,11 +19,31 @@ test("rooms come up as often as the worksheet says", () => {
   for (const k of ROOM_KINDS) expect(Math.abs((seen[k] ?? 0) / n - tables.rooms[k])).toBeLessThan(0.004);
 });
 
-test("group sizes are 1, 1d3+2 and a boss with 1d3+1", () => {
+test("a single monster is 1, and a boss brings 1d3+1", () => {
   dice.seed(2);
-  const sizes = [new Set<number>(), new Set<number>(), new Set<number>()];
-  for (let i = 0; i < 3000; i++) for (const k of [0, 1, 2] as FightKind[]) sizes[k]!.add(rollEncounter(5, k, false, false, dice).monsters.length);
-  expect(sizes.map((s) => [...s].sort())).toEqual([[1], [3, 4, 5], [3, 4, 5]]);
+  const sizes = [new Set<number>(), new Set<number>()];
+  for (let i = 0; i < 3000; i++) for (const k of [0, 2] as FightKind[]) sizes[k / 2]!.add(rollEncounter(5, k, false, false, dice).monsters.length);
+  expect(sizes.map((s) => [...s].sort())).toEqual([[1], [3, 4, 5]]);
+});
+
+test("groups are 1d3+2 below the Primary DL, 1d3+1 at it and 1d2+1 above it", () => {
+  dice.seed(2);
+  const count = new Map<number, number[]>();
+  const n = 60000;
+  for (let i = 0; i < n; i++) {
+    const e = rollEncounter(5, 1, false, false, dice);
+    if (!count.has(e.dl)) count.set(e.dl, [0, 0, 0, 0, 0, 0]);
+    count.get(e.dl)![e.monsters.length]!++;
+    expect(e.monsters.every((m) => m.dl === e.dl)).toBe(true);
+  }
+  // At dungeon level 5 the Primary DL is 4.
+  const odds: Record<number, number[]> = { 1: [3, 4, 5], 2: [3, 4, 5], 3: [3, 4, 5], 4: [2, 3, 4], 5: [2, 3] };
+  expect([...count.keys()].sort()).toEqual([1, 2, 3, 4, 5]);
+  for (const [dl, sizes] of Object.entries(odds)) {
+    const row = count.get(+dl)!;
+    const total = row.reduce((a, b) => a + b, 0);
+    row.forEach((x, size) => expect(Math.abs(x / total - (sizes.includes(size) ? 1 / sizes.length : 0)), `DL ${dl}, ${size}`).toBeLessThan(0.03));
+  }
 });
 
 test("coins, gems and art average what the sheet says", () => {

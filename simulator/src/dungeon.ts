@@ -27,11 +27,16 @@ const monsterAt = (level: number, slot: number, dice: Dice): Monster => {
   return dice.pick(list);
 };
 
+/** The worksheet's slots run from Primary DL -3 to +3, so the Primary DL is slot 3. */
+const PRIMARY = 3;
+/** Fewer monsters in a group when each one is stronger (David, 2026-12-25). The worksheet says 1d3+2 for all. */
+const groupSize = (slot: number, dice: Dice) => (slot > PRIMARY ? dice.d(2) + 1 : slot === PRIMARY ? dice.d(3) + 1 : dice.d(3) + 2);
+
 export function rollEncounter(level: number, kind: FightKind, treasure: boolean, wandering: boolean, dice: Dice): Encounter {
   const slot = dice.weighted(slotOdds[kind]!);
   const main = monsterAt(level, slot, dice);
   const monsters = [main];
-  if (kind === 1) for (let n = dice.d(3) + 2; monsters.length < n; ) monsters.push(main);
+  if (kind === 1) for (let n = groupSize(slot, dice); monsters.length < n; ) monsters.push(main);
   if (kind === 2) {
     const minion = monsterAt(level, dice.weighted(minionOdds), dice);
     for (let n = dice.d(3) + 1; n > 0; n--) monsters.push(minion);

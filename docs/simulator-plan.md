@@ -261,6 +261,7 @@ Claude's assumptions, waiting for David:
 - **Vorpal Sword:** cannot behead oozes, plants, elementals, swarms, hydras, beholders and will-o'-wisps.
 - **Acid** does not harm magic weapons, but it does eat magic armour. The manual says "nonmagical" only for weapons.
 - **Level check:** no party is created at a high level. It plays up from level 1, winning every fight until it reaches the level being tested, and keeps only what it found and bought (David, 2026-12-25). `--start-level` works the same way.
+- **Group sizes:** 1d2+1 monsters at PM +1, 1d3+1 at the Primary Monster DL and 1d3+2 below it (David, 2026-12-25). The worksheet still says 1d3+2 for all, and its own averages for groups assume that.
 - **Item check:** the one place where parties are still made at a level. They get as many items as Loot and Magic Item Economy expects: a random Common item for each +1, Uncommon for +2 and Rare for +3.
 
 ## Base characters (draft for review)
@@ -329,8 +330,9 @@ If most parties die early, few will reach the high levels. The report always sho
 | The same, with silvered and blunt weapons bought | 56% | 13% | 0.7% | 0.01% |
 | The same, with control spells, and monsters' Counterspell and Dispel Magic | 57% | 15% | 0.9% | 0.02% |
 | The same, controlling whoever would survive an attack spell, and no Sleep on undead or constructs | 57% | 14% | 0.9% | 0.05% |
+| The same, with smaller groups of strong monsters | 74% | 35% | 4% | 0.1% |
 
-No party reached level 20. Groups of 3 to 5 monsters are still the main cause of failure. A party at full hit points loses 4% of those fights at dungeon level 1, 27% at level 10 and 58% at level 15. Before monster abilities it was 3%, 16% and 39%.
+No party reached level 20. Groups are still the main cause of failure. A party at full hit points loses 1% of its fights with a group at dungeon level 1, 18% at level 10 and 47% at level 15. With the worksheet's group sizes it was 4%, 27% and 58%.
 
 What gear is worth, 10,000 campaigns each, before control spells:
 
