@@ -1,0 +1,131 @@
+# Loot tables against the baseline: findings
+
+Written 2026-12-25 for whoever works on the loot tables next. It stands alone. David owns the design: propose changes to him before editing his documents.
+
+## Summary
+
+- **Armour is the main shortfall.** A party that never loses a fight has found 0.5 of 2 expected +2 armours by level 10, and 1.3 of 4 by level 20.
+- **Weapons are close.** +1 weapons run behind from level 6 to 15 (5.9 of 8 at level 10) and then catch up. +2 weapons run ahead from level 3. Weapons of +3 or better run behind from level 13 to 19 (2.0 of 3 at level 15).
+- **Main cause: rarity does not decide the bonus in the item sheet, but the baseline assumes it does.** The baseline treats Uncommon as +2 and Rare as +3. In the Magic Items sheet, 80% of Uncommon armour rolls give +1, and only 29% of Rare weapon and armour rolls give +3.
+- **Loot Tables v10 does what it was built to do.** Its weapon counts by rarity match its own targets once the number of rooms is allowed for. The mismatch is between documents, not an error in v10's arithmetic.
+
+## Sources
+
+| What | Where |
+|---|---|
+| Baseline: what a party should have found by each level | Google Doc "Loot and Magic Item Economy" (`17SAQDIoezED91TEJC7phCcW3vlwrKGQdus6GQpp8psk`), section 3 |
+| Tables that were simulated | Google Sheet "DM SIM Worksheet" (`1ti0zOVkYmxflvC1mga0UhIHDXa8Lj5OC6hRANUW43Qk`), tab "Loot Tables v10" |
+| Targets behind v10 | Same sheet, "Scratch Work 2" (the row "Target at level 20") and the notes at the top of "Loot Tables v8" |
+| Items on each rarity and letter | Google Sheet "Magic Items" (`1iOCrP4QKd5_t5ehFvYIRJZMdxCvQ9IauelBIaplknV8`), tabs Weapons and Armour |
+| Simulator | This repository, `simulator/`. `npm run sim` writes the report, with these tables in "Magic weapons and armour against the baseline" |
+
+## How it was measured
+
+1. **Treasure only:** 1,000 parties that win every fight unhurt, from level 1 to 20. This tests the tables without deaths getting in the way. Use these numbers for tuning.
+2. **Real play:** 10,000 campaigns with deaths. Few parties live past level 8.
+
+Items count by their own bonus, not by rarity. A bonus that only applies to some enemies is not counted, so "+1 / +3 vs Giants" is +1. Rolls that land on an empty line of the item sheet count as nothing. "Had enough" is the share of parties with at least the expected total, whatever the bonus.
+
+## Results
+
+### Treasure only: found of expected
+
+| Reaching level | Weapon +1 | Weapon +2 | Weapon +3 or better | Had enough weapons | Armour +1 | Armour +2 | Armour +3 or better | Had enough armour |
+|---|---|---|---|---|---|---|---|---|
+| 3 | 1.7 of 1 | 0.3 of 0 | 0.0 of 0 | 89% | 0.5 of 0 | 0.0 of 0 | 0.0 of 0 | 100% |
+| 5 | 3.2 of 3 | 0.6 of 0 | 0.0 of 0 | 75% | 0.9 of 1 | 0.1 of 0 | 0.0 of 0 | 65% |
+| 7 | 4.3 of 5 | 1.1 of 1 | 0.1 of 0 | 47% | 1.4 of 2 | 0.2 of 0 | 0.0 of 0 | 48% |
+| 9 | 5.3 of 8 | 2.0 of 2 | 0.4 of 0 | 24% | 1.9 of 3 | 0.4 of 1 | 0.1 of 0 | 22% |
+| 10 | 5.9 of 8 | 2.5 of 2 | 0.5 of 0 | 41% | 2.2 of 4 | 0.5 of 2 | 0.2 of 0 | 8% |
+| 12 | 7.1 of 8 | 4.0 of 3 | 1.0 of 1 | 56% | 3.0 of 4 | 0.7 of 3 | 0.4 of 0 | 13% |
+| 15 | 7.9 of 8 | 5.7 of 5 | 2.0 of 3 | 49% | 3.6 of 4 | 1.0 of 4 | 1.0 of 1 | 12% |
+| 18 | 8.4 of 8 | 7.4 of 5 | 4.0 of 5 | 65% | 3.9 of 4 | 1.2 of 4 | 2.8 of 2 | 27% |
+| 20 | 8.8 of 8 | 8.2 of 5 | 5.7 of 5 | 81% | 4.1 of 4 | 1.3 of 4 | 4.7 of 3 | 42% |
+
+The baseline's +3 column is for +3 alone. It allows one or two items of +4 or +5 on top, over a full run. At level 20 the 5.7 weapons are 3.4 at +3, 1.7 at +4 and 0.6 at +5. The 4.7 armours are 2.4, 0.9 and 1.4.
+
+### Real play
+
+| Reaching level | Parties | Had enough weapons | Had enough armour |
+|---|---|---|---|
+| 3 | 4,159 | 91% | 100% |
+| 5 | 1,435 | 82% | 71% |
+| 7 | 287 | 63% | 56% |
+| 8 | 90 | 69% | 47% |
+
+### v10 against its own targets: weapons per party at level 20
+
+| Rarity | v10 target | Simulated | Simulated, scaled to the worksheet's 270 rooms |
+|---|---|---|---|
+| Common | 2.7 | 3.3 | 2.8 |
+| Uncommon | 5.74 | 6.5 | 5.4 |
+| Rare | 5.06 | 5.6 | 4.7 |
+| Very Rare | 2.5 | 3.1 | 2.6 |
+| Legendary | 3 | 3.8 | 3.2 |
+| Artifact | 1 | 1.4 | 1.1 |
+
+The simulated parties go through 321 rooms to reach level 20. "Scratch Work" gives 270. The cause of the difference has not been traced.
+
+## Causes
+
+### 1. Rarity and bonus have come apart
+
+The bonus a roll gives, using v10's letter weights and picking evenly among the items on a letter:
+
+| Rarity | Baseline assumes | Weapons in the sheet | Armour in the sheet |
+|---|---|---|---|
+| Common | +1 | +1 100% | +1 58%, empty line 42% |
+| Uncommon | +2 | +1 64%, +2 36% | +1 80%, +2 20% |
+| Rare | +3 | +1 7%, +2 63%, +3 29% | +1 43%, +2 28%, +3 29% |
+| Very Rare | None | +1 20%, +2 61%, +3 19% | +1 27%, +2 17%, +3 28%, no bonus 28% |
+| Legendary | +4 | +2 13%, +3 28%, +4 45%, empty line 13% | +3 57%, +4 40%, no bonus 3% |
+| Artifact | +5 | +1 23%, +5 46%, empty line 30% | +5 100% |
+
+Many of the lower bonuses come with a power, such as fire damage or resistance. They may be worth their rarity, but they do not fill the baseline's columns.
+
+### 2. v10 aims for less armour than the baseline
+
+| Armour by level 20 | +1 | +2 | +3 |
+|---|---|---|---|
+| Baseline (Loot and Magic Item Economy) | 4 | 4 | 3 |
+| Target at level 20 (Scratch Work 2) | 2.6 | 2.6 | 2 |
+
+The weapon targets there (8, 5 and 5) match the baseline.
+
+### 3. v10 moved weapons up in rarity
+
+Loot Tables v8 added Very Rare weapons, which the baseline does not have, and took them out of Common, Uncommon and Rare. Its notes call the figure of 2.5 "a placeholder you can change". The total of 20 weapons did not change.
+
+### 4. Empty lines in the item sheet
+
+The tables can roll these, but the sheet has no item for them: Common Armour A, Legendary Weapon E, Artifact Weapon D and Artifact Weapon E. Common Armour A alone wastes 42% of Common armour rolls, which matters most at low levels.
+
+## Two sets of loot tables
+
+Loot and Magic Item Economy also has its own loot tables (section 4), which were not simulated. They differ from v10:
+
+| | Economy document | Loot Tables v10 |
+|---|---|---|
+| Common item is a weapon | 24% | 12.24% |
+| Common item is armour | 12% | 4.53% |
+| Uncommon item is a weapon | 18% | 24.26% |
+| Uncommon item is armour | 14% | 10.15% |
+| Treasure with no item, DL 12 to 20 | 10% to 34% | Never |
+
+The simulator uses v10 because it is newer. No one should assume the document's tables meet the baseline either.
+
+## Options for David
+
+1. **Rewrite the baseline by rarity,** as v10 already works, if a +1 weapon with a power is meant to count as an Uncommon item. Only the target changes.
+2. **Move the item sheet back to rarity equals bonus,** with powers priced some other way. The baseline then holds as written.
+3. **Keep both and retune v10** against bonuses: raise the armour share, most of all for +2, and lower +2 weapons. The tables are also fitted to item value per room, so any change to shares has to be checked against that.
+
+Whichever is chosen, filling Common Armour A is a small fix that helps at once.
+
+## Limits
+
+- Wands, scrolls, potions and other magic items are rolled and counted for XP, but nobody uses them in fights yet. That affects real play, not the treasure-only results.
+- Six weapons and armours have no rarity or price, so they never drop: Mace of Disruption, Sun Blade, Sword of Quickness, Trident of Fish Command, Armor of Etherealness and Armor of Invulnerability.
+- No proposed change has been tested yet.
+
+**Correction:** simulator reports and messages before this document counted by rarity, as if Common meant +1. They said +1 weapons stop at 3.3 of 8, and that parties end with 13.9 weapons of +3 or better. Both are wrong. The "had enough weapons" figures barely change. The armour ones were too high, because they counted empty lines and items with no bonus.

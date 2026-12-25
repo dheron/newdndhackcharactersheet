@@ -203,7 +203,7 @@ export function buildReport(d: ReportData): string {
       return [l, int(n), ...[0, 1, 2, 3, 4, 5].map((i) => `${(s.haul[l * 6 + i]! / n).toFixed(1)} of ${EXPECTED[l - 1]![i]}`), `${kind(0).toFixed(1)} of ${want(0)}`, pct(s.haulWeapons[l]!, n), `${kind(1).toFixed(1)} of ${want(1)}`, pct(s.haulArmour[l]!, n), pct(s.haulAll[l]!, n)];
     };
     const HAUL = ["Reaching level", "Parties", "Weapon +1", "Armour +1", "Weapon +2", "Armour +2", "Weapon +3 or better", "Armour +3 or better", "All weapons", "Had enough", "All armour", "Had enough", "Met every column"];
-    h("Magic weapons and armour against the baseline", "What a party had found in all when it first reached each level, against the baseline in your Loot and Magic Item Economy: found of expected. Every roll counts, even where the item sheet has nothing on that line. Had enough is the share of parties with at least the expected number, whatever the bonus.");
+    h("Magic weapons and armour against the baseline", "What a party had found in all when it first reached each level, against the baseline in your Loot and Magic Item Economy: found of expected. Items count by their own bonus, not by rarity, so a roll that lands on an empty line of the item sheet, or an item with no bonus, counts as nothing. Had enough is the share of parties with at least the expected number, whatever the bonus.");
     parts.push(table(HAUL, LEVELS.filter((l) => l > 2 && all.level.reached[l]! >= 20).map((l) => haul(all, l))));
     if (d.treasure.campaigns) {
       parts.push(`<h3>If nobody ever died</h3><p>${int(d.treasure.campaigns)} parties that win every fight unhurt, to test the loot tables by themselves up to level 20.</p>`);

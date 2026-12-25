@@ -294,7 +294,7 @@ If most parties die early, few will reach the high levels. The report always sho
 ## Gaps in the docs that affect results
 
 - **Sleep:** only 3 of 23 undead and none of the 11 constructs in the Monster Manual list sleep as an immunity. David wants all of them immune, so the manual needs changing.
-- **Magic weapons and armour:** the baseline in Loot and Magic Item Economy goes with that document's own tables, not with Loot Tables v10. A Common item is a weapon 24% of the time there and 12% in v10, and armour 12% and 4.5%. In v10 Common items also stop at DL 8 or 9 for monsters, while the document keeps them to DL 11.
+- **Magic weapons and armour:** the baseline assumes rarity decides the bonus, and the Magic Items sheet does not work that way. Armour falls well short. See [`loot-tables-findings.md`](loot-tables-findings.md).
 - **Wands:** no wand has a rarity or a price, so none can be found. Two staffs do: Staff of Striking and Staff of Thunder & Lightning.
 - The Monster Manual gives less XP for DL 21 (9,400) and DL 22 (11,000) than for DL 20 (11,200). They can appear at dungeon level 19.
 - High DLs have few monsters: 26 in total at DL 13 and up. High level results will rest on a handful of stat blocks.
@@ -342,17 +342,6 @@ What gear is worth, 10,000 campaigns each, before control spells:
 | Yes | Weapons only | 13.2% | 2.4% |
 | Yes | Weapons and armour | 13.4% | 2.8% |
 
-Magic weapons and armour found, against the baseline in Loot and Magic Item Economy. Had enough means at least the expected number in all, whatever the bonus:
-
-| Reaching level | Parties | Enough weapons | Enough armour | Met every column |
-|---|---|---|---|---|
-| 3 | 4,159 | 91% | 100% | 75% |
-| 5 | 1,435 | 82% | 80% | 27% |
-| 7 | 287 | 63% | 68% | 7% |
-| 10, if nobody ever died | 1,000 | 41% | 14% | 0% |
-| 15, if nobody ever died | 1,000 | 50% | 19% | 0% |
-| 20, if nobody ever died | 1,000 | 86% | 54% | 0% |
-
-Items +1 stop at about 3.3 of 8 weapons and 1.2 of 4 armours. At level 20 a party has 13.9 weapons of +3 or better where 5 are expected.
+Magic weapons and armour found, against the baseline: [`loot-tables-findings.md`](loot-tables-findings.md).
 
 Ordinary armour matters most. By level 5, 96% of characters have the best ordinary armour they can wear, and gold piles up with nothing to buy. Only 9% wear magic armour at level 5.

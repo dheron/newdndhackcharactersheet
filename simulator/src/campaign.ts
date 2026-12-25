@@ -59,7 +59,7 @@ export class Campaign {
   /** Magic weapons and armour nobody is using. */
   private stash: Found[] = [];
   private hours = 0;
-  /** Magic weapons and armour found so far: Common, Uncommon, then Rare or better, weapon then armour. */
+  /** Magic weapons and armour found so far: +1, +2, then +3 or better, weapon then armour. */
   private readonly haul = [0, 0, 0, 0, 0, 0];
   private restedAt = -999;
   private missing = 0;
@@ -474,12 +474,12 @@ export class Campaign {
       value += i.value;
       stats.itemsFound[i.id]!++;
       if (this.options.noItems || !/ (Weapon|Armour) /.test(i.name) || (this.options.only && !i.name.includes(` ${this.options.only} `))) continue;
-      // Counted by what the loot table rolled, even where the item sheet has no such item.
-      this.haul[Math.min(2, i.rarity) * 2 + (/ Weapon /.test(i.name) ? 0 : 1)]!++;
       const item = fromTable(i.name, dice);
       if (!item) stats.blanks++;
       else {
         stats.gear.found[item.gear.id]!++;
+        // Counted by the item's own bonus, not its rarity: the sheet has +1 weapons up to Artifact.
+        if (item.gear.plus > 0) this.haul[Math.min(3, item.gear.plus) * 2 - (item.gear.kind === "Weapon" ? 2 : 1)]!++;
         fresh.push(item);
         if (this.log) this.log(`  Found: ${called(item)}`);
       }

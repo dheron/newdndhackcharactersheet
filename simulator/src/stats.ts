@@ -73,7 +73,7 @@ export class Stats {
   /** Magic weapons and armour, by line of the Magic Items sheet. tried and useful: random characters offered one, and those it improves. */
   gear = Object.fromEntries(GEAR_FIELDS.map((f) => [f, new Array<number>(GEAR.length).fill(0)])) as Record<GearField, number[]>;
   /** Magic weapons and armour found by the time a party first reached a level, against what is expected by then.
-   * Lines of 6: Common, Uncommon, then Rare or better, weapon then armour. haulMet: parties with at least the expected number. */
+   * Lines of 6: +1, +2, then +3 or better, weapon then armour. haulMet: parties with at least the expected number. */
   haul = new Array<number>(21 * 6).fill(0);
   haulMet = new Array<number>(21 * 6).fill(0);
   /** Parties with enough weapons in all, enough armour in all, and enough of everything. */
