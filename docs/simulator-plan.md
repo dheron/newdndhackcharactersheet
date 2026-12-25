@@ -227,7 +227,7 @@ Claude's assumptions, waiting for David:
 - Monsters with Intelligence 6 or more shake sleeping friends awake. Monsters that know Counterspell and Dispel Magic use them whenever they can.
 - The rest are in every report, under "Choices that are not in the docs".
 
-**Protection spells (built, 2026-12-25).** 18 of 45. The rest are listed with a reason in `simulator/src/spells.ts`.
+**Protection spells (built, 2026-12-25).** All but a few, which are listed with a reason in `simulator/src/spells.ts`.
 
 - Every Wizard learns and prepares Shield, Mage Armor and Counterspell first (David). Druids get Barkskin the same way (David). Claude's additions: Barkskin for Rangers, Shield of Faith for Clerics and Paladins, Mirror Image for Bards.
 - Shield is a reaction, cast when it turns a hit into a miss or stops Magic Missile. Wizards keep their last slot for it.
@@ -330,7 +330,8 @@ If most parties die early, few will reach the high levels. The report always sho
 
 - **Sleep:** only 3 of 23 undead and none of the 11 constructs in the Monster Manual list sleep as an immunity. David wants all of them immune, so the manual needs changing.
 - **Magic weapons and armour:** the baseline assumes rarity decides the bonus, and the Magic Items sheet does not work that way. Armour falls well short. See [`loot-tables-findings.md`](loot-tables-findings.md).
-- **Wands:** no wand has a rarity or a price, so none can be found. Seven are built and can be tried with `--give`. Their effects are in the Claude Description column only. Two staffs can be found: Staff of Striking and Staff of Thunder & Lightning.
+- **Wands:** the sheet gives no wand a rarity or a price. Claude has proposed rarities, tested in [`wands.md`](wands.md), in `simulator/data/wands.json`. Their effects are in the Claude Description column only. The sheet does not say who can use a wand: anyone can here.
+- **Backstab:** the handbook still says it works only on a target unaware of the Thief. David (2026-12-25): also when the Thief is invisible, and on a blinded enemy.
 - **Turn Undead:** the handbook does not say what turned undead do, or for how long. David: they flee for good and give full XP.
 - **Wild Shape:** the class table says "larger forms" at 3rd level, and nothing says how large a form can be before that. Medium at most is assumed.
 - **Divine Intervention:** what the deity does is up to the DM. Raising a dead friend, or healing the party, is a placeholder.
@@ -431,9 +432,34 @@ Magic weapons and armour found, against the baseline: [`loot-tables-findings.md`
 
 Ordinary armour matters most. By level 5, 96% of characters have the best ordinary armour they can wear, and gold piles up with nothing to buy. Only 9% wear magic armour at level 5.
 
+## Everything to do with combat (built 2026-12-25, for David to check)
+
+David asked for all the combat abilities, items and spells that were missing. What each does is in every report, with what is left out. Assumptions, because no doc says:
+
+- **Backstab** also works for a Thief the enemy cannot see and on a blinded enemy (David). Surprise is as it was. A Thief goes for a blinded enemy first. Invisibility is kept up on whoever can Backstab and ends with the first attack or spell. Greater Invisibility and the Cloak of Invisibility do not end, so every attack is a Backstab.
+- **Truesight and Blindsight** see through invisibility, Blur and Mirror Image. That is their usual meaning, not one from the docs. 48 monsters have one or the other. Tremorsense does not count.
+- **Manuals and tomes** are read at once (David) by whoever gains most, and are then used up. +1 to a score, up to 24, where the tables end.
+- **Wands:** see [`wands.md`](wands.md).
+- **Dragonborn breath** does half damage on a successful save.
+- **Dodge:** someone in reach of the enemy with less than a quarter of their hit points, when the others do more harm. **Help:** someone whose own attacks do next to nothing. **Ready** is left out: there is nothing to wait for without a map.
+- **Lay on Hands** draws poison out of anyone it has taken out of the fight, and cures a disease, for 5 points each. A Paladin does not catch diseases.
+- **Beasts**, a Druid's or a spell's, use the abilities the Monster Manual gives them.
+- **Bloodshed Blade:** up to half the Hit Dice go into one hit a day, on damage only. **Luck Blade:** its reroll goes on a save that would take its owner out of the fight. **Demon Plate:** its curse works against monsters with Abyssal Restoration, which is how the manual marks its demons.
+- **Weapon with a level 1 spell, armour with a permanent one:** the spell is picked at random, and may do nothing in a fight. Every level 1 ritual does nothing.
+- **Glyph of Warding and Symbol** go round the camp, with slots that are left, when the party has five times their price. **Contingency** holds a protection spell for the next dangerous fight. **Time Stop** is spent on protecting the caster and calling help.
+- **Find Steed and Find Greater Steed:** the steed fights beside the Paladin and is not ridden.
+
+Still left out:
+
+- **Simulacrum:** it needs a copy of a whole character.
+- **Gem of Brightness, Robe of Scintillating Colors:** the sheet gives no number of uses. **Ring of Three Wishes:** a wish can do anything. **Ring of Djinni Summoning:** the Monster Manual has no djinni. The other items that do nothing in a fight are listed with a reason in `simulator/src/devices.ts`.
+- **Mockingblade:** Vicious Mockery is not in the Spell Compendium. **Death Knell's** gong and the limbs a **Sword of Sharpness** takes off: the sheet does not say how they work.
+- **Light sensitivity** (Drow) and anything that only moves someone: there is no light and no map.
+- **Divine Intervention** is still a placeholder.
+
 ## Assumptions in the last stage, for David to check
 
-- **Summoned creatures** fight beside the caster with the monster's attacks, but not its other abilities. They stay behind when the party runs. Insects for Giant Insect and objects for Animate Objects are taken to be there.
+- **Summoned creatures** fight beside the caster with the monster's attacks and, for beasts, its abilities. They stay behind when the party runs. Insects for Giant Insect and objects for Animate Objects are taken to be there.
 - **Conjure Elemental** needs a 6th level slot, because the manual's four elementals are DL 6.
 - **Conjure Minor Elementals, Conjure Woodland Beings and Conjure Celestial** have nothing to call: the manual has no elemental, fey or celestial of a low enough DL. Summon Celestial has no stat block. Ring of Djinni Summoning has no djinni.
 - **Weapon spells** go on whoever's attack they help most, and are cast when they beat the caster's own attack over about three rounds.

@@ -5,7 +5,7 @@ import { ABILITIES, HEX_NAMES, NOT_CAST, PARTLY, counted, covered } from "./abil
 import { LINES } from "./builds";
 import { ITEMS, RARITIES } from "./dungeon";
 import { EXPECTED, GEAR_LEVEL } from "./campaign";
-import { DEVICES, EMPTY_MISC, MISC, MISC_TIERS, NOT_BUILT, POTIONS, STAFF, STAFFS, WANDS } from "./devices";
+import { BASE_WANDS, DEVICES, EMPTY_MISC, MISC, MISC_TIERS, NOT_BUILT, POTIONS, STAFF, STAFFS, WANDS, type Device } from "./devices";
 import { EMPTY_TIERS, GEAR, NO_PRICE, priceOf } from "./magic";
 import { MONSTERS } from "./monsters";
 import { COMBAT_SPELLS } from "./spellbook";
@@ -210,15 +210,24 @@ export function buildReport(d: ReportData): string {
     const Y = compare.spell;
     const doing = (i: number) => [...DEVICES[i]!.powers, ...STAFF.flatMap((s) => (s.id === i ? s.powers : []))].map((p) => p.cast);
     const over = (i: number, f: (cast: number) => number) => doing(i).reduce((t, x) => t + f(x), 0);
-    parts.push(spellTable(["Item", "Tier", "Found", "Fights with one", "Uses per 100 fights", "Damage per use", "Kills per 100 uses", "Enemy turns lost per use", "Not modelled"], DEVICES.filter((x) => x.tier !== null || H.held[x.id]! > 0).map((x) => {
+    const head = ["Item", "Tier", "Found", "Fights with one", "Uses per 100 fights", "Damage per use", "Kills per 100 uses", "Enemy turns lost per use", "Not modelled"];
+    const line = (x: Device) => {
       const n = H.uses[x.id]! || over(x.id, (k) => Y.casts[k]!);
-      return [x.name, x.tier ?? "none", int(H.found[x.id]!), int(H.held[x.id]!), per(100 * n, H.held[x.id]!, 0), per(over(x.id, (k) => Y.damage[k]!), n), per(100 * over(x.id, (k) => Y.kills[k]!), n), per(over(x.id, (k) => Y.turns[k]!), n), x.missing];
-    })));
+      // Several items can cast the same thing, such as a breath that grows with level.
+      const casts = over(x.id, (k) => Y.casts[k]!) || n;
+      return [x.name, x.tier ?? "none", int(H.found[x.id]!), int(H.held[x.id]!), per(100 * n, H.held[x.id]!, 0), per(over(x.id, (k) => Y.damage[k]!), casts), per(100 * over(x.id, (k) => Y.kills[k]!), casts), per(over(x.id, (k) => Y.turns[k]!), casts), x.missing];
+    };
+    const own = DEVICES.filter((x) => !x.name.startsWith("Wand of ") && x.tier !== null);
+    parts.push(spellTable(head, [...own, ...WANDS].map(line)));
+    parts.push(`<h3>Wands of one spell</h3><p>From the lines "Wand - level 1 spell" to "level 5" of the sheet: ${int(sum(BASE_WANDS.map((x) => H.found[x.id]!)))} found that do something in a fight. Rarities are Claude's suggestion.</p>`);
+    parts.push(spellTable(head, BASE_WANDS.filter((x) => H.held[x.id]! > 0).map(line)));
+    parts.push(`<h3>Powers of races, and spells in weapons and armour</h3>`);
+    parts.push(spellTable(["Power", "Fights with it", "Uses per 100 fights", "Damage per use", "Kills per 100 uses", "Enemy turns lost per use", "Not modelled"], DEVICES.filter((x) => x.tier === null && H.held[x.id]! > 0).map((x) => line(x)).map((x) => [x[0]!, ...x.slice(3)])));
     const O = compare.potion;
     parts.push(`<h3>Potions</h3><p>Each holds one spell for one creature. Drinking one, or giving one to someone who is down or cannot act, takes an action. Only spells that do something in a fight are used, so potions here are at their best. ${int(compare.dullPotions)} more were of level 5 or 8, where no such spell does anything in a fight.</p>`);
     parts.push(spellTable(["Potion", "Level", "Found", "Used", "Hit points per use", "Characters brought back up"], POTIONS.map((p) => [p.name, p.level, int(O.found[p.id]!), int(O.drunk[p.id]!), Y.healed[p.cast] ? per(Y.healed[p.cast]!, O.drunk[p.id]!) : "", O.woke[p.id] ? int(O.woke[p.id]!) : ""])));
     const built = (n: string) => DEVICES.some((x) => x.name === n) || STAFFS.includes(n);
-    parts.push(`<p>The sheet has nothing for these lines of the loot tables: ${EMPTY_MISC.join(", ")}. They came up ${int(compare.miscBlanks)} times. Wands and most staffs have no rarity or price, so none can be found: ${WANDS.map((w) => w.name).join(", ")} are ready for when they do.</p>`);
+    parts.push(`<p>The sheet has nothing for these lines of the loot tables: ${EMPTY_MISC.join(", ")}. They came up ${int(compare.miscBlanks)} times. Most staffs have no rarity or price, so they cannot be found.</p>`);
     parts.push(`<p>Found, but do nothing yet: ${esc(MISC.map((n, i) => ({ n, i })).filter((x) => !built(x.n) && compare.misc[x.i]! > 0).map((x) => `${x.n} (${MISC_TIERS[x.i]}, ${int(compare.misc[x.i]!)}${NOT_BUILT[x.n] ? `: ${NOT_BUILT[x.n]}` : ""})`).join("; "))}.</p>`);
   }
 
@@ -280,7 +289,7 @@ export function buildReport(d: ReportData): string {
   parts.push(`<ul>${Object.entries(NOT_USED).map(([s, why]) => `<li>${esc(s)}: ${esc(why)}.</li>`).join("\n")}
 ${[...new Set(Object.values(NOT_YET))].map((why) => `<li>Protection spells: ${esc(Object.keys(NOT_YET).filter((n) => NOT_YET[n] === why).join(", "))}: ${esc(why)}.</li>`).join("\n")}
 ${Object.entries(NOT_MODELLED).map(([s, why]) => `<li>${esc(s)}: ${esc(why)}.</li>`).join("\n")}
-<li>What beasts and elementals can do besides their attacks, when a Druid takes their form. Dragonborn breath and other racial powers.</li>
+<li>Drow light sensitivity and Darkness, which do nothing without light or a map.</li>
 ${PARTLY.map((x) => `<li>${esc(x)}.</li>`).join("")}
 ${MONSTERS.filter((m) => m.note).map((m) => `<li>${esc(m.name)}: ${esc(m.note)}.</li>`).join("")}</ul>`);
 
@@ -307,6 +316,7 @@ ${MONSTERS.filter((m) => m.note).map((m) => `<li>${esc(m.name)}: ${esc(m.note)}.
 <li>Classes of opportunity (David): a Ranger needs WIS and DEX or STR, a Bard INT and DEX or STR, a Paladin STR, WIS and CHA ${SETTINGS.paladinCha} or more, and a Barbarian STR, CON and DEX ${SETTINGS.barbarianDex} or more. A Paladin is always taken when the scores allow it. Rangers, Paladins and Barbarians, alone or in a combination, are only open to players who wanted one of the three or a Fighter, and Bards to players who wanted a Bard or a Thief (David). A player of a simple class who happens to roll a second high score moves to one of these, or to a combination ${100 * SETTINGS.multiclassTurn}% of the time when the scores are great enough for both. STR and WIS as the two best scores, both ${SETTINGS.highScore} or more, make a Fighter/Cleric where the race allows it, not a melee Ranger (David). A Thief always needs DEX, and a Wizard of any combination stands in the back (David), with DEX to shoot or STR for a sword when an enemy gets through. If nothing reaches ${SETTINGS.highScore}, the best score decides the class.</li>
 <li>Humans and Half-Elves put their two +1s on the second and third scores they roll.</li>
 <li>A multiclass character takes its equipment from its best fighting class, and wears nothing that switches off an ability of another class. Its level, for the dungeon level, is that of its highest class. Extra attacks from two classes do not add up. A Hit Die heals its roll divided by the number of classes, as it does for hit points.</li>
+<li>A Thief who is also a Wizard or Bard learns and prepares Invisibility early.</li>
 <li>Every Wizard learns and prepares Shield, Mage Armor and Counterspell first (David), Druids and Rangers Barkskin, Clerics and Paladins Shield of Faith, and Bards Mirror Image.</li>
 <li>Mage Armor, Barkskin, Aid, False Life, Stoneskin, Death Ward and Foresight are cast between fights and renewed when they run out, on whoever gains most, with a slot at most one level above the spell's own. AC spells do not add to Barkskin, which is a floor of 16.</li>
 <li>Shield is cast only on a hit that it turns into a miss, or on Magic Missile. A slot above 1st level is used only below half hit points. It shares the one reaction a round with Counterspell. A Wizard keeps its last slot for them.</li>
@@ -348,7 +358,15 @@ ${MONSTERS.filter((m) => m.note).map((m) => `<li>${esc(m.name)}: ${esc(m.note)}.
 <li>Monsters choose by Intelligence (David). 1 or 2: the nearest. 3 to 5: whoever hurt them last. 6 to 8: the lowest AC. 9 or more: casters, then the most wounded.</li>
 <li>When more characters than monsters are standing, the party picks who takes the melee attacks (David): the front line character who can last longest.</li>
 <li>Hungry, Ravenous, Bloodthirsty and Cruel monsters finish off a character they dropped (David).</li>
-<li>One d6 for surprise: on a 1 the monsters are surprised, on a 6 the party is (David). The side that surprises the other gets a bonus round before initiative counts. Backstab works only in the party's bonus round.</li>
+<li>One d6 for surprise: on a 1 the monsters are surprised, on a 6 the party is (David). The side that surprises the other gets a bonus round before initiative counts. Backstab works in the party's bonus round, on a blinded enemy, and for a Thief the enemy cannot see (David).</li>
+<li>Invisibility goes on whoever can Backstab, before a fight, with a slot of its own level, and ends with the first attack or spell. Truesight and Blindsight see through it and through Blur, Mirror Image and the rest. That is their usual meaning: no doc defines them.</li>
+<li>Wands: the rarities are Claude's suggestion (simulator/data/wands.json). Anyone can use a wand, and carries up to ${SETTINGS.wands}. A wand of one spell holds any spell of its level but reactions and spells that use up costly materials. Many spells do nothing in a fight, so many wands do nothing here. A caster uses a wand in place of a slot when its spell is at least as high.</li>
+<li>A manual or tome is read at once by whoever gains most from it (David: ignore the six weeks), and works once.</li>
+<li>A Dragonborn's breath does half damage on a successful save: the handbook does not say.</li>
+<li>A character in reach of the enemy and below ${100 * SETTINGS.dodgeBelow}% of its hit points Dodges when the others do more harm. One whose own attacks do next to nothing Helps an ally instead. Ready is not used: there is nothing to wait for without a map.</li>
+<li>A party with ${SETTINGS.trapGold} times the price in gold sets Glyph of Warding and Symbol around its camp with slots it has left. They go off under the first monsters that attack it.</li>
+<li>A Paladin's steed fights beside it as a creature of its own, comes back to full hit points with a long rest, and stays until it falls.</li>
+<li>Beasts, a Druid's or a spell's, use the abilities the Monster Manual gives them: knockdowns, charges, holds, trampling, pack tactics, and webs or whirlwinds once.</li>
 <li>Up to half of a group shoots from the back if its ranged attack is at least as good.</li>
 <li>Exploring a room takes ${Math.round(60 * SETTINGS.hoursPerRoom)} minutes.</li>
 <li>A party long rests when it can level up, when someone has died, or when it is hurt and out of Hit Dice.</li>

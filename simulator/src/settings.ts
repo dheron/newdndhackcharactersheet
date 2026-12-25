@@ -50,6 +50,8 @@ export const SETTINGS = {
   shortRestChecks: 1,
   longRestChecks: 2,
   waitHoursPerCheck: 4,
+  /** Between fights, healing wands bring everyone up to this share of hit points. */
+  wandHealsTo: 0.9,
   /** How many wands one character carries. The docs give no limit. */
   wands: 4,
   /** One long rest in 24 hours, 8 of them the rest itself (Player's Handbook v3). */

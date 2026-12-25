@@ -70,6 +70,7 @@ Other options: `--seed` (first seed), `--cores`, `--out` (folder), `--retreat of
 - `src/turning.ts`: Turn Undead. `src/gifts.ts`: the other class abilities.
 - `src/scrolls.ts`: what scrolls hold, who can read them, and who can copy them.
 - `src/devices.ts`: potions, wands and miscellaneous items, and the items left out, with the reason. `data/misc-items.json` lists the Misc tabs of the Magic Items sheet by tier.
+- `data/wands.json`: the rarity of each wand, proposed by Claude. Change it here. `docs/wands.md` has the tests.
 - `src/builds.ts`: the multiclass combinations, and which build a set of scores suits.
 - `src/arms.ts`: weapon spells. `src/summons.ts`: summoning spells. `src/threats.ts`: what a monster can do that a protection spell would stop.
 - `src/outliers.ts` and `src/changes.ts`: the outlier check and `--changes`.

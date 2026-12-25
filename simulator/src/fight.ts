@@ -1362,7 +1362,7 @@ export class Fight extends MonsterSide {
       const f = this.target(t, t.main, false);
       if (!f || this.guard(f, false) > 0 || t.reckless || t.barbarian || t.frenzy || this.blindTo(t, f)) continue;
       const p = this.odds(t, t.main, f);
-      const n = p * (1 - p) * Math.max(0, this.dent(t, this.arm(t, t.main, f), f)) * this.stabs(t, f);
+      const n = p * (1 - p) * Math.min(f.hp, Math.max(0, this.dent(t, this.arm(t, t.main, f), f)) * this.stabs(t, f));
       if (n > top) [best, top] = [t, n];
     }
     if (!best) return false;

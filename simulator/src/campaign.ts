@@ -410,9 +410,7 @@ export class Campaign {
     fight.bag = this.bag;
     fight.scrolls = this.scrolls;
     for (const c of party) {
-      for (const t of c.things) stats.thing.held[t.device.id]!++;
-      const staff = c.main.item?.things[0];
-      if (staff) stats.thing.held[staff.device.id]!++;
+      for (const t of fight.things(c)) stats.thing.held[t.device.id]!++;
     }
     // Judged by the party, not the depth: a party that has dropped back does not run from small monsters.
     const strength = Math.max(level, this.lowestLevel());
@@ -857,7 +855,7 @@ export class Campaign {
     const { style } = this;
     this.sortScrolls();
     this.recall();
-    this.healByWand(Math.max(style.shortRestBelow, style.longRestBelow));
+    this.healByWand(SETTINGS.wandHealsTo);
     this.layHands();
     for (;;) {
       if (this.party.length < SETTINGS.partySize || this.below(style.longRestBelow, true) || this.slotsUsed() >= style.longRestAtSlotsUsed || this.levelWaiting()) return this.longRest();
@@ -973,7 +971,7 @@ export class Campaign {
     if (!this.options.noCharges) for (const c of this.party) if (c.hp > 0 && c.things.length) for (const t of this.fight.things(c)) for (const p of powersOf(t)) if (t.charges >= p.cost && p.cost > 0 && which(SPELLS[p.cast]!)) out.push([c, t, p]);
     return out;
   }
-  /** Healing from wands, while someone is below this share of hit points. They come before Hit Dice and slots: they last. */
+  /** Healing from wands, while someone is below this share of hit points. They come before Hit Dice and slots, and heal further than those do: a wand that only stopped the party from resting would do harm. */
   private healByWand(share: number): void {
     while (this.below(share, false)) {
       const x = this.charged((s) => s.heal !== null && s.name !== "Life Transference")[0];

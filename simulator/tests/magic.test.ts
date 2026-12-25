@@ -276,4 +276,4 @@ test("a party that runs keeps the magic items of those it leaves, unless they we
   for (let i = 0; i < 300; i++) run.run(i, STYLES[i % 2]!);
   expect(ran).toBeGreaterThan(100);
   expect(stats.gearKept).toBeGreaterThan(stats.gearLost);
-}, 20_000);
+});
