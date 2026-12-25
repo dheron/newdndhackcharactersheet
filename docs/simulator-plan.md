@@ -284,8 +284,15 @@ Claude's assumptions, waiting for David:
 - Two builds of a class differ in how they fight, for example a Fighter in melee and a Fighter with a bow.
 - Race is random, and ability scores are rolled fresh each time with the handbook's dice. The same build therefore turns up strong, weak and in between.
 - Any mix of classes can come up, including a party with no healer. That is worth measuring.
-- **The scores decide (David, 2026-12-25).** The build is an idea that sets the order the scores are picked in. If the scores do not suit it, the character plays another class or combination that they do suit. The weapon and the row follow the scores as well, so a strong Cleric fights in front. "Suit" means within 2 points of the character's best score, or within 6 for a build that needs two (Claude's numbers).
-- **Multiclass (David, 2026-12-25).** When the race allows it, 25% of characters are multiclass, with each of the race's combinations as likely as the next. Because the scores can change the choice, a Human's 17 combinations each come up 5% to 8% of the time. The handbook has 20 combinations in all. Each is put together from the base characters of its classes, so none had to be written by hand.
+- **The scores decide (David, 2026-12-25).** In this order:
+  1. Random race.
+  2. Random class as an idea, a combination 25% of the time. It sets the order of the rolls.
+  3. The first roll goes to a wanted score with no racial bonus, so the bonus is not lost to the limit of 18. Humans and Half-Elves put their two +1s on the second and third scores rolled.
+  4. After each roll, check that the idea still holds. If not, turn to a class the rolls so far suit. Paladin, Ranger, Bard, Barbarian and the combinations come first when two scores are high.
+  5. A class must live by the character's best score of STR, DEX, INT and WIS. With good STR or CON, a character who turns to WIS is a Cleric and not a Druid.
+
+  Claude's numbers: a score is high at 15 or more, where the ability tables start to give attack, damage and spell bonuses. A player whose simple class is going well moves to a class that uses a second high score half the time. If nothing reaches 15, the best score decides. The weapon and the row follow the scores as well.
+- **Multiclass (David, 2026-12-25).** When the race allows it, the idea is multiclass 25% of the time, with each of the race's combinations as likely as the next. The rolls then decide, so combinations that share a score, such as Fighter/Thief, come up more than those that need two. The handbook has 20 combinations in all. Each is put together from the base characters of its classes, so none had to be written by hand.
 - A multiclass character splits XP, averages hit points, and uses the best attack bonus and saves, as in the handbook. It wears nothing that switches off an ability of another class.
 - Weapons and armour are only the starting equipment. Once magic items are in, each character uses the best it has found.
 - David is reviewing the builds.
@@ -349,14 +356,19 @@ If most parties die early, few will reach the high levels. The report always sho
 | The same, with smaller groups of strong monsters | 74% | 35% | 4% | 0.1% |
 | The same, with the new rules for running, and the items of the dead recovered | 94% | 72% | 22% | 1.5% |
 | The same, with scores that decide the build, multiclass characters and protection spells | 95% | 75% | 27% | 2.1% |
+| The same, with characters rolled by a player who follows the dice | 93% | 71% | 23% | 1.7% |
 
 No party reached level 20. Groups are still the main cause of failure. A party at full hit points loses 0% of its fights with a group at dungeon level 1, 5% at level 10 and 20% at level 15. With the old rules for running it was 1%, 18% and 47%, and with the worksheet's group sizes before that 4%, 27% and 58%.
 
 Whole parties that are paralyzed, asleep or stunned cannot run. That is about 19% of wipes, most often to a Priest's Hold Person.
 
-Protection spells are most of the last gain. Over 5,000 campaigns each, 75% reached level 5 with them and 70% without, and 28% against 19% reached level 8. Multiclassing makes little difference: 75% with it and 76% without.
+Over 5,000 campaigns each with the new way of rolling characters:
 
-Parties that start with a Barbarian, Ranger or Paladin do best: 76% to 77% reach level 5, against 72% to 73% without one. Parties with a Thief do worst: 68% against 76%. Protection spells took Wizards from 3.1 deaths in 100 fights to 2.4, and parties with one from 62% to 71%. Turn Undead, Wild Shape, Bardic Inspiration and Aura of Protection are not in yet, so Clerics, Druids, Bards and Paladins are weaker than they should be.
+- **Protection spells** help most: 24% of parties reach level 8 with them and 18% without.
+- **Changing class when a second high score turns up** helps a little: 71% reach level 5 with it and 69% without.
+- **Giving the first roll to a score with no racial bonus** does not raise the main score. The best key score averages 16.4 with the rule and 16.5 without, and 71% against 72% reach level 5, which is within chance. The better dice are worth slightly more than the bonus that is sometimes lost.
+
+Parties that start with a Barbarian or Paladin do best: 76% reach level 5, against 68% to 69% without one. Parties with a Thief do worst: 65% against 74%. Turn Undead, Wild Shape, Bardic Inspiration and Aura of Protection are not in yet, so Clerics, Druids, Bards and Paladins are weaker than they should be.
 
 What gear is worth, 10,000 campaigns each, before control spells:
 

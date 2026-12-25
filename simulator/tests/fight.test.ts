@@ -203,11 +203,12 @@ test("each side is surprised in 1 fight in 6, never both", () => {
   const dice = new Dice();
   dice.seed(12);
   const fight = new Fight(dice);
+  const stats = new Stats();
   let party = 0;
   let monsters = 0;
   for (let i = 0; i < 12000; i++) {
     const c = named("fighter-great", dice, {});
-    fight.run([c], [dummy({ hp: 1 })], cautious, new Stats(), null);
+    fight.run([c], [dummy({ hp: 1 })], cautious, stats, null);
     if (fight.surprised) party++;
     if (fight.ambush) monsters++;
     expect(fight.surprised && fight.ambush).toBe(false);

@@ -9,11 +9,11 @@ Two builds for each class, and three for the Fighter. Weapons and armour are the
 
 ## How the priorities are used
 
-**The scores decide.** The build is only an idea until the scores are rolled. If they do not suit it, the character plays another build or class that they do suit (David).
+**The scores decide.** The build is only an idea until the scores are rolled. The player checks it after each roll and turns to another class if the rolls point there (David). The details are in \`docs/simulator-plan.md\`.
 
 **Multiclass.** A quarter of characters whose race allows it are multiclass (David). The 20 combinations in the handbook are put together from the builds below: weapons from the best fighting class, spells from each casting class.
 
-**Stats.** The order is the pick order, so the first stat rolls 7d6 keep 3 and the last rolls 2d6 twice. A Human or Half-Elf puts its two +1s on the first two stats. Race is random.
+**Stats.** The scores a build lives by are rolled first, then the rest in this order. The first roll, 7d6 keep 3, goes to a stat with no racial bonus. A Human or Half-Elf puts its two +1s on the second and third stats rolled. Race is random.
 
 **Random picks.** Each time a character learns or prepares a spell, there is a 50% chance it takes a random combat spell from its class list instead of the next one on the priority list. That way every combat spell gets tested. The rules below describe the other half.
 

@@ -293,7 +293,7 @@ test("the Balor's sword can kill outright on a critical hit", () => {
   for (let i = 0; run.party.length < 4; i++) run.run(i, cautious);
   for (let i = 0; i < 400; i++) {
     for (const c of run.party) Object.assign(c, { maxHp: 300, hp: 300, dead: false, stone: false, dying: false });
-    if (new Fight(dice, false).run(run.party, [by("Balor")], cautious, stats, null) !== "lost") break;
+    new Fight(dice, false).run(run.party, [by("Balor")], cautious, stats, null);
     for (const c of run.party) Object.assign(c, { state: 0, ails: [] });
   }
   expect(stats.trick.uses[abilityId("Balor", "Balor's Sword")]).toBeGreaterThan(0);

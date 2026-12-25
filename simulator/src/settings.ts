@@ -8,9 +8,10 @@ export const SETTINGS = {
   roomsPerCheck: 3,
   /** Share of new characters who are multiclass, whenever their race allows it (David). */
   multiclass: 0.25,
-  /** How far a key score may fall below the character's best mental or physical score before it plays something else. A build with two key scores gets more room. */
-  keyScoreGap: 2,
-  keyScoreGapTwo: 6,
+  /** A score is high from here: the ability tables give no attack, damage or spell bonus below it. */
+  highScore: 15,
+  /** Chance that a player whose class is going well moves to one that uses a second high score too. */
+  pivot: 0.5,
   /** Characters buy silvered weapons from this level. The first monsters that silver matters to are DL 4. */
   silverFrom: 3,
   shortRestChecks: 1,

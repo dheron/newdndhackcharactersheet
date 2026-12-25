@@ -1,11 +1,11 @@
 // Party members: built with the character sheet's own rules, then boiled down to the numbers a fight needs.
-import { finalScores, racialModifiers, rollForPick } from "../../src/engine/abilities";
+import { clampScore, racialModifiers, rollForPick } from "../../src/engine/abilities";
 import { armourClass, conHp, hpForClassLevel, level1Hp, saves, statBonuses, type StatBonuses } from "../../src/engine/derive";
 import { armourByName, isRangedWeapon, optionAvailable } from "../../src/engine/equipment";
 import { hpStep, type HpStep } from "../../src/engine/levels";
 import { CLASS_NAMES, armour, attackBonus, classes, decisions, races, spellSlots, weapons, type ClassName, type RaceRules, type Stat } from "../../src/rules";
 import type { Tag } from "./abilities";
-import { BUILDS, COMBOS, casts, idea, lineOf, settle, suits, type Build } from "./builds";
+import { BUILDS, COMBOS, casts, follow, lineOf, order, suits, type Build } from "./builds";
 import type { Ailment } from "./conditions";
 import type { Foe } from "./foes";
 import { mayWield, type Found, type Gear } from "./magic";
@@ -149,6 +149,8 @@ export class Character {
   images = 0;
   life = 0;
   aid = 0;
+  /** What its player had in mind before rolling. */
+  meant!: Build;
   /** Dice of damage from Fire Shield. */
   flames = 0;
   /** Has cast a protection spell in this fight. */
@@ -403,11 +405,21 @@ export function newCharacter(dice: Dice, line?: number): Character {
   const c = new Character();
   c.raceId = (dice.next() * RACES.length) | 0;
   c.race = RACES[c.raceId]!;
-  const rolled = {} as Record<Stat, number>;
-  const meant = line === undefined ? idea(c.raceId, dice) : line < BUILDS.length ? BUILDS[line]! : dice.pick(COMBOS[line - BUILDS.length]!);
-  meant.stats.forEach((stat, pick) => (rolled[stat] = rollForPick(stat, pick, dice.fn).total));
-  c.scores = finalScores(rolled, racialModifiers(c.race, c.race.chooseTwo ? meant.stats.slice(0, 2) : []));
-  const build = line === undefined ? settle(meant, c.raceId, c.scores, dice) : meant;
+  // Humans and Half-Elves place their two +1s before rolling: on the second and third scores they will roll.
+  let mods = racialModifiers(c.race, c.race.chooseTwo ? ["STR", "DEX"] : []);
+  const place = (order: Stat[]) => (mods = racialModifiers(c.race, c.race.chooseTwo ? order.slice(1, 3) : []));
+  const roll = (stat: Stat, round: number) => clampScore(rollForPick(stat, round, dice.fn).total + mods[stat]);
+  let build: Build;
+  if (line === undefined) {
+    const r = follow(c.raceId, dice, place, roll);
+    build = r.build;
+    c.scores = r.scores;
+    c.meant = r.meant;
+  } else {
+    build = c.meant = line < BUILDS.length ? BUILDS[line]! : dice.pick(COMBOS[line - BUILDS.length]!);
+    const list = order(build, place(order(build, c.race.modifiers)));
+    c.scores = Object.fromEntries(list.map((stat, round) => [stat, roll(stat, round)])) as Record<Stat, number>;
+  }
   c.build = build;
   c.buildId = lineOf(build);
   c.classes = build.classes;
