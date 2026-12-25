@@ -2,6 +2,7 @@
 import { C, type Ail, type Effect, type Tag } from "./abilities";
 import type { Character } from "./character";
 import type { Foe } from "./foes";
+import { IDLE } from "./control";
 import { TALLY, inspired } from "./gifts";
 import { TAINTS, W, fends } from "./protect";
 import { ABILITIES } from "./abilities";
@@ -113,6 +114,11 @@ export function save(c: Character, kind: SaveKind | "item", mod: number, x: Pick
   if (c.wards & W.BOND) n++;
   const graced = c.graced !== null && c.graced.hp > 0;
   if (graced) n++;
+  // A Blackguard's aura, while it can act. It never adds up.
+  for (const f of c.gloom) if (f.hp > 0 && f.held === null && !(f.state & IDLE)) {
+    n += f.kit.gloom!;
+    break;
+  }
   if (kind === "blast" && c.state & C.SLOWED) n -= 2;
   const edge = (x.edge === "all" || (x.edge === "elf" && c.elf) || (spell && (c.spellguard || c.blessed)) || (kind === "blast" && (c.frenzy || c.wards & W.HASTE)) || c.wards & W.SIGHT || (c.wards & LATER && warded(c, kind, x, spell)) ? 1 : 0) - ((kind === "blast" && c.state & C.RESTRAINED) || (x.metal && c.metal) ? 1 : 0);
   let r = dice.d(20);

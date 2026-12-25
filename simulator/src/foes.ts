@@ -57,6 +57,7 @@ export class Foe {
   /** Uses a reaction, a once a turn bonus. */
   reacted = false;
   bonused = false;
+  smote = false;
   /** Damage it does after splitting. */
   share = 1;
   splits = 0;
@@ -123,7 +124,7 @@ export abstract class MonsterSide {
     f.def = def;
     f.kit = def.kit;
     f.hp = def.hp;
-    f.used = f.back = f.hurt = f.charged = f.rushed = f.reacted = f.bonused = f.seared = f.seen = f.spared = f.winded = f.called = false;
+    f.used = f.back = f.hurt = f.charged = f.rushed = f.reacted = f.bonused = f.smote = f.seared = f.seen = f.spared = f.winded = f.called = false;
     f.holder = f.mark = f.hurtBy = f.prey = f.latched = null;
     f.held = f.casting = f.pending = null;
     f.lasting.length = f.running.length = f.grips.length = f.warded.length = 0;
@@ -512,7 +513,7 @@ export abstract class MonsterSide {
     cure(c, (a) => {
       if (a.ail.fragile) return true;
       if (a.state & C.SONG) return a.by!.def !== f.def && save(c, "spell", 0, { tag: "charm" }, this.dice) >= 0;
-      return (a.state & C.CHARMED) !== 0 && a.by === f && save(c, "spell", a.mod, { tag: "charm" }, this.dice) >= 0;
+      return (a.state & C.CHARMED) !== 0 && !(a.state & C.TRANCE) && a.by === f && save(c, "spell", a.mod, { tag: "charm" }, this.dice) >= 0;
     });
   }
 
@@ -598,6 +599,13 @@ export abstract class MonsterSide {
       case "die":
         this.wither(f, c, src);
         break;
+      case "strip": {
+        // Dispel Magic, as when a monster casts it with a 3rd level slot.
+        const n = c.on.length;
+        lapse(c, (w) => w.by !== undefined && (CASTS[w.id]!.level <= 3 || dice.d(20) < Math.max(f.def.int, f.def.wis) - CASTS[w.id]!.level));
+        if (c.on.length < n) this.say(`The storm ends ${n - c.on.length} of the spells on ${c.build.name}`);
+        break;
+      }
       case "mindless":
         if (dice.roll(3, 6) >= c.scores.INT) this.petrify(f, c, src, "loses its mind");
         break;
@@ -698,7 +706,8 @@ export abstract class MonsterSide {
         if (a.reach === "front" && !(c.front || c.crowded)) continue;
         const key = i * 1000 + f.kit.owner[name]!;
         if (a.immune && c.immune.includes(key)) continue;
-        if (!a.gaze) {
+        if (a.each && f.state & F.ASLEEP) continue;
+        if (!a.gaze && !a.each) {
           if (this.felt.includes(name)) continue;
           this.felt.push(name);
         }
@@ -920,6 +929,11 @@ export abstract class MonsterSide {
     if (f.slowed > 0) ac -= 2;
     if (f.haste > 0) ac += 2;
     if (f.kit.formation) for (let i = 0; i < this.n; i++) if (this.foes[i] !== f && this.foes[i]!.hp > 0 && this.foes[i]!.def === f.def && this.foes[i]!.back === f.back) return ac + 1;
+    // A Dreadnought's shield wall, once however many there are.
+    for (let i = 0; i < this.n; i++) {
+      const g = this.foes[i]!;
+      if (g.kit.wall && g.hp > 0 && g.def !== f.def && g.back === f.back) return ac + g.kit.wall;
+    }
     return ac;
   }
   /** Advantage (1) or disadvantage (-1) on attacks against this monster. */
@@ -992,7 +1006,7 @@ export abstract class MonsterSide {
 
   private foeTurn(f: Foe, bonusRound: boolean): void {
     const { S, L, kit } = { S: this.S, L: this.L, kit: f.kit };
-    f.reacted = f.bonused = false;
+    f.reacted = f.bonused = f.smote = false;
     f.turns++;
     this.now = f;
     if (kit.regen) {
@@ -1149,7 +1163,7 @@ export abstract class MonsterSide {
       if (--r.uses <= 0) f.running.splice(again, 1);
       return true;
     }
-    if (kit.magic.length && this.prepareCast(f)) return true;
+    if (kit.magic.length && (!kit.magic[0]!.half || dice.next() < 0.5) && this.prepareCast(f)) return true;
     if (f.state & FAR) return false;
     if (kit.consumes || kit.feasts) {
       const t = this.party.find((c) => (kit.feasts ? c.dead && !c.pet && f.fed === 0 : c.hp <= 0 && !c.dead && !c.stone && !(c.state & C.SWALLOWED)));
@@ -1163,6 +1177,20 @@ export abstract class MonsterSide {
           this.die(t, this.S, f.def, this.L);
           f.hp = Math.min(f.def.hp, f.hp + dice.roll(3, 6));
         }
+        return true;
+      }
+    }
+    if (kit.touch && (uses.touch ?? kit.touch.n) > 0) {
+      let worst: Foe | null = null;
+      for (let i = 0; i < this.n; i++) {
+        const g = this.foes[i]!;
+        if (g.hp > 0 && g.hp < g.def.hp / 2 && !(g.state & (F.GONE | F.ALOFT)) && (!worst || g.hp / g.def.hp < worst.hp / worst.def.hp)) worst = g;
+      }
+      if (worst && dice.next() < 0.5) {
+        uses.touch = (uses.touch ?? kit.touch.n) - 1;
+        worst.hp = Math.min(worst.def.hp, worst.hp + dice.roll(kit.touch.dice[0], kit.touch.dice[1]));
+        this.S.trick.uses[kit.owner.touch!]!++;
+        this.say(`${f.label} heals ${worst.label}: ${worst.hp} hp`);
         return true;
       }
     }
@@ -1311,9 +1339,9 @@ export abstract class MonsterSide {
       if (name === "Extract Brain" || name === "Chain Slam") targets.length = Math.min(1, targets.length);
       if (a.shots) {
         for (let n = a.shots.n + (a.shots.d ? dice.d(a.shots.d) : 0); n > 0; n--) {
-          const t = this.victim(f, 0);
+          const t = a.shots.melee ? this.pickTarget(f, false, a.shots.hit) : this.victim(f, 0);
           if (!t) return;
-          const r = this.rollToHit(f, t, a.shots.hit, true, true);
+          const r = this.rollToHit(f, t, a.shots.hit, !a.shots.melee, true);
           if (r.hit) this.injure(f, t, dice.roll(a.effects[0]!.dmg![0] * (r.crit ? 2 : 1), a.effects[0]!.dmg![1]) + a.effects[0]!.dmg![2], src, name);
         }
         continue;
@@ -1661,6 +1689,14 @@ export abstract class MonsterSide {
       f.bonused = true;
       dmg += more;
       this.tally(kit.owner.bonus!, more);
+    }
+    if (kit.smite && !a.ranged && !f.smote && (f.uses.smite ?? kit.smite.n) > 0) {
+      f.smote = true;
+      f.uses.smite = (f.uses.smite ?? kit.smite.n) - 1;
+      const { dmg: s } = kit.smite;
+      const more = this.soften(c, s[3], dice.roll(s[0] * x, s[1]));
+      dmg += more;
+      this.tally(kit.owner.smite!, more);
     }
     if (f.share !== 1) dmg = Math.floor(dmg * f.share);
     if (f.state & F.ENFEEBLED && !a.ranged) dmg >>= 1;

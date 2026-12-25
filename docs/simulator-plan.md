@@ -33,7 +33,7 @@ There is no town. Its jobs (buying, turning treasure into XP, finding new charac
 | Need | Source |
 |---|---|
 | Characters, combat, resting, XP | Player's Handbook v3 |
-| Monsters, with their XP and gp | `monster-manual.md` in the monster repo (252 monsters). David's decisions it does not have yet are in `simulator/data/rulings.json` |
+| Monsters, with their XP and gp | `monster-manual.md` in the monster repo (263 monsters). David's decisions it does not have yet are in `simulator/data/rulings.json` |
 | Room types and group sizes | DM SIM Worksheet, Basic Dungeon Room Rolls |
 | Monster DL by dungeon level | DM SIM Worksheet, Monster Rolls by Dungeon Levels (the odds are in the formulas) |
 | Item tables | DM SIM Worksheet, Loot Tables v12 |
@@ -238,7 +238,7 @@ Claude's assumptions, waiting for David:
 
 ## Monster abilities (built)
 
-Every ability of all 252 monsters is in `simulator/src/abilities.ts`: either modelled or listed with a reason. Conditions follow the handbook.
+Every ability of all 263 monsters is in `simulator/src/abilities.ts`: either modelled or listed with a reason. Conditions follow the handbook.
 
 Claude's assumptions, waiting for David:
 
@@ -278,8 +278,9 @@ Claude's assumptions, waiting for David:
 - **Level check:** no party is created at a high level. It plays up from level 1, winning every fight until it reaches the level being tested, and keeps only what it found and bought (David, 2026-12-25). `--start-level` works the same way.
 - **Group sizes:** 1d2+1 monsters at PM +1, 1d3+1 at the Primary Monster DL and 1d3+2 below it (David, 2026-12-25). The worksheet still says 1d3+2 for all, and its own averages for groups assume that.
 - **Many weaker monsters** (David, 2026-12-25): from dungeon level 8, four groups in five are 4 to 6 monsters of 5 steps of DL below the Primary, 6 to 8 of 6 below or 8 to 10 of 7 below. The rest are as before. Every boss there has 2 to 4, 4 to 6 or 6 to 8 of the same as followers. Treasure stays that of the DL the worksheet rolled, and XP is that of the monsters. The idea is David's; the numbers are Claude's, approved by David. See `docs/damage-by-dl.md`.
+- **The 11 monsters published on 2026-12-25** (Fog Giant, Aboleth, Drow House Captain, Champion, Grand Templar, Blackguard, Fire Giant Dreadnought, Battle Horror, Planetar, Skriaxit, Marilith), with High Priest STR 13 and Goblin Wizard AC 11. Ten were made to come in numbers. Claude's choices: the Aboleth, with its legendary actions, is solo; those that both fight and cast cast on half their turns; each Skriaxit in a storm adds its 2d8, as its text says, although an aura never stacks; a dropped weapon is picked up for free, so Disarm does nothing; Slime Skin is cured after the fight.
 - **Monsters that rarely come in numbers** (David, 2026-12-25): thirteen that hold, paralyze or petrify, listed in `simulator/data/groups.json`. They come in groups or as followers only two steps of DL or more below the Primary DL. Three of them later moved to the next list.
-- **Monsters that only come alone** (David, 2026-12-25): 85, in the same file. When a DL has no monster for a group, a boss of that DL with followers comes instead (David), with the group room's treasure. Followers with the same gap come from the nearest lower DL (Claude's choice). See `docs/monster-suggestions.md`.
+- **Monsters that only come alone** (David, 2026-12-25): 85, in the same file, and the Aboleth (Claude's addition). When a DL has no monster for a group, a boss of that DL with followers comes instead (David), with the group room's treasure. Followers with the same gap come from the nearest lower DL (Claude's choice). See `docs/monster-suggestions.md`.
 - **Item check:** the one place where parties are still made at a level. They get as many items as Loot and Magic Item Economy expects: a random Common item for each +1, Uncommon for +2 and Rare for +3.
 
 ## Base characters (draft for review)
@@ -395,6 +396,7 @@ If most parties die early, few will reach the high levels. The report always sho
 | The same, going to town after running with someone to replace (10,000 campaigns) | 97% | 94% | 84% | 55% |
 | The same, with many weaker monsters from dungeon level 10 (10,000 campaigns) | 97% | 94% | 84% | 55% |
 | The same, from dungeon level 8 (10,000 campaigns) | 97% | 94% | 84% | 69% |
+| The same, with the 11 monsters published on 2026-12-25 (10,000 campaigns) | 97% | 94% | 84% | 69% |
 | The same, with what is left in `monster-suggestions.md` (5,000 campaigns) | 95% | 92% | 67% | 29% |
 
 **Class abilities**, in a fixed party of the class with a Two-handed Sword Fighter, a War Cleric and a Blaster Wizard, reaching level 8 with the ability and without (5,000 campaigns each, so about a point either way is luck): Bardic Inspiration 50% and 47%, Wild Shape 51% and 50%, Aura of Protection 57% and 57%. Scrolls and Divine Intervention make no difference that shows in random parties.

@@ -43,7 +43,8 @@ function parseAttack(s, name) {
   let t = s.trim().replace(/,$/, "");
   if (name === "Hydra") t = t.replace("1 bite per head", "9 bite");
   if (name === "Piercer") t = t.replace(/1d6 per 10 ft\. fallen, max 6d6/, "1d6");
-  if (name === "Legendary Knight") t = t.replace(" plus 2d6 slashing while it has more than half its HP", "");
+  // Legendary Knight and Champion: modelled as "Above half HP" in abilities.ts.
+  t = t.replace(/ plus \d+d\d+ \w+ while it has more than half its HP/, "");
   const m = /^(\d+) (.+?) ([+-]\d+) (.+)$/.exec(t);
   if (!m) throw new Error(`${name}: cannot read attack "${s}"`);
   const ranged = /\d+\/\d+ ft\./.test(m[2]) || /range \d+ ft\./.test(m[4]);

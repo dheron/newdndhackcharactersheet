@@ -108,3 +108,34 @@ Added later the same day, with many weaker monsters from dungeon level 8. The pa
 | Both, and the party acts first after a surprise round | 89 | 74 | 57 | 29 | 15 |
 
 "Others" are monsters of the same DL (DL 11 for Treants) that come in groups and do not hold.
+
+## With the monsters published on 2026-12-25
+
+Added after the import of 11 new monsters, 10 of them made to come in numbers. 10,000 campaigns before and after.
+
+| Out of 100 parties | Reach 10 | Reach 13 | Reach 15 | Reach 17 | Reach 20 |
+|---|---|---|---|---|---|
+| Before | 69 | 37 | 12 | 2 | 0 |
+| After | 69 | 36 | 13 | 2 | 0 |
+
+The gap is filled: at dungeon level 14, Treants are 10% of the strong groups and no longer 56%, and 9% of the wipes from level 13 on and no longer 19%. Survival is the same, so the guess above that the new monsters should help was wrong. The parties that Treants no longer kill die to something else soon after.
+
+The new monsters, from an average of level 13 on. All fights there end in a wipe 1.4% of the time.
+
+| Monster | DL | Fights that wipe the party |
+|---|---|---|
+| Skriaxit | 15 | 3.3% (few fights) |
+| Battle Horror | 14 | 3.3% |
+| Fire Giant Dreadnought | 13 | 3.2% |
+| Fog Giant | 10 | 2.9% |
+| Champion | 12 | 2.5% |
+| Marilith | 16 | 1.9% (few fights) |
+| Planetar | 15 | 1.6% (few fights) |
+| Aboleth | 11 | 1.0% |
+| Blackguard | 13 | 0.8% |
+| Drow House Captain | 11 | 0.6% |
+| Grand Templar | 12 | 0.6% |
+
+The ten that hold, paralyze or petrify are in 44% of the wipes. With others in their place whenever they would come in numbers, out of 100 parties at level 13, 78 reach 14 and not 63, 51 reach 15 and not 31, and 28 reach 16 and not 12.
+
+The surprise rule stays as it is (David): the rows above that change it are only a measurement.

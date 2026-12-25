@@ -61,7 +61,7 @@ export interface Effect {
   by?: number;
   worse?: "stone" | "drop" | Ail;
   /** drain: hit point maximum lost equal to the hit's damage. feed: the monster regains them too. str: 1d4 Strength lost. */
-  odd?: "drain" | "feed" | "str" | "curse" | "rot" | "armour" | "rust" | "die" | "mindless" | "stable" | "banshee" | "devour";
+  odd?: "drain" | "feed" | "str" | "curse" | "rot" | "armour" | "rust" | "die" | "mindless" | "strip" | "stable" | "banshee" | "devour";
   /** Only someone it is already holding. */
   holding?: boolean;
   /** Only a Small character. */
@@ -95,13 +95,13 @@ export interface Act {
   /** Only when the party was surprised, before its first turn. */
   ambush?: boolean;
   /** An attack roll of its own for each target: bonus, and how many. */
-  shots?: { hit: number; n: number; d: number };
+  shots?: { hit: number; n: number; d: number; melee?: boolean };
   /** Whoever succeeds is immune to this monster's ability from then on. */
   immune?: boolean;
   /** Repeats the whole thing this many times. */
   times?: number;
 }
-export interface Aura { effect: Effect; reach: "all" | "front"; immune?: boolean; /** Characters look away instead. */ gaze?: boolean; at?: "end" }
+export interface Aura { effect: Effect; reach: "all" | "front"; immune?: boolean; /** The manual says that each one counts, so it does add up. Stops while the monster sleeps. */ each?: boolean; /** Characters look away instead. */ gaze?: boolean; at?: "end" }
 export type Pick = { cost: number } & ({ attack: string; prone?: boolean } | { act: string } | { crush: string } | { recharge: true } | { spell: number } | { hurl: Dmg } | { command: true });
 
 export interface Kit {
@@ -116,6 +116,20 @@ export interface Kit {
   charge?: { on: string; dmg?: Dmg; prone?: boolean; hit?: number; edge?: boolean; again?: string; /** An attack of its own. swap: in place of the first one. */ extra?: { hit: number; dmg: Dmg; swap?: boolean } };
   /** Extra damage once a turn: with an ally beside the target, against someone hurt, or with advantage (every hit). */
   bonus?: { when: "ally" | "hurt" | "edge" | "bloodless"; dmg: Dmg; every?: boolean };
+  /** Extra damage on a hit, once a turn, this many times a fight. */
+  smite?: { n: number; dmg: Dmg };
+  /** Heals the worst hurt monster by touch, itself included: how many times, and the dice. */
+  touch?: { n: number; dice: readonly [number, number] };
+  /** A reaction when it is hit: another monster beside it is hit instead. */
+  cover?: boolean;
+  /** A reaction when another kind of monster beside it is hit: it is hit instead. */
+  bodyguard?: boolean;
+  /** Armour Class for other kinds of monster beside it. */
+  wall?: number;
+  /** Everyone's saves are worse while it can act. */
+  gloom?: number;
+  /** Characters' ranged attacks have disadvantage. */
+  storm?: boolean;
   /** Attacks on characters who have not noticed it, in the monsters' bonus round. */
   ambush?: { times?: number; dmg?: Dmg; crit?: boolean; all?: boolean };
   /** Other monsters: a bonus to hit and save, or pack tactics. who: a monster name, or everyone. */
@@ -173,7 +187,7 @@ export interface Kit {
   magic: Magic[];
 }
 /** slots: by spell level. uses: innate spells a fight (Infinity: at will). The names are looked up in the spell tables. */
-export interface Magic { attack: number; mod: number; slots: number[]; spells: string[]; uses?: Record<string, number>; group?: string[]; /** Its line in the totals. */ id?: number }
+export interface Magic { attack: number; mod: number; slots: number[]; spells: string[]; uses?: Record<string, number>; group?: string[]; /** Its attacks are as good: it casts on half its turns. */ half?: boolean; /** Its line in the totals. */ id?: number }
 
 type Part = Partial<Kit>;
 const e = (save: Effect["save"], more: Effect = {}): Effect => ({ save, ...more });
@@ -185,6 +199,7 @@ const legend = (n: number, ...picks: Pick[]): Part => ({ legend: { n, picks } })
 const casts = (attack: number, mod: number, slots: string, spells: string): Part => ({ magic: [{ attack, mod, slots: slots.split(",").map(Number), spells: spells.split(", ") }] });
 /** Innate spells: uses a fight by name. group: these share one use. */
 const innate = (mod: number, uses: Record<string, number>, attack = 0, group?: string[]): Part => ({ magic: [{ attack, mod, slots: [], spells: Object.keys(uses), uses, ...(group ? { group } : {}) }] });
+const half = (p: Part): Part => ({ magic: p.magic!.map((m) => ({ ...m, half: true })) });
 const handled: Part = {};
 
 const HELD: Ail = { state: C.HELD, escape: true };
@@ -564,6 +579,39 @@ export const KITS: Record<string, Record<string, Part>> = {
   },
 };
 
+// Added on 2026-12-25.
+Object.assign(KITS, {
+  Aboleth: {
+    Enslave: act("Enslave", "one", e("spell", { tag: "charm", ail: { state: C.CHARMED | C.TRANCE } }), { uses: 3 }),
+    Tail: act("Tail", "one", { dmg: [2, 10, 9, "bludgeoning"] }, { uses: 0, shots: { hit: 13, n: 1, d: 0, melee: true } }),
+    "Legendary Actions": legend(2, { cost: 1, attack: "tentacle" }, { cost: 1, act: "Tail" }),
+  },
+  "Drow House Captain": {
+    "Living Shield": { cover: true },
+    "Sleep Dart": on("hand crossbow", e("spell", { mod: -4, ail: { state: C.ASLEEP, fragile: true, shake: true } })),
+    "Innate Spells": half(innate(0, { "Faerie Fire": 1 })),
+  },
+  Champion: { "Above half HP": { bonus: { when: "bloodless", dmg: [2, 8, 0, "slashing"], every: true } }, Bodyguard: { bodyguard: true } },
+  "Grand Templar": {
+    "Holy Smite": { smite: { n: 3, dmg: [6, 8, 0, "radiant"] } }, "Lay on Hands": { touch: { n: 3, dice: [4, 8] } },
+    Spells: half(casts(0, -2, "5,4,4,3,2,1", "Command, Spiritual Hammer, Dispel Magic, Banishment, Flame Strike, Heal")),
+  },
+  Blackguard: {
+    "Unholy Smite": { smite: { n: 3, dmg: [6, 8, 0, "necrotic"] } }, "Unholy Aura": { gloom: -1 },
+    "Poisoned Blade": on("melee weapon", e("spell", { tag: "poison", ail: { state: C.POISONED, repeat: "spell", dot: { dmg: [4, 6, 0, "poison"], on: "own" } } })),
+    Spells: half(casts(0, 0, "4,3,2", "Command, Bestow Curse, Dispel Magic")),
+  },
+  "Fire Giant Dreadnought": { Charge: charge("shield bash", 4, 8, "bludgeoning"), "Shield Wall": { wall: 2 } },
+  Planetar: { Regeneration: { regen: { n: 10, stops: [] } }, "Innate Spells": half(innate(-3, { "Dispel Magic": 3, "Flame Strike": 3 })) },
+  Skriaxit: {
+    Sandstorm: aura("Sandstorm", "all", { dmg: [2, 8, 0, "slashing"] }, { each: true }), "Strips Magic": aura("Strips Magic", "all", { odd: "strip" }), "Ruins Missiles": { storm: true },
+  },
+  Marilith: {
+    Constrict: { ...on("tail", { save: "STR", ail: { ...HELD, dot: { dmg: [4, 6, 0, "bludgeoning"], on: "foe" } } }), grip: "tail" },
+    "Innate Spells": half(innate(-2, { "Bestow Curse": 1, Telekinesis: 1 })),
+  },
+} satisfies typeof KITS);
+
 /** The beholder's rays, 1 to 10. */
 export const EYE_RAYS: { name: string; effect: Effect; hit?: number }[] = [
   { name: "Charm", effect: e("spell", { mod: -1, tag: "charm", edge: "all", ail: { state: C.CHARMED, rounds: HOUR } }) },
@@ -614,10 +662,10 @@ export const NO_EFFECT: Record<string, string> = {};
 const skip = (why: string, names: string) => names.split("|").forEach((n) => (NO_EFFECT[n] = why));
 skip("moving about: there is no map", "Flyby|Agile|Skirmisher|Swarm|Reel|Leap|Standing Leap|Snow Burst|Reactive Heads|Incorporeal Movement|Slippery|Teleport|Heat and Noise|Flapping Cloud|Web Walker|Swamp Strider|Amorphous|Spider Climb|Strong Swimmer|Squeeze|Tunneler|Ice Walk|Poor Depth Perception|Siege|Eats Metal and Wood");
 skip("holding someone does nothing by itself without a map", "Net");
-skip("darkness and hiding: light is not tracked", "Shadow Cloak|Invisibility|Variable Illumination|Sunlight|Sunlight Sensitive|Sunlight Weakness|Sunlight Sensitivity|Sunlight Hypersensitivity|Light Sensitivity|Light Blindness|Clear Water");
+skip("darkness and hiding: light is not tracked", "Fog Sight|Blinding Sand|Shadow Cloak|Invisibility|Variable Illumination|Sunlight|Sunlight Sensitive|Sunlight Weakness|Sunlight Sensitivity|Sunlight Hypersensitivity|Light Sensitivity|Light Blindness|Clear Water");
 skip("surprise is one d6 for everyone (David)", "Keen Sight|Keen Smell|Keen Sight and Smell|False Appearance|Transparent|Vigilant|Iron Scent|Echolocation|Detect Sentience");
 skip("modelled with the monster's defences", "Magic Resistance|Spell Immunity|Limited Magic Immunity|Lightning Absorption|Fire Absorption|Avoidance");
-skip("needs something the party does not have", "Blessed Bolt|Doused|Stone Vulnerability|Earth Spells");
+skip("needs something the party does not have", "Turn Undead|Warding Globe|Blessed Bolt|Doused|Stone Vulnerability|Earth Spells");
 skip("the party saves Dispel Magic for its own people, and Antimagic Field is not modelled", "Antimagic Susceptibility");
 skip("needs sunlight, running water, garlic, a stake or alcohol", "Running Water|Stake|Forbiddance|Repelled|Alcohol");
 skip("a kind of protection spell: comes with the party's own", "Phantasms");
@@ -627,7 +675,7 @@ skip("matters only to someone who resists ordinary weapons", "Magic Weapons|Magi
 skip("modelled with the monster's defences", "Blunt Magic Only");
 skip("modelled with Turn Undead", "Pack Master|Cannot Be Turned");
 skip("the undead it could command already fight for it", "Control Undead");
-skip("after the fight", "Diabolical Restoration|Abyssal Restoration|Undead Restoration|Reconstruction|Misty Escape|Bat Form|Create Wight|Rejuvenation|Phylactery");
+skip("after the fight", "Diabolical Restoration|Celestial Restoration|Abyssal Restoration|Undead Restoration|Reconstruction|Misty Escape|Bat Form|Create Wight|Rejuvenation|Phylactery");
 skip("cold damage only slows its walk", "Cold Slows");
 skip("the party would have to fight its own member", "Possession|Body Thief");
 skip("the party ignores its tentacles and attacks the body", "Tentacles");
@@ -635,15 +683,23 @@ skip("the cone would stop the party's spells and its own eye rays alike", "Antim
 skip("thrown rocks: no character throws them", "Catch Missiles");
 skip("only when a character grabs it", "Barbed Hide");
 skip("modelled with Engulf", "Pull Out");
-skip("not in a fight", "Move|Swim Move|Burrow Move|All-Around Sight|Wakeful|Mimicry|Beast of Burden|Dragon's Friend|Weird Insight|Trusted Face|Twisted Wishes|Servitude");
+skip("not in a fight", "Reads Desires|Move|Swim Move|Burrow Move|All-Around Sight|Wakeful|Mimicry|Beast of Burden|Dragon's Friend|Weird Insight|Trusted Face|Twisted Wishes|Servitude");
 skip("gives one ally advantage on its next attack: not tracked", "Exposing Blow");
 /** Parts of modelled abilities that are left out. */
 export const PARTLY: string[] = [
   "Roper: Strength is not halved after a failed save",
   "Vampires, wights, wraiths and mummies: nobody they kill rises later",
+  "Champion and Drow House Captain: Bodyguard and Living Shield work against weapon attacks, not attacks of spells",
+  "Skriaxit: its storm does not hurt monsters of other kinds, and Strips Magic leaves spells on weapons alone",
 ];
 /** Left out for one monster only. */
 export const LEFT_OUT: Record<string, Record<string, string>> = {
+  Aboleth: { "Slime Skin": "after the fight: the party finds water until someone cures it, and nobody is hurt by it here", "Innate Spells": "an illusion: does nothing here" },
+  "Fog Giant": { "Innate Spells": "Fog Cloud: light and sight are not tracked" },
+  Champion: { Disarm: "picking the weapon up again is the free object of the character's next move (Player's Handbook)" },
+  Blackguard: { "Disease Touch": "it would give up its attacks, and the disease only matters after the fight" },
+  Planetar: { "Healing Touch": "it would give up three attacks to heal about 18" },
+  "Battle Horror": { "Spell Immunity": "its creator chooses the three spells, and the manual does not name any", "Healed by Magic Missile": "the party does not cast force spells at it" },
   Duergar: { Spells: "Enlarge and Invisibility cost it a turn each: protection spells are not built for monsters yet" },
   Rakshasa: { "Innate Spells": "none of them matter in a fight" },
   Archdruid: { "Change Shape": "turning into another monster is not built: it would have the beast's hit points as well as its own" },
@@ -720,5 +776,5 @@ export const PLAIN: Loaded = { hit: [], acts: {}, auras: {}, edge: [], magic: []
 
 export const HEX_NAMES = Object.keys(HEXES);
 /** Whether each use of an ability adds to the totals. The rest only change a number, or are part of another ability. */
-const QUIET = new Set(["crit", "needs", "wide", "grip", "slowed", "displaced", "formation", "leads", "noHealing", "swarm", "transfers"]);
+const QUIET = new Set(["crit", "needs", "wide", "grip", "slowed", "displaced", "formation", "leads", "noHealing", "swarm", "transfers", "wall", "gloom", "storm"]);
 export const counted = (monster: string, name: string) => Object.keys(KITS[monster]?.[name] ?? {}).some((k) => !QUIET.has(k));

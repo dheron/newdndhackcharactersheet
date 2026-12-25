@@ -72,6 +72,7 @@ export class Fight extends MonsterSide {
         disguise(c, null);
         disarm(c, (b) => b.ends === 0);
         c.away = false;
+        c.gloom = [];
       }
       this.pets = this.party.filter((c) => c.pet && !c.dead && c.pet.ends > this.hour + 0.2);
       for (let i = 0; i < 3; i++) {
@@ -106,7 +107,9 @@ export class Fight extends MonsterSide {
       f.back = !!shoot && shooters > 0 && i > 0;
       if (f.back) shooters--;
     }
+    const gloom = this.foes.slice(0, this.n).filter((f) => f.kit.gloom);
     for (const c of party) {
+      c.gloom = gloom;
       c.dying = c.away = false;
       c.reckless = c.hurt = c.crowded = false;
       clear(c);
@@ -654,7 +657,7 @@ export class Fight extends MonsterSide {
         break;
       }
     }
-    if (w.ranged && this.gale > 0) hampered = true;
+    if (w.ranged && (this.gale > 0 || this.stormy())) hampered = true;
     this.breakDuel(c, f);
     const guard = this.guard(f, w.ranged);
     const item = w.item;
@@ -682,6 +685,26 @@ export class Fight extends MonsterSide {
       if (boons.length) disarm(c, (b) => b.uses <= 0);
       if (log) log(`    ${c.build.name} misses ${f.label} (${w.name}, rolled ${r})`);
       return;
+    }
+    // Someone else takes the hit: whoever the Drow House Captain pulls in front, or a Champion stepping in.
+    const beside = (g: Foe) => g !== f && g.hp > 0 && g.back === f.back && !(g.state & (IDLE | FAR));
+    if (f.kit.cover && this.canReact(f)) {
+      let g: Foe | null = null;
+      for (let i = 0; i < this.n; i++) if (beside(this.foes[i]!) && (!g || this.foes[i]!.def.danger < g.def.danger)) g = this.foes[i]!;
+      if (g) {
+        f.reacted = true;
+        stats.trick.uses[f.kit.owner.cover!]!++;
+        if (log) log(`    ${f.label} puts ${g.label} in the way`);
+        f = g;
+      }
+    } else for (let i = 0; i < this.n; i++) {
+      const g = this.foes[i]!;
+      if (!g.kit.bodyguard || g.def === f.def || !beside(g) || !this.canReact(g)) continue;
+      g.reacted = true;
+      stats.trick.uses[g.kit.owner.bodyguard!]!++;
+      if (log) log(`    ${g.label} steps in front of ${f.label}`);
+      f = g;
+      break;
     }
     const parry = f.kit.parry;
     if (parry && !crit && this.canReact(f) && (!w.ranged || parry.counter)) {
@@ -757,6 +780,12 @@ export class Fight extends MonsterSide {
       this.injure(f, c, dice.roll(thorns[0], thorns[1]) + thorns[2], src, thorns[3]);
     }
     if (w.slashing && f.hp > 0) this.split(f);
+  }
+
+  /** A Skriaxit's sandstorm. */
+  private stormy(): boolean {
+    for (let i = 0; i < this.n; i++) if (this.foes[i]!.kit.storm && this.foes[i]!.hp > 0 && !(this.foes[i]!.state & (F.GONE | F.ASLEEP))) return true;
+    return false;
   }
 
   /** The spells that go with this attack. */

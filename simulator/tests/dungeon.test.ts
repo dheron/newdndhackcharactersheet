@@ -8,7 +8,7 @@ import { Dice } from "../src/rng";
 const dice = new Dice();
 
 test("every monster is imported, and every DL the dungeon needs has one", () => {
-  expect(MONSTERS).toHaveLength(252);
+  expect(MONSTERS).toHaveLength(263);
   for (let level = 1; level <= 19; level++) for (const dl of (tables.dlByDungeonLevel as Record<string, number[]>)[level]!) expect(BY_DL.get(dl)?.length, `DL ${dl}`).toBeGreaterThan(0);
 });
 
@@ -69,7 +69,8 @@ test("solo monsters never come in numbers, and a DL without a group monster send
       expect(e.kind, `DL ${e.dl}`).toBe(some ? 1 : 2);
     } else expect(e.kind).toBe(kind);
   }
-  expect(turned).toBeGreaterThan(1000);
+  // 534 since the high-level group monsters of 2026-12-25; it was above 1,000 before.
+  expect(turned).toBeGreaterThan(300);
   expect(seen.size).toBeGreaterThan(groups.solo.length * 0.9);
 });
 

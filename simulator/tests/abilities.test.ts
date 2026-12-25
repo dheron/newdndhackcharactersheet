@@ -275,7 +275,7 @@ test("every ability that is modelled comes up, and long campaigns leave nobody i
   rounds(0, 32, MONSTERS);
   const unused = () => MONSTERS.flatMap((m) => Object.entries(KITS[m.name] ?? {}).filter(([k]) => counted(m.name, k) && stats.trick.uses[abilityId(m.name, k)] === 0).map(([k]) => `${m.name}: ${k}`));
   // Too rare to count on here. The Balor's Sword needs a critical hit, and Create Specter needs a wraith to kill someone while the others fight on: both have a test below, as does the Thief's Backstab, which needs surprise, and the Goblin Boss's Opportunist, which needs advantage and comes up in about 1 fight in 16. The Barbed Devil throws flame only when a control spell keeps it from reaching anyone: its claws and tail are better.
-  const rare = ["Death Knight: Reflect Spell", "Carrion Ghast: Feast", "Goblin Boss: Redirect Attack", "Goblin Boss: Opportunist", "Spirit Naga: Poison", "Drow Priestess: Sleep Dart", "Will-o'-Wisp: Consume Life", "Stirge: Blood Drain", "Gnoll: Rampage", "Assassin: Backstab", "Barbed Devil: Hurl Flame", "Balor: Balor's Sword", "Wraith: Create Specter", "Thief: Backstab"];
+  const rare = ["Death Knight: Reflect Spell", "Carrion Ghast: Feast", "Goblin Boss: Redirect Attack", "Goblin Boss: Opportunist", "Spirit Naga: Poison", "Drow House Captain: Sleep Dart", "Drow Priestess: Sleep Dart", "Will-o'-Wisp: Consume Life", "Stirge: Blood Drain", "Gnoll: Rampage", "Assassin: Backstab", "Barbed Devil: Hurl Flame", "Balor: Balor's Sword", "Wraith: Create Specter", "Thief: Backstab"];
   // Only slashing weapons split them, which do them no damage, so characters switch to something blunt.
   rare.push("Ochre Jelly: Split", "Black Pudding: Split");
   const quiet = () => unused().filter((x) => !rare.includes(x));
@@ -485,4 +485,66 @@ test("the same aura never stacks (David)", () => {
   };
   expect(bonus(1)).toEqual([0]);
   expect(bonus(3)).toEqual([1, 2, 3, 4, 5, 6]);
+});
+
+test("the monsters David added on 2026-12-25", () => {
+  const dice = new Dice();
+  dice.seed(77);
+  const fight = new Fight(dice, false);
+  const make = (monsters: Monster[], over: Partial<Character> = {}, rounds = 1, id = "fighter-great") => {
+    const stats = new Stats();
+    const log: string[] = [];
+    for (let i = 0; i < rounds; i++) fight.run([hero(dice, id, over)], monsters, cautious, stats, (x: string) => void log.push(x));
+    return { stats, log };
+  };
+  const blow = (name: string, n = 1) => ({ ranged: false, average: 1, attacks: [{ count: n, name, hit: 1000, ranged: false, dice: [], flat: 1 }] });
+  const used = (stats: Stats, m: string, a: string) => stats.trick.uses[abilityId(m, a)]!;
+
+  // Three smites a fight, one a turn, 6d8 each.
+  for (const [m, a] of [["Blackguard", "Unholy Smite"], ["Grand Templar", "Holy Smite"]] as const) {
+    const { stats } = make([idle({ kit: { ...by(m).kit, magic: [], touch: undefined, hit: [] }, melee: blow("melee weapon", 3) })], { ac: 1 }, 200);
+    expect(used(stats, m, a)).toBe(600);
+    near(stats.trick.damage[abilityId(m, a)]! / 600, 27 * 1.05, 1.2);
+  }
+  // The aura takes one from every save, once, and only in the fight.
+  const c = hero(dice, "fighter-great");
+  c.saves.death = { base: 11, bonus: 0 };
+  const rate = () => { let ok = 0; for (let i = 0; i < 40000; i++) if (save(c, "death", 0, {}, dice) >= 0) ok++; return ok / 40000; };
+  const f = { hp: 1, held: null, state: 0, kit: by("Blackguard").kit } as never;
+  c.gloom = [f, f];
+  near(rate(), 9 / 20);
+  fight.run([c], [by("Blackguard"), by("Blackguard")], cautious, new Stats(), null);
+  expect(c.gloom).toEqual([]);
+
+  // Each skriaxit in the storm hurts everyone for 2d8 a turn, but the storm strips magic once.
+  const still = idle({ kit: by("Skriaxit").kit });
+  const [one, two] = [1, 2].map((n) => make(Array.from({ length: n }, () => still), {}, 4).stats);
+  near(two!.trick.damage[abilityId("Skriaxit", "Sandstorm")]! / one!.trick.damage[abilityId("Skriaxit", "Sandstorm")]!, 2, 0.1);
+  near(used(two!, "Skriaxit", "Strips Magic") / used(one!, "Skriaxit", "Strips Magic"), 1, 0.05);
+
+  // Reactions: the captain hides behind an ally, the champion steps in front of one, each once a round.
+  const captain = make([idle({ name: "Captain", ac: 1, kit: by("Drow House Captain").kit }), idle({ name: "Slave" })], {}, 3);
+  // After that the fighter goes on hitting whoever is hurt already, so it comes up once a fight here.
+  expect(used(captain.stats, "Drow House Captain", "Living Shield")).toBeGreaterThanOrEqual(3);
+  for (const round of captain.log.join("\n").split("  Round ")) expect(round.split("in the way").length).toBeLessThanOrEqual(2);
+  expect(captain.log.some((x) => x.includes("Captain 1 puts Slave 2 in the way"))).toBe(true);
+  const lord = idle({ name: "Lord", ac: 1, danger: 1000, melee: blow("fist", 9) });
+  const champion = make([idle({ name: "Champion", kit: by("Champion").kit }), lord], {}, 3);
+  expect(champion.log.some((x) => x.includes("Champion 1 steps in front of Lord 2"))).toBe(true);
+  expect(champion.log.some((x) => x.includes("steps in front of Champion"))).toBe(false);
+
+  // A shield wall is +2 for others beside it, once.
+  const [wall, giant] = [by("Fire Giant Dreadnought"), by("Fire Giant")];
+  const probe = new Fight(dice, false) as unknown as { n: number; foes: never[]; enter(f: never, m: Monster, i: number): void; acOf(f: never): number };
+  [wall, wall, giant].forEach((m, i) => probe.enter(probe.foes[i]!, m, i));
+  probe.n = 3;
+  expect([probe.acOf(probe.foes[0]!), probe.acOf(probe.foes[2]!)]).toEqual([wall.ac, giant.ac + 2]);
+
+  // An enslaved character stands by until the aboleth is dead.
+  const slave = make([idle({ kit: by("Aboleth").kit, melee: blow("tentacle") })], { saves: { ...c.saves, spell: { base: 99, bonus: 0 } } } as never);
+  expect(used(slave.stats, "Aboleth", "Enslave")).toBe(1);
+  expect(used(slave.stats, "Aboleth", "Legendary Actions")).toBeGreaterThan(300);
+  expect(slave.stats.trick.turns[abilityId("Aboleth", "Enslave")]!).toBeGreaterThan(400);
+  // The Champion's extra 2d8 is not in its attack line twice.
+  expect(by("Champion").melee!.attacks[0]!.dice).toEqual([[2, 8]]);
 });

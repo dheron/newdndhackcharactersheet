@@ -224,6 +224,8 @@ export class Character {
   inspired = 0;
   /** The Paladin whose aura helps its saves. */
   graced: Character | null = null;
+  /** Monsters whose aura makes this character's saves worse. */
+  gloom: readonly Foe[] = [];
   /** Divine Intervention: tried since the last long rest, and the hour it can be answered again. */
   prayed = false;
   prayAgain = 0;
