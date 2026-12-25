@@ -1,4 +1,6 @@
 // Party members: built with the character sheet's own rules, then boiled down to the numbers a fight needs.
+import type { Device, Place, Thing } from "./devices";
+import { turnLevel } from "./turning";
 import { clampScore, racialModifiers, rollForPick } from "../../src/engine/abilities";
 import { armourClass, conHp, hpForClassLevel, level1Hp, saves, statBonuses, type StatBonuses } from "../../src/engine/derive";
 import { armourByName, isRangedWeapon, optionAvailable } from "../../src/engine/equipment";
@@ -122,6 +124,12 @@ export class Character {
   off: Weapon | null = null;
   /** Magic items in use. */
   worn: Worn = { main: null, melee: null, off: null, spare: null, dancer: null, opener: null, arrow: null, armour: null, shield: null };
+  /** Items with charges or that cast spells. */
+  things: Thing[] = [];
+  /** The level it turns undead as. */
+  turnAs = 0;
+  /** A Belt of the Hellhound: +1d6 fire on melee hits. */
+  hellfire = false;
   /** Ordinary weapons bought to have at hand. */
   bought: { name: string; silver: boolean }[] = [];
   /** Other weapons to turn to when a monster shrugs off the first: those bought, the old one, and a spare magic one. */
@@ -190,6 +198,8 @@ export class Character {
   saves!: Record<SaveKind | "item", { base: number; bonus: number }>;
   /** Racial bonuses to saves: against poison, fear and so on. */
   ward: Partial<Record<Tag, number>> = {};
+  /** The same from magic items. */
+  charm: Partial<Record<Tag, number>> = {};
   small = false;
   elf = false;
   evasion = false;
@@ -296,6 +306,13 @@ function protect(c: Character): void {
     c.soak ??= {};
     c.soak[type] = Math.min(c.soak[type] ?? 1, share);
   };
+  c.hellfire = false;
+  c.charm = {};
+  for (const { device } of c.things) {
+    if (device.resists) add(device.resists, 0.5);
+    if (device.hellfire) c.hellfire = true;
+    for (const k of ["fire", "poison"] as const) if (device[k]) c.charm[k] = (c.charm[k] ?? 0) + device[k]!;
+  }
   for (const s of ["armour", "shield", "main", "melee", "off"] as const) {
     const item = c.worn[s];
     if (!item) continue;
@@ -357,7 +374,8 @@ export function refresh(c: Character): void {
   // Danger Sense doubles the Dexterity bonus.
   const danger = barbarian >= 3 ? c.bonuses.blastSave : 0;
   c.saves = { death: s.deathParalyze, item: s.magicItem, petri: s.petrificationPolymorph, blast: { base: s.blastBarrage.base, bonus: s.blastBarrage.bonus + danger }, spell: s.spell };
-  const luck = Math.max(0, ...HANDS.map((h) => worn[h]?.gear.saves ?? 0));
+  const luck = Math.max(0, ...HANDS.map((h) => worn[h]?.gear.saves ?? 0)) + c.things.reduce((t, x) => t + (x.device.saves ?? 0), 0);
+  c.turnAs = c.things.some((x) => x.device.turns) ? Math.max(c.level, turnLevel(c)) : turnLevel(c);
   if (luck) for (const k in c.saves) {
     const x = c.saves[k as SaveKind];
     c.saves[k as SaveKind] = { base: x.base, bonus: x.bonus + luck };
@@ -375,6 +393,8 @@ export function refresh(c: Character): void {
   c.critDice = barbarian >= 17 ? 3 : barbarian >= 13 ? 2 : 0;
 }
 
+/** The bonus on an attack with an item that names none: as for a spell for a caster, or else the class's attack bonus. */
+export const ownAttack = (c: Character) => Math.max(most(c, "attack"), c.spellAttack, c.two?.spellAttack ?? 0);
 /** Slots, spell attack and potency of one spellcasting class. */
 function power(c: Character, b: Book): void {
   const cls = b.castAs;
@@ -636,6 +656,7 @@ export function worth(c: Character, w: Weapon, far: boolean): number {
     dmg += ((n * (s + 1)) / 2) * (g.extra.only ? 0.15 : 1);
   }
   if (g?.builds) dmg += 2;
+  if (g?.strikes) dmg += 3;
   dmg *= (g?.times ?? 1) * (far ? (g?.hurls?.times ?? 1) : 1);
   if (g?.foe) dmg += 0.5;
   let t = p * dmg * swings(c, w);
@@ -746,6 +767,49 @@ export function outfit(party: Character[], stash: Found[], pile: Found[], log: (
     if (log && slot !== "spare") log(c, item!);
   }
   pile.push(...stash);
+}
+/** How many items of a kind one character can use. The docs do not say: one in each place, and two rings. */
+const ROOM = (place: Place) => (place === "ring" ? 2 : 1);
+/** How well an item suits this character: 0, not at all. Items that take an action go to whoever's own attack is worth least. */
+function suitsThing(c: Character, d: Device): number {
+  if (c.dead || c.stone) return 0;
+  if (d.recalls) return c.slotsMax.length || c.two ? 1 + c.level : 0;
+  if (d.turns) return c.level > turnLevel(c) ? 100 + c.level - 2 * turnLevel(c) : 0;
+  if (d.hellfire && !c.main.ranged) return 200 + c.attacks;
+  return 100 / (1 + Math.max(0, worth(c, c.main, c.main.ranged)) * (c.caster ? 0.5 : 1));
+}
+/** Hands out items. A better one takes the place of a cheaper one, which goes to the next in line or back on the pile. */
+export function handOut(party: Character[], pile: Thing[], price: (d: Device) => number, log: ((c: Character, t: Thing) => void) | null = null): void {
+  const queue = pile.splice(0).sort((a, b) => price(b.device) - price(a.device));
+  while (queue.length) {
+    const t = queue.shift()!;
+    const d = t.device;
+    let best: Character | null = null;
+    let top = 0;
+    let out: Thing | null = null;
+    for (const c of party) {
+      const n = suitsThing(c, d);
+      if (n <= top || c.things.some((x) => x.device.name === d.name)) continue;
+      const same = c.things.filter((x) => x.device.place === d.place);
+      let old: Thing | null = null;
+      if (same.length >= ROOM(d.place)) {
+        old = same.filter((x) => !x.device.cursed && price(x.device) < price(d)).sort((a, b) => price(a.device) - price(b.device))[0] ?? null;
+        if (!old) continue;
+      }
+      [best, top, out] = [c, n, old];
+    }
+    if (!best) {
+      pile.push(t);
+      continue;
+    }
+    if (out) {
+      best.things.splice(best.things.indexOf(out), 1);
+      queue.push(out);
+    }
+    best.things.push(t);
+    refresh(best);
+    if (log) log(best, t);
+  }
 }
 /** Everything magic a character has on, for the party to keep. */
 export function strip(c: Character): Found[] {

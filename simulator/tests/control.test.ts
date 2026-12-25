@@ -30,7 +30,7 @@ for (const s of CONTROL)
     for (const c of Object.values(spells)) for (const [l, list] of Object.entries(c!.levels)) if (list.includes(s.name)) expect(Number(l)).toBe(s.level);
     const k = s.control;
     if (!k) return;
-    if (s.save) expect(body).toContain(SAVE[s.save]);
+    if (s.save) expect(body).toContain(SAVE[s.save as keyof typeof SAVE]);
     else if (s.name !== "Otto's Irresistible Dance" && s.name !== "Silence" && s.name !== "Forcecage") expect(body).not.toMatch(/\((Spell|Death|Blast|Petri)[^)]*save\)/);
     if (s.picks > 1) expect(WORDS[/[Uu]p to (\w+)/.exec(body)![1]!]).toBe(s.picks);
     if (k.pool) {

@@ -1,6 +1,6 @@
 # Dungeon simulator: plan
 
-Status: the campaign loop, damage, healing, control and the main protection spells, multiclass characters, monster abilities, and magic weapons and armour are built (`simulator/README.md`). Next: the missing class abilities, Turn Undead first. The base characters are waiting for David's review (`docs/simulator-base-characters.md`).
+Status: the campaign loop, damage, healing, control and the main protection spells, multiclass characters, monster abilities, Turn Undead, magic weapons and armour, potions, and magic items with charges are built (`simulator/README.md`). Next: the other missing class abilities and scrolls. The base characters are waiting for David's review (`docs/simulator-base-characters.md`).
 
 ## Goal
 
@@ -324,7 +324,12 @@ If most parties die early, few will reach the high levels. The report always sho
 
 - **Sleep:** only 3 of 23 undead and none of the 11 constructs in the Monster Manual list sleep as an immunity. David wants all of them immune, so the manual needs changing.
 - **Magic weapons and armour:** the baseline assumes rarity decides the bonus, and the Magic Items sheet does not work that way. Armour falls well short. See [`loot-tables-findings.md`](loot-tables-findings.md).
-- **Wands:** no wand has a rarity or a price, so none can be found. Two staffs do: Staff of Striking and Staff of Thunder & Lightning.
+- **Wands:** no wand has a rarity or a price, so none can be found. Seven are built and can be tried with `--give`. Their effects are in the Claude Description column only. Two staffs can be found: Staff of Striking and Staff of Thunder & Lightning.
+- **Turn Undead:** the handbook does not say what turned undead do, or for how long.
+- **Potions:** no doc says how long drinking one takes, or whether one can be given to a dying ally. An action for both is assumed.
+- **Magic items worn:** no doc says how many a character can use. One in each place on the body and two rings are assumed.
+- **Horn of Blasting:** no limit on uses and no damage type. **Ring of the Ram:** "save of 2d10 damage" is unclear. **Ring of Shocking Grasp:** no attack bonus. **Gem of Brightness** and **Robe of Scintillating Colors:** no number of uses.
+- The Cloak of the Manta Ray is in the sheet twice, as Uncommon B and Uncommon C.
 - The Monster Manual gives less XP for DL 21 (9,400) and DL 22 (11,000) than for DL 20 (11,200). They can appear at dungeon level 19.
 - High DLs have few monsters: 26 in total at DL 13 and up. High level results will rest on a handful of stat blocks.
 - Six magic items have no rarity or price, so they cannot drop: Mace of Disruption, Sun Blade, Sword of Quickness, Trident of Fish Command, Armor of Etherealness and Armor of Invulnerability.
@@ -344,7 +349,7 @@ If most parties die early, few will reach the high levels. The report always sho
 
 ## Results so far
 
-10,000 campaigns each, run on 2026-12-24 and 2026-12-25. No weapon or summoning spells, scrolls, potions or miscellaneous magic items, so these are not balance findings.
+10,000 campaigns each, run on 2026-12-24 and 2026-12-25. No weapon or summoning spells or scrolls, and potions and items with charges only in the last row, so these are not balance findings.
 
 | Rules | Reached level 2 | Level 5 | Level 8 | Level 10 |
 |---|---|---|---|---|
@@ -370,6 +375,11 @@ If most parties die early, few will reach the high levels. The report always sho
 | The same, with David's orders of rolls | 93% | 82% | 47% | 13% |
 | The same, with 4 to 5% Paladins and no more than half fighting classes | 93% | 81% | 45% | 12% |
 | The same, with 4 to 5% each of Barbarians and Rangers too, wanted by race | 93% | 81% | 48% | 13% |
+| The same, with Turn Undead | 93% | 81% | 49% | 16% |
+| The same, with potions and items with charges | 93% | 81% | 50% | 16% |
+
+**Wands**, if every party started with one (3,000 campaigns each, so a point or two either way is luck). Reached level 8, against 50% with none: Frost 59%, Fire 57%, Lightning 57%, Web 57%, Fear 56%, Entangle 55%, Magic Missiles 51%.
+
 No party reached level 20. Even with these rules, 39% of the parties that reach level 8 end there, 53% at level 9 and 66% at level 10. A drop is one level at most. In a trial of 1,500 campaigns where parties could keep dropping, 58% reached level 8 and 34% level 10, but by level 10 they were playing at dungeon level 3 or 4 on average and took 174 rooms to gain a level.
 
 The figures in the next paragraphs are from before the depth rules and Loot Tables v12. Groups are still the main cause of failure. A party at full hit points loses 0% of its fights with a group at dungeon level 1, 5% at level 10 and 20% at level 15. With the old rules for running it was 1%, 18% and 47%, and with the worksheet's group sizes before that 4%, 27% and 58%.
@@ -381,7 +391,7 @@ Over 5,000 campaigns each with the new way of rolling characters:
 - **Protection spells** help most: 24% of parties reach level 8 with them and 18% without.
 - **Changing class when a second high score turns up** helps a little: 71% reach level 5 with it and 69% without.
 
-Parties that start with a Barbarian or Paladin do best: 76% reach level 5, against 68% to 69% without one. Parties with a Thief do worst: 65% against 74%. Turn Undead, Wild Shape, Bardic Inspiration and Aura of Protection are not in yet, so Clerics, Druids, Bards and Paladins are weaker than they should be.
+Parties that start with a Barbarian or Paladin do best: 76% reach level 5, against 68% to 69% without one. Parties with a Thief do worst: 65% against 74%. That was before Turn Undead. Wild Shape, Bardic Inspiration and Aura of Protection are not in yet, so Druids, Bards and Paladins are weaker than they should be.
 
 What gear is worth, 10,000 campaigns each, before control spells:
 

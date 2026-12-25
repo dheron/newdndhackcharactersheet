@@ -18,6 +18,10 @@ export const SETTINGS = {
   multiclassTurn: 0.75,
   /** The first Dexterity that adds to AC, which a Barbarian doubles (David). */
   barbarianDex: 14,
+  /** A potion of healing is drunk below this share of hit points. */
+  drinkBelow: 0.35,
+  /** A Cleric or Paladin tries to turn undead when the chance is at least this. It costs an action and works once a fight. */
+  turnWorth: 0.1,
   /** A Paladin's Charisma must be this good (David). */
   paladinCha: 13,
   /** How often a player sets out for a class, where 1 is the usual (David: 4 to 5% each of Paladins, Rangers and Barbarians, and no more than half fighting classes). The numbers are Claude's. */

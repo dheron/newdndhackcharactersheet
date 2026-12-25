@@ -1,0 +1,145 @@
+{
+ "source": "Magic Items sheet (1iOCrP4QKd5_t5ehFvYIRJZMdxCvQ9IauelBIaplknV8), the six Misc tabs, read 2026-12-25",
+ "note": "Every item with a rarity, spelled as in the sheet. Items without one cannot be found.",
+ "tiers": {
+  "Common B": [
+   "Driftglobe",
+   "Quiver of Ehlonna",
+   "Bonfire Charm *needs new name"
+  ],
+  "Common C": [
+   "Sending Stones"
+  ],
+  "Uncommon A": [
+   "Gem of Brightness",
+   "Ring of Swimming",
+   "Ring of Sustenance",
+   "Ring of Jumping",
+   "Amulet of Proof Against Detection and Location",
+   "Mammoth Boots",
+   "Bracers of Brachiation",
+   "Circlet of Blasting"
+  ],
+  "Uncommon B": [
+   "Ring of Mind Shielding",
+   "Ring of Warmth",
+   "Ring of Water Walking",
+   "Boots of Striding and Springing",
+   "Cloak of Elvenkind",
+   "Cloak of the Manta Ray"
+  ],
+  "Uncommon C": [
+   "Rope of Climbing",
+   "Boots of the Winterlands",
+   "Cloak of the Manta Ray",
+   "Slippers of Climbing"
+  ],
+  "Uncommon D": [
+   "Goggles of Night",
+   "Lantern of Revealing",
+   "Pearl of Power",
+   "Ring of Human Influence",
+   "Brooch of Shielding",
+   "Cloak of Arachnida",
+   "Bracers of Archery",
+   "Gloves of Swimming and Climbing",
+   "Gloves of Thievery"
+  ],
+  "Rare A": [
+   "Dust of Disappearance",
+   "Stone of Good Luck (Luckstone)",
+   "Gloves of Missile Snaring",
+   "Hat of Disguise",
+   "Helm of Telepathy"
+  ],
+  "Rare B": [
+   "Ring of Feather Falling",
+   "Ring of the Ram",
+   "Cloak of Protection",
+   "Boots of Speed",
+   "Cape of the Mountebank",
+   "Cloak of the Bat",
+   "Hell Hound Cloak"
+  ],
+  "Rare C": [
+   "Ring of Chameleon Power",
+   "Ring of Shocking Grasp",
+   "Ring of Spell Storing",
+   "Ring of Resistance",
+   "Boots of Levitation",
+   "Cloak of Displacement",
+   "Belt of the Hellhound*",
+   "Bracers of Defense +2"
+  ],
+  "Rare D": [
+   "Horn of Blasting",
+   "Belt of Hill Giant Strength",
+   "Ring of Free Action",
+   "Amulet of Health",
+   "Boreal Pedant",
+   "Cloak of Boundless Spirit",
+   "Gauntlets of Ogre Power",
+   "Gauntlets of Dexterity",
+   "Headband of Intellect"
+  ],
+  "Very Rare A": [
+   "Ring of Telekinesis",
+   "Ring of Evasion",
+   "Watchful Helm"
+  ],
+  "Very Rare B": [
+   "Belt of Hill Stone Strength",
+   "Amulet Versus Undead",
+   "Robe of Scintillating Colors",
+   "Claws of the Umber Hulk"
+  ],
+  "Very Rare C": [
+   "Staff of Striking",
+   "Staff of Thunder & Lightning",
+   "Belt of Dwarvenkind",
+   "Winged Boots",
+   "Crystal Ball",
+   "Bracers of Defense +3"
+  ],
+  "Very Rare D": [
+   "Robe of Stars",
+   "Bracer of Flying Daggers"
+  ],
+  "Very Rare E": [
+   "Broom of Flying",
+   "Wings of Flying",
+   "Carpet of Flying",
+   "Ring of Regeneration"
+  ],
+  "Legendary A": [
+   "Manual of Bodily Health",
+   "Manual of Gainful Exercise",
+   "Manual of Quickness of Action",
+   "Tome of Clear Thought",
+   "Tome of Leadership and Influence",
+   "Tome of Understanding",
+   "Belt of Frost Giant Strength",
+   "Ring of Elemental Command",
+   "Sphere Of Annihilation"
+  ],
+  "Legendary C": [
+   "Ring of Invisibility",
+   "Ring of Three Wishes"
+  ],
+  "Legendary D": [
+   "Belt of Fire Giant Strength",
+   "Ring of Blinking",
+   "Bracers of Defense +4"
+  ],
+  "Legendary E": [
+   "Ring of Djinni Summoning",
+   "Cloak of Invisibility"
+  ],
+  "Artifact A": [
+   "Belt of Cloud Giant Strength"
+  ],
+  "Artifact C": [
+   "Belt of Storm Giant Strength"
+  ]
+ }
+}

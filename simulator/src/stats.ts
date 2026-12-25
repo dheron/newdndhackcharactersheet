@@ -5,14 +5,17 @@ import { ITEMS } from "./dungeon";
 import { GEAR } from "./magic";
 import { MONSTERS } from "./monsters";
 import { COMBAT_SPELLS } from "./spellbook";
-import { SPELLS } from "./spells";
+import { DEVICES, MISC, POTIONS } from "./devices";
+import { CASTS, SPELLS } from "./spells";
 
 export const LEVEL_FIELDS = [
   "reached", "ended", "rooms", "hours", "shortRests", "longRests", "roomFights", "wanderFights", "fled", "rounds",
   "downs", "deaths", "wipes", "monsterXp", "treasureXp", "coins", "itemValue", "armourSpend", "weaponSpend", "armourBought", "raiseSpend", "restDice", "restHp", "items", "unspent", "depth", "shallow",
 ] as const;
 export type LevelField = (typeof LEVEL_FIELDS)[number];
-export const MONSTER_FIELDS = ["fights", "count", "killed", "damage", "downs", "deaths", "wipes"] as const;
+export const MONSTER_FIELDS = ["fights", "count", "killed", "damage", "downs", "deaths", "wipes",
+  // Turn Undead: how often it was tried against one, and what came of it.
+  "prayedAt", "turned", "destroyed"] as const;
 export type MonsterField = (typeof MONSTER_FIELDS)[number];
 export const BUILD_FIELDS = ["made", "fights", "downs", "deaths", "damage", "taken", "kills"] as const;
 export type BuildField = (typeof BUILD_FIELDS)[number];
@@ -24,6 +27,13 @@ export type SpellField = (typeof SPELL_FIELDS)[number];
 
 export const GEAR_FIELDS = ["found", "turns", "hits", "damage", "extra", "kills", "procs", "tried", "useful", "ac", "fights", "wipes"] as const;
 export type GearField = (typeof GEAR_FIELDS)[number];
+
+/** Items with charges. held: fights with one in the party. uses: times it was used. gone: melted or burnt out. */
+export const THING_FIELDS = ["found", "held", "uses", "gone"] as const;
+export type ThingField = (typeof THING_FIELDS)[number];
+/** woke: characters brought back up from 0 hit points. */
+export const POTION_FIELDS = ["found", "drunk", "woke"] as const;
+export type PotionField = (typeof POTION_FIELDS)[number];
 
 /** What monsters do to characters. One line for each ability, then each damage spell, then each condition spell.
  * tries and failed: saves and checks. turns: actions characters lost. spoiled: spells lost to a failed Constitution check. */
@@ -68,10 +78,17 @@ export class Stats {
   fellDied = 0;
   finishedOff = 0;
   /** By spell: times cast, casts lost to a failed Constitution check, later uses, slot levels spent, and what it did. */
-  spell = Object.fromEntries(SPELL_FIELDS.map((f) => [f, new Array<number>(SPELLS.length).fill(0)])) as Record<SpellField, number[]>;
+  spell = Object.fromEntries(SPELL_FIELDS.map((f) => [f, new Array<number>(CASTS.length).fill(0)])) as Record<SpellField, number[]>;
   trick = Object.fromEntries(TRICK_FIELDS.map((f) => [f, new Array<number>(TRICKS).fill(0)])) as Record<TrickField, number[]>;
   /** Magic weapons and armour, by line of the Magic Items sheet. tried and useful: random characters offered one, and those it improves. */
   gear = Object.fromEntries(GEAR_FIELDS.map((f) => [f, new Array<number>(GEAR.length).fill(0)])) as Record<GearField, number[]>;
+  thing = Object.fromEntries(THING_FIELDS.map((f) => [f, new Array<number>(DEVICES.length).fill(0)])) as Record<ThingField, number[]>;
+  potion = Object.fromEntries(POTION_FIELDS.map((f) => [f, new Array<number>(POTIONS.length).fill(0)])) as Record<PotionField, number[]>;
+  /** Potions of a spell level at which no spell does anything here. */
+  dullPotions = 0;
+  /** Misc items found, by name, and lines of the loot tables with nothing in the sheet. */
+  misc = new Array<number>(MISC.length).fill(0);
+  miscBlanks = 0;
   /** Magic weapons and armour found by the time a party first reached a level, against what is expected by then.
    * Lines of 6: +1, +2, then +3 or better, weapon then armour. haulMet: parties with at least the expected number. */
   haul = new Array<number>(21 * 6).fill(0);
@@ -85,6 +102,9 @@ export class Stats {
   /** Fights in which nobody standing could hurt any enemy left, by monster. */
   useless = new Array<number>(MONSTERS.length).fill(0);
   revived = 0;
+  /** Turn Undead by Clerics, by Paladins and with an Amulet Versus Undead: attempts, and those that did something. */
+  turnTries = [0, 0, 0];
+  turnWorked = [0, 0, 0];
   /** Turned to stone or left mindless, and how many never came back. Cursed, and cured. */
   stoned = 0;
   stoneLost = 0;

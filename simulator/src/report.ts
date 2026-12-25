@@ -5,6 +5,7 @@ import { ABILITIES, HEX_NAMES, NOT_CAST, PARTLY, counted, covered } from "./abil
 import { LINES } from "./builds";
 import { ITEMS, RARITIES } from "./dungeon";
 import { EXPECTED, GEAR_LEVEL } from "./campaign";
+import { DEVICES, EMPTY_MISC, MISC, MISC_TIERS, NOT_BUILT, POTIONS, STAFF, STAFFS, WANDS } from "./devices";
 import { EMPTY_TIERS, GEAR, NO_PRICE, priceOf } from "./magic";
 import { MONSTERS } from "./monsters";
 import { COMBAT_SPELLS } from "./spellbook";
@@ -104,6 +105,12 @@ export function buildReport(d: ReportData): string {
   const thiefFights = LINES.reduce((t, b, i) => t + (b.classes.includes("Thief") ? all.build.fights[i]! : 0), 0);
   parts.push(`<p>The party surprised the monsters in ${pct(all.ambushFights, fights)} of fights and was surprised in ${pct(all.surprisedFights, fights)}. Thieves landed a Backstab in about 1 fight in ${all.backstabs ? Math.round(thiefFights / all.backstabs) : "0"}, for ${per(all.backstabDamage, all.backstabs)} damage on average.</p>`);
 
+  h("Turn Undead", "Turned undead run away. They count as beaten, with full XP: the handbook does not say what they do or for how long. Includes the level check.");
+  const undead = MONSTERS.filter((m) => m.type === "Undead");
+  const M = compare.monster;
+  parts.push(table(["Who", "Attempts", "Worked"], ["Clerics", "Paladins", "With an Amulet Versus Undead"].map((w, i) => [w, int(compare.turnTries[i]!), pct(compare.turnWorked[i]!, compare.turnTries[i]!)])));
+  parts.push(table(["Undead", "DL", "Met", "Faced a turning", "Turned", "Destroyed", "Share of all met"], undead.map((m) => [m.name, dlText(m.dl), int(M.count[m.id]!), int(M.prayedAt[m.id]!), int(M.turned[m.id]!), int(M.destroyed[m.id]!), pct(M.turned[m.id]! + M.destroyed[m.id]!, M.count[m.id]!)])));
+
   h("What failures share", "How often a fight wiped the party out, by how the fight began. This compares failures with fights that were won.");
   const rate = (label: string, f: number, w: number): Cell[] => [label, int(f), pct(w, f)];
   const size = [1, 2, 3, 4, 5].map((n) => [LEVELS.reduce((t, l) => t + all.sizeFights[l * 7 + n]!, 0), LEVELS.reduce((t, l) => t + all.sizeWipes[l * 7 + n]!, 0)] as const);
@@ -179,6 +186,24 @@ export function buildReport(d: ReportData): string {
   h("Protection spells", "Includes the level check. Helped counts attacks that would have hit without the spell, for those that raise AC, give disadvantage or make copies. For Shield it is hits and Magic Missiles stopped, for Stoneskin blows halved, for Death Ward deaths avoided, and for False Life hit points absorbed. Bless, Heroism, Aid, Prayer, Haste's extra attack and Greater Invisibility's advantage show up in the results, not here.");
   parts.push(spellTable(["Spell", "Level", "Casts", "Average slot", "Characters per cast", "Helped", "Helped per cast", "Damage", "Lost when hurt", "Not modelled"], SPELLS.flatMap((s, i) => (s.use !== "guard" ? [] : [[s.name, ths[s.level]!, int(casts(i)), per(X.slots[i]!, casts(i)), s.shelter!.who === "self" ? 1 : per(X.enemies[i]!, casts(i)), X.landed[i] ? int(X.landed[i]!) : "", X.landed[i] ? per(X.landed[i]!, casts(i)) : "", X.damage[i] ? int(X.damage[i]!) : "", X.spoiled[i] ? pct(X.spoiled[i]!, casts(i) + X.spoiled[i]!) : "", s.missing]]))));
 
+  h("Items with charges", "Found on the Misc lines of the loot tables, and worn by whoever's own attacks are worth least, or whoever they suit. Used when that beats the character's own attack. Item spells save against Magic Item and get no bonus from the wearer. Includes the level check.");
+  {
+    const H = compare.thing;
+    const Y = compare.spell;
+    const doing = (i: number) => [...DEVICES[i]!.powers, ...STAFF.flatMap((s) => (s.id === i ? s.powers : []))].map((p) => p.cast);
+    const over = (i: number, f: (cast: number) => number) => doing(i).reduce((t, x) => t + f(x), 0);
+    parts.push(spellTable(["Item", "Tier", "Found", "Fights with one", "Uses per 100 fights", "Damage per use", "Kills per 100 uses", "Enemy turns lost per use", "Not modelled"], DEVICES.filter((x) => x.tier !== null || H.held[x.id]! > 0).map((x) => {
+      const n = H.uses[x.id]! || over(x.id, (k) => Y.casts[k]!);
+      return [x.name, x.tier ?? "none", int(H.found[x.id]!), int(H.held[x.id]!), per(100 * n, H.held[x.id]!, 0), per(over(x.id, (k) => Y.damage[k]!), n), per(100 * over(x.id, (k) => Y.kills[k]!), n), per(over(x.id, (k) => Y.turns[k]!), n), x.missing];
+    })));
+    const O = compare.potion;
+    parts.push(`<h3>Potions</h3><p>Each holds one spell for one creature. Drinking one, or giving one to someone who is down or cannot act, takes an action. Only spells that do something in a fight are used, so potions here are at their best. ${int(compare.dullPotions)} more were of level 5 or 8, where no such spell does anything in a fight.</p>`);
+    parts.push(spellTable(["Potion", "Level", "Found", "Used", "Hit points per use", "Characters brought back up"], POTIONS.map((p) => [p.name, p.level, int(O.found[p.id]!), int(O.drunk[p.id]!), Y.healed[p.cast] ? per(Y.healed[p.cast]!, O.drunk[p.id]!) : "", O.woke[p.id] ? int(O.woke[p.id]!) : ""])));
+    const built = (n: string) => DEVICES.some((x) => x.name === n) || STAFFS.includes(n);
+    parts.push(`<p>The sheet has nothing for these lines of the loot tables: ${EMPTY_MISC.join(", ")}. They came up ${int(compare.miscBlanks)} times. Wands and most staffs have no rarity or price, so none can be found: ${WANDS.map((w) => w.name).join(", ")} are ready for when they do.</p>`);
+    parts.push(`<p>Found, but do nothing yet: ${esc(MISC.map((n, i) => ({ n, i })).filter((x) => !built(x.n) && compare.misc[x.i]! > 0).map((x) => `${x.n} (${MISC_TIERS[x.i]}, ${int(compare.misc[x.i]!)}${NOT_BUILT[x.n] ? `: ${NOT_BUILT[x.n]}` : ""})`).join("; "))}.</p>`);
+  }
+
   h("Spells ready", `Half the picks follow the build's priority and half are random. ${COMBAT_SPELLS.length} spells count as combat spells, and ${SPELLS.length} of them can be cast so far. Includes the level check.`);
   const ready = COMBAT_SPELLS.map((s, i) => ({ s, n: compare.spellReady[i]! })).sort((x, y) => x.n - y.n);
   const few = ready.filter((x) => x.n < 200);
@@ -234,11 +259,11 @@ export function buildReport(d: ReportData): string {
     const why = covered(m.name, a);
     if (typeof why === "string") reasons.set(why, (reasons.get(why) ?? new Set()).add(a.replace(/ \(.*/, "")));
   }
-  parts.push(`<ul><li>Scrolls, potions and miscellaneous magic items. Those found are counted and their value gives XP.</li>
+  parts.push(`<ul><li>Scrolls, and miscellaneous magic items that do not cast spells or have charges. Those found are counted and their value gives XP.</li>
 <li>Weapon and summoning spells. Casters carry them but never cast them.</li>
 ${[...new Set(Object.values(NOT_YET))].map((why) => `<li>Protection spells: ${esc(Object.keys(NOT_YET).filter((n) => NOT_YET[n] === why).join(", "))}: ${esc(why)}.</li>`).join("\n")}
 ${Object.entries(NOT_MODELLED).map(([s, why]) => `<li>${esc(s)}: ${esc(why)}.</li>`).join("\n")}
-<li>Turn Undead, Wild Shape, Bardic Inspiration, Aura of Protection, Divine Intervention, Dragonborn breath and other racial powers.</li>
+<li>Wild Shape, Bardic Inspiration, Aura of Protection, Divine Intervention, Dragonborn breath and other racial powers.</li>
 ${PARTLY.map((x) => `<li>${esc(x)}.</li>`).join("")}
 ${MONSTERS.filter((m) => m.note).map((m) => `<li>${esc(m.name)}: ${esc(m.note)}.</li>`).join("")}</ul>`);
 
@@ -269,6 +294,10 @@ ${MONSTERS.filter((m) => m.note).map((m) => `<li>${esc(m.name)}: ${esc(m.note)}.
 <li>Mage Armor, Barkskin, Aid, False Life, Stoneskin, Death Ward and Foresight are cast between fights and renewed when they run out, on whoever gains most, with a slot at most one level above the spell's own. AC spells do not add to Barkskin, which is a floor of 16.</li>
 <li>Shield is cast only on a hit that it turns into a miss, or on Magic Missile. A slot above 1st level is used only below half hit points. It shares the one reaction a round with Counterspell. A Wizard keeps its last slot for them.</li>
 <li>Other protection spells are cast in the fight, one for each caster, if an enemy would survive the caster's best attack spell, no control or area spell fits, it is the first two rounds (David), and the enemy is at or above the Primary DL or there are as many enemies as characters. They go on the front line first.</li>
+<li>Turn Undead takes an action, once a fight, when it has at least a ${100 * SETTINGS.turnWorth}% chance on something. The enemies with the lowest DL go first. Turned undead run away for good and count as beaten, with full XP: the handbook does not say what they do. While a Ghoul King stands, ghouls count as DL 5 (Monster Manual).</li>
+<li>Using a magic item is an action and takes effect at once, spells that take a minute included. Item spells save against Magic Item, except where the save is Death, and get nothing from the wearer. An item in the sheet that names no attack bonus uses the wearer's own.</li>
+<li>A character uses one item in each place on the body, and two rings. Charges come back at a long rest.</li>
+<li>A potion holds a random spell that helps one creature, of a level from Loot and Magic Item Economy, and only spells that do something in a fight are picked. Anyone in the party can reach any potion. Characters drink healing below ${100 * SETTINGS.drinkBelow}% of their hit points, and one protective potion in the first two rounds of a serious fight.</li>
 <li>Between fights the party uses Hit Dice first, then healing spells. A cautious party takes a long rest once half its spell slots are gone.</li>
 <li>The party pays for diamonds that are used up. Components that are not used up are ignored.</li>
 <li>A long rest restores all hit points, half the Hit Dice and all spell slots (David). On a short rest each character spends Hit Dice until they are nearly full or have none left.</li>

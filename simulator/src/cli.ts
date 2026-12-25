@@ -78,6 +78,14 @@ async function main(): Promise<void> {
   const protection = flag("protection") ?? "on";
   if (protection !== "on" && protection !== "off") throw new Error("--protection is on or off");
   if (protection === "off") options.noProtection = true;
+  const charges = flag("charges") ?? "on";
+  if (charges !== "on" && charges !== "off") throw new Error("--charges is on or off");
+  if (charges === "off") options.noCharges = true;
+  const give = flag("give");
+  if (give) options.give = give.split(",").map((s) => s.trim());
+  const turning = flag("turning") ?? "on";
+  if (turning !== "on" && turning !== "off") throw new Error("--turning is on or off");
+  if (turning === "off") options.noTurning = true;
   const party = flag("party");
   if (party) {
     options.party = party.split(",").map((id) => {

@@ -1,5 +1,6 @@
 // Magic weapons and armour, from the Weapons and Armour tabs of David's Magic Items sheet.
 // Rarity, price tier and numbers are the sheet's. Where the Description column is filled in, it wins over the Claude Description column.
+import { STAFF, build, type Device, type Thing } from "./devices";
 import tables from "../data/tables.json";
 import { classAllowsWeapon, isRangedWeapon } from "../../src/engine/equipment";
 import { armour, weapons, type ClassName } from "../../src/rules";
@@ -64,6 +65,12 @@ export interface Gear {
   elven?: boolean;
   tough?: boolean;
   coat?: boolean;
+  /** Found on the Misc lines of the loot tables, not the weapon lines. */
+  misc?: boolean;
+  /** Up to 3 charges a hit, each 1d6 force. */
+  strikes?: boolean;
+  /** Casts these once a day (devices.ts). */
+  casts?: Device[];
   /** What the simulator leaves out. */
   missing?: string;
 }
@@ -145,6 +152,10 @@ w("Artifact A", "Martial Weapon +5", MARTIAL, 5);
 w("Artifact A", "Simple Weapon +5", SIMPLE, 5);
 w("Artifact B", "Luck Blade", SWORD, 1, { saves: 1, missing: "the wishes" });
 w("Artifact C", "Holy Avenger", SWORD, 5, { only: "Paladin", extra: { dmg: [2, 10, "radiant"], only: ["Fiend", "Undead"] }, aura: true });
+
+// Listed with the wands and staffs.
+w("Very Rare C", "Staff of Striking", ["Quarterstaff"], 3, { misc: true, strikes: true, charges: 10 });
+w("Very Rare C", "Staff of Thunder & Lightning", ["Quarterstaff"], 2, { misc: true, casts: STAFF, extra: { dmg: [2, 6, "lightning"] }, missing: "stunning instead of the lightning damage" });
 
 const a = row("Armour");
 const SPELL = { missing: "the permanent level 1 spell" };
@@ -260,6 +271,8 @@ export interface Found {
   eaten: number;
   /** Its power for the day is spent. */
   used: boolean;
+  /** What it can cast, with the charges left. */
+  things: Thing[];
 }
 const TYPES = [...new Set(MONSTERS.map((m) => m.type))];
 const COLOURS = [...new Set(MONSTERS.filter((m) => m.type === "Dragon").flatMap((m) => /(White|Black|Blue|Green|Red)/.exec(m.name)?.[1] ?? []))];
@@ -268,12 +281,13 @@ const DRAGONFIRE = ["acid", "fire", "cold", "poison", "lightning"] as const;
 
 export function make(gear: Gear, dice: Dice): Found {
   const foe = gear.foe?.type === "random" ? dice.pick(TYPES) : gear.foe?.colour ? dice.pick(COLOURS) : gear.resistsOne ? dice.pick([...RESISTED]) : gear.cone ? dice.pick([...DRAGONFIRE]) : "";
-  return { gear, base: dice.pick(gear.bases), foe, charges: gear.coat ? 3 : (gear.charges ?? 0), eaten: 0, used: false };
+  return { gear, base: dice.pick(gear.bases), foe, charges: gear.coat ? 3 : (gear.charges ?? 0), eaten: 0, used: false, things: (gear.casts ?? []).map((d) => build(d, dice)) };
 }
 
 const TIERS = new Map<string, Gear[]>();
-for (const g of GEAR) TIERS.set(`${g.tier} ${g.kind}`, [...(TIERS.get(`${g.tier} ${g.kind}`) ?? []), g]);
+for (const g of GEAR) if (!g.misc) TIERS.set(`${g.tier} ${g.kind}`, [...(TIERS.get(`${g.tier} ${g.kind}`) ?? []), g]);
 export const tierOf = (tier: string, kind: Gear["kind"]) => TIERS.get(`${tier} ${kind}`) ?? [];
+export const gearByName = (name: string) => GEAR.find((g) => g.name === name);
 /** What a line of the loot tables turns into, such as "Uncommon Weapon B". Null for other lines, and for tiers with nothing in the sheet. */
 export function fromTable(name: string, dice: Dice): Found | null {
   const m = /^(.*) (Weapon|Armour) ([A-E])$/.exec(name);

@@ -7,7 +7,7 @@ import { MONSTERS, type Attack, type Monster, type Option } from "./monsters";
 import type { Dice } from "./rng";
 import { SETTINGS } from "./settings";
 import { HARD_TO_HIT, UNNATURAL, W, armouring, defence, lapse } from "./protect";
-import { SPELLS, rollPart, spellByName, type Damage, type Part, type Spell } from "./spells";
+import { CASTS, SPELLS, rollPart, spellByName, type Damage, type Part, type Spell } from "./spells";
 import type { Stats } from "./stats";
 
 export type Log = ((line: string) => void) | null;
@@ -193,7 +193,7 @@ export abstract class MonsterSide {
   private fair = (c: Character): boolean => reachable(c) && !(this.now?.state && this.spares(this.now, c));
   /** In an area of Silence. */
   private muted(f: Foe): boolean {
-    return f.lasting.some((l) => SPELLS[l.id]!.name === "Silence");
+    return f.lasting.some((l) => CASTS[l.id]!.name === "Silence");
   }
   /** Rounds of wind or water that spoil arrows. */
   protected gale = 0;
@@ -1680,7 +1680,7 @@ export abstract class MonsterSide {
       const t = this.spellbound(f);
       if (!t) return;
       const ends = (level: number) => level <= Math.max(3, slot) || dice.d(20) < Math.max(f.def.int, f.def.wis) - level;
-      if (t.held && ends(SPELLS[t.heldBy]!.level)) t.held = null;
+      if (t.held && ends(CASTS[t.heldBy]!.level)) t.held = null;
       this.free(t, (g) => ends(g.level));
       this.say(`${t.label} is ${t.state ? `still ${gripNames(t.state)}` : "free"}`);
       return;

@@ -89,7 +89,7 @@ export function save(c: Character, kind: SaveKind | "item", mod: number, x: Pick
   const t = c.saves[kind];
   let n = t.bonus + mod - c.weak;
   if (x.tag) {
-    n += c.ward[x.tag] ?? 0;
+    n += (c.ward[x.tag] ?? 0) + (c.charm[x.tag] ?? 0);
     if (kind === "spell" && (x.tag === "mind" || x.tag === "charm" || x.tag === "fear" || x.tag === "sleep")) n += c.bonuses.mindSpellSave;
   }
   if (c.state & C.BANED) n -= dice.d(4);

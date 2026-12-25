@@ -1,12 +1,14 @@
 // One campaign: a random party from level 1 until everyone reaches level 20 or everyone is dead.
 import { spells } from "../../src/rules";
-import { dieWorth, fillSlots, nearlyUp, regainDice, spendDie, xpFor, bestArmour, buyWeapon, drainStrength, equip, gain, levelUp, newCharacter, nextWeapon, outfit, refresh, slotsOf, strip, wear, type Character } from "./character";
-import { GEAR, fromTable, make, ofRarity, type Found, type Gear } from "./magic";
+import { dieWorth, fillSlots, nearlyUp, regainDice, spendDie, xpFor, bestArmour, buyWeapon, drainStrength, equip, gain, handOut, levelUp, newCharacter, nextWeapon, outfit, refresh, slotsOf, strip, wear, type Character } from "./character";
+import { GEAR, fromTable, gearByName, make, ofRarity, type Found, type Gear } from "./magic";
 import { COIN_SETS, MAX_DUNGEON_LEVEL, emptyRoomDl, primaryDl, topDl, rollCoins, rollEncounter, rollItems, rollRoom, rollWandering, type Encounter, type FightKind, type Item } from "./dungeon";
 import { mends, save } from "./conditions";
 import { Fight, magicOn, slotFor, type Log } from "./fight";
 import { SPELLS, spellByName } from "./spells";
 import { W, defence, lapse, mageGain, shelter } from "./protect";
+import { DEVICES, STAFFS, build, deviceByName, miscItem, potion, recharge, type Device, type Potion, type Thing } from "./devices";
+import tables from "../data/tables.json";
 import { Dice } from "./rng";
 import { combatSpellId, type Book } from "./spellbook";
 import { SETTINGS, STYLES, type Style } from "./settings";
@@ -42,10 +44,19 @@ export interface Options {
   noArmour?: boolean;
   /** Casters keep no protection spells up between fights and cast none in them, to compare with. */
   noProtection?: boolean;
+  /** Nobody uses potions or items with charges, to compare with. */
+  noCharges?: boolean;
+  /** Every party starts with these items, by name. */
+  give?: string[];
+  /** Nobody turns undead, to compare with. */
+  noTurning?: boolean;
   /** Build ids for a fixed party; random when missing. */
   party?: number[];
 }
 
+const PRICES = tables.prices as Record<string, number>;
+/** Wands have no price in the sheet, so they give way to anything that has. */
+const priceOfThing = (d: Device) => (d.tier ? PRICES[d.tier]! : 1);
 const KIND_NAMES = ["single monster", "group", "boss and minions"];
 
 /** Classes with Remove Curse, a 3rd level spell, on their list. */
@@ -62,6 +73,9 @@ export class Campaign {
   private spareArmour = new Map<string, number>();
   /** Magic weapons and armour nobody is using. */
   private stash: Found[] = [];
+  /** Items with charges nobody is using, and the potions. */
+  private pile: Thing[] = [];
+  private bag: Potion[] = [];
   private hours = 0;
   /** Magic weapons and armour found so far: +1, +2, then +3 or better, weapon then armour. */
   private readonly haul = [0, 0, 0, 0, 0, 0];
@@ -90,16 +104,23 @@ export class Campaign {
   constructor(public stats: Stats, readonly options: Options = {}) {
     this.fight = new Fight(this.dice, !options.noRetreat);
     this.fight.unprotected = options.noProtection ?? false;
+    this.fight.unturning = options.noTurning ?? false;
   }
 
   run(seed: number, style: Style, log: Log = null): Result {
     const { dice, stats } = this;
     dice.seed(seed);
-    Object.assign(this, { party: [], gold: 0, spent: 0, hoard: 0, hours: 0, restedAt: -999, wary: false, flights: 0, missing: 0, bodies: [], stash: [], roomsSince: 0, failure: null, seed, rooms: 0, style, log });
+    Object.assign(this, { party: [], gold: 0, spent: 0, hoard: 0, hours: 0, restedAt: -999, wary: false, flights: 0, missing: 0, bodies: [], stash: [], pile: [], bag: [], roomsSince: 0, failure: null, seed, rooms: 0, style, log });
     this.spareArmour.clear();
     this.haul.fill(0);
     for (let i = 0; i < SETTINGS.partySize; i++) this.join(this.options.party?.[i]);
     this.climbing = false;
+    for (const name of this.options.give ?? []) {
+      const d = deviceByName.get(name);
+      if (!d) throw new Error(`Unknown item "${name}". Items: ${DEVICES.map((x) => x.name).join(", ")}`);
+      this.pile.push(build(d, dice));
+    }
+    this.shareThings();
     this.shop(1);
     if (this.options.startLevel) this.climb(this.options.startLevel);
     stats.campaigns++;
@@ -153,9 +174,12 @@ export class Campaign {
       this.rooms++;
       this.roomsSince++;
       this.hours += SETTINGS.hoursPerRoom;
+      const before = this.averageLevel();
       this.room(this.dungeonLevel());
       if (this.rooms % SETTINGS.roomsPerCheck === 0) this.wander(1);
       this.recover();
+      // Potions get used up on the way: only those from the last level are left.
+      if (this.averageLevel() > before && this.averageLevel() < target) this.bag.length = 0;
     }
     this.climbing = false;
     this.stats = stats;
@@ -245,7 +269,7 @@ export class Campaign {
     dice.seed(seed * GEAR.length + g.id);
     const level = GEAR_LEVEL[g.rarity]!;
     for (let tries = 0; ; tries++) {
-      Object.assign(this, { party: [], gold: 0, spent: 0, hoard: 0, hours: 0, restedAt: -999, wary: false, flights: 0, missing: 0, bodies: [], stash: [], roomsSince: 0, failure: null, seed, rooms: 0, style: STYLES[seed % 2]!, log: null });
+      Object.assign(this, { party: [], gold: 0, spent: 0, hoard: 0, hours: 0, restedAt: -999, wary: false, flights: 0, missing: 0, bodies: [], stash: [], pile: [], bag: [], roomsSince: 0, failure: null, seed, rooms: 0, style: STYLES[seed % 2]!, log: null });
       for (let i = 0; i < SETTINGS.partySize; i++) this.join();
       this.raise(level);
       const item = make(g, dice);
@@ -364,6 +388,12 @@ export class Campaign {
       last = m.id;
     }
     fight.gold = this.gold;
+    fight.bag = this.bag;
+    for (const c of party) {
+      for (const t of c.things) stats.thing.held[t.device.id]!++;
+      const staff = c.main.item?.things[0];
+      if (staff) stats.thing.held[staff.device.id]!++;
+    }
     // Judged by the party, not the depth: a party that has dropped back does not run from small monsters.
     const strength = Math.max(level, this.lowestLevel());
     fight.tooStrong = [topDl(strength), primaryDl(strength)];
@@ -457,7 +487,7 @@ export class Campaign {
           if (this.fight.beyond.includes(c)) this.stats.gearLost += magicOn(c);
           else {
             this.stats.gearKept += magicOn(c);
-            this.stash.push(...strip(c));
+            this.salvage(c);
             found = true;
           }
         } else this.bodies.push(c);
@@ -472,19 +502,42 @@ export class Campaign {
     }
     if (found) this.shareOut(this.stash.splice(0));
   }
+  /** Takes everything magic from someone who is gone. */
+  private salvage(c: Character): void {
+    this.stash.push(...strip(c));
+    this.pile.push(...c.things.splice(0));
+    refresh(c);
+  }
+  private shareThings(): void {
+    if (this.pile.length) handOut(this.party, this.pile, priceOfThing, this.log && ((c, t) => this.log!(`  ${c.build.name} takes the ${t.device.name}`)));
+  }
+  /** A Pearl of Power gives back the highest slot it can, once a day. */
+  private recall(): void {
+    for (const c of this.party) for (const t of c.things) {
+      if (!t.device.recalls || t.charges < 1 || c.hp <= 0) continue;
+      let from: Book | null = null;
+      let at = -1;
+      for (const b of c.two ? [c, c.two] : [c]) for (let i = 0; i < Math.min(t.device.recalls, b.slots.length); i++) if (b.slots[i]! < b.slotsMax[i]! && i > at) [from, at] = [b, i];
+      if (!from) continue;
+      from.slots[at]!++;
+      t.charges--;
+      this.stats.thing.uses[t.device.id]!++;
+      if (this.log) this.log(`  ${c.build.name} recalls a level ${at + 1} spell with the Pearl of Power`);
+    }
+  }
   /** Gives up on a body the party has, and keeps what it had on. */
   private part(c: Character): false {
     this.missing++;
     const magic = c.worn.armour !== null;
     this.stats.gearKept += magicOn(c);
-    this.stash.push(...strip(c));
+    this.salvage(c);
     if (c.armour && !magic) this.spareArmour.set(c.armour, (this.spareArmour.get(c.armour) ?? 0) + 1);
     return false;
   }
 
   private lose(c: Character): void {
     this.missing++;
-    this.stash.push(...strip(c));
+    this.salvage(c);
     this.stats.stoneLost++;
     if (this.log) this.log(`  ${c.build.name} is lost as a statue`);
   }
@@ -538,7 +591,7 @@ export class Campaign {
       this.fight.die(c, this.stats, MONSTERS[c.cursedBy] ?? null, this.log);
       this.stats.level.deaths[this.averageLevel()]!++;
       this.missing++;
-      this.stash.push(...strip(c));
+      this.salvage(c);
     }
     this.party = this.party.filter((c) => !c.dead);
   }
@@ -560,6 +613,34 @@ export class Campaign {
     for (const i of items) {
       value += i.value;
       stats.itemsFound[i.id]!++;
+      if (/ Potion$/.test(i.name)) {
+        const p = potion(i.rarity, dice);
+        if (!p) stats.dullPotions++;
+        else {
+          stats.potion.found[p.id]!++;
+          if (!this.options.noItems && !this.options.noCharges) this.bag.push(p);
+          if (this.log) this.log(`  Found: potion of ${p.name}`);
+        }
+        continue;
+      }
+      if (/ Misc /.test(i.name)) {
+        const m = miscItem(i.name, dice);
+        if (!m) {
+          stats.miscBlanks++;
+          continue;
+        }
+        stats.misc[m.id]!++;
+        if (this.log) this.log(`  Found: ${m.name}`);
+        const off = this.options.noItems || this.options.noCharges;
+        const staff = STAFFS.includes(m.name) ? gearByName(m.name)! : null;
+        const d = deviceByName.get(m.name);
+        if (d) stats.thing.found[d.id]!++;
+        if (staff) {
+          stats.gear.found[staff.id]!++;
+          if (!off && this.options.only !== "Armour") fresh.push(make(staff, dice));
+        } else if (d && !off) this.pile.push(build(d, dice));
+        continue;
+      }
       if (this.options.noItems || !/ (Weapon|Armour) /.test(i.name) || (this.options.only && !i.name.includes(` ${this.options.only} `))) continue;
       const item = fromTable(i.name, dice);
       if (!item) stats.blanks++;
@@ -582,6 +663,7 @@ export class Campaign {
   }
 
   private shareOut(items: Found[]): void {
+    this.shareThings();
     if (items.length) outfit(this.party, items, this.stash, this.log && ((c, item) => this.log!(`  ${c.build.name} takes the ${called(item)}`)));
   }
 
@@ -638,6 +720,7 @@ export class Campaign {
   /** Resting between rooms. False if wandering monsters wipe the party out. */
   private recover(): boolean {
     const { style } = this;
+    this.recall();
     this.layHands();
     for (;;) {
       if (this.party.length < SETTINGS.partySize || this.below(style.longRestBelow, true) || this.slotsUsed() >= style.longRestAtSlotsUsed || this.levelWaiting()) return this.longRest();
@@ -831,9 +914,20 @@ export class Campaign {
       if (c.build.cls === "Paladin") c.layOnHands = 5 * c.level;
       fillSlots(c);
       if (c.weak > 0) c.weak--;
+      for (const t of c.things) recharge(t, this.dice);
       for (const item of Object.values(c.worn)) {
         if (!item) continue;
+        // A Staff of Striking whose last charge went badly is a plain quarterstaff now.
+        if (item.gear.strikes) {
+          if (item.used) {
+            for (const k in c.worn) if (c.worn[k as keyof typeof c.worn] === item) c.worn[k as keyof typeof c.worn] = null;
+            refresh(c);
+            continue;
+          }
+          item.charges = Math.min(10, item.charges + this.dice.d(6) + 4);
+        }
         item.used = false;
+        for (const t of item.things) recharge(t, this.dice);
         if (item.gear.coat) item.charges = Math.min(3, item.charges + this.dice.d(3));
       }
     }

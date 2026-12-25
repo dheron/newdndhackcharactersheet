@@ -25,11 +25,11 @@ export interface Spell {
   /** Separate attacks or darts, and more for each higher slot. */
   rays: number;
   upRays: number;
-  save: SaveKind | null;
+  save: SaveKind | "item" | null;
   half: boolean;
   parts: Part[];
   /** A second effect on the same targets: Ice Knife's burst, Storm Sphere's winds. */
-  burst: { save: SaveKind; parts: Part[] } | null;
+  burst: { save: SaveKind | "item"; parts: Part[] } | null;
   /** Damage on the target's next turn, only if it was hit or failed its save  */
   after: { parts: Part[] } | null;
   /** Goes on hurting the target at the end of its turns: until a save, or until it spends an action, or neither. */
@@ -37,7 +37,7 @@ export interface Spell {
   /** An area that stays in place. Each creature in it has a 50% chance a turn to leave (David).
    * when: it hurts at the start or the end of a creature's turn. now: it also hurts on appearing. ram: moving it hurts too.
    * parts and save: for later turns, where they differ from the first. grows: Acid Storm's damage by round. */
-  stays: { when: "start" | "end"; now: boolean; ram: boolean; save: SaveKind | null; parts: Part[]; grows: boolean } | null;
+  stays: { when: "start" | "end"; now: boolean; ram: boolean; save: SaveKind | "item" | null; parts: Part[]; grows: boolean } | null;
   /** Holds the target, which spends its actions on Strength (or Dexterity) checks to get free. ACTION: one action, no check. */
   holds: "STR" | "STRDEX" | "ACTION" | null;
   /** The caster can do it again on later turns, using its action or for free. */
@@ -58,6 +58,8 @@ export interface Spell {
   cure: { gold: number; stone: boolean } | null;
   /** What the simulator leaves out. */
   missing: string;
+  /** Cast by a magic item. attack: the bonus on its attack rolls, or the wearer's own. breath: not a spell at all. */
+  item?: { attack: number | "own"; breath: boolean; potion: boolean };
 }
 type Over = Partial<Omit<Spell, "again" | "lasts" | "after" | "stays">> & {
   stays?: Partial<NonNullable<Spell["stays"]>>;
@@ -313,6 +315,8 @@ export const NOT_YET: Record<string, string> = {
   ...Object.fromEntries(["Sanctuary", "Invisibility", "Protection from Poison", "Warding Bond", "Beacon of Hope", "Blink", "Intellect Fortress", "Protection from Energy", "Protection from Normal Missiles", "Aura of Life", "Aura of Purity", "Freedom of Movement", "Minor Globe of Invulnerability", "Circle of Power", "Dispel Evil and Good", "Mislead", "Globe of Invulnerability", "Heroes' Feast", "Primordial Ward", "Mass Invisibility", "Mind Blank", "Shapechange"].map((n) => [n, "not built yet"])),
 };
 
+/** The class spells, then those that magic items cast (devices.ts adds them). Fights use this list. */
+export const CASTS: Spell[] = [...SPELLS];
 export const spellByName = new Map(SPELLS.map((s, i) => [s.name, i]));
 /** Damage, healing and control spells that are not modelled, and why. */
 export const NOT_MODELLED: Record<string, string> = {

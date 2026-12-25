@@ -1,0 +1,171 @@
+// Potions, wands and other magic items that cast spells or have charges, from the Magic Items sheet.
+// Weapons and armour are in magic.ts. Item spells are kept apart from the class spells: they save against Magic Item,
+// have no caster's bonus behind them, and take effect at once.
+import tables from "../data/tables.json";
+import misc from "../data/misc-items.json";
+import type { Dice } from "./rng";
+import { CASTS, SPELLS, spellByName, type Damage, type Part, type SaveKind, type Spell } from "./spells";
+
+export type Place = "head" | "neck" | "body" | "back" | "waist" | "ring" | "held";
+/** What an item does with some of its charges. cast: a place in CASTS. */
+export interface Power { cast: number; slot: number; cost: number }
+export interface Device {
+  id: number;
+  name: string;
+  /** Rarity and letter. Null for wands and staffs, which have no price in the sheet, so none can be found. */
+  tier: string | null;
+  place: Place;
+  /** Charges when full: a number, or dice and a bonus. 0: no limit. */
+  charges: number | readonly [number, number, number];
+  /** Charges back at dawn: all, dice and a bonus, or none. */
+  back: "all" | "none" | readonly [number, number, number];
+  /** Spending the last charge destroys it on a d20 roll of 1. */
+  melts?: boolean;
+  powers: Power[];
+  resists?: Damage;
+  /** Bonus to every save, and to saves against fire. */
+  saves?: number;
+  fire?: number;
+  poison?: number;
+  /** Fire damage added to melee hits, one d6. */
+  hellfire?: boolean;
+  /** Cannot be taken off. */
+  cursed?: boolean;
+  /** Turns undead as a Cleric of the wearer's level. */
+  turns?: boolean;
+  /** Gives back a spent slot of up to this level. */
+  recalls?: number;
+  /** What the simulator leaves out, or has had to assume. */
+  missing: string;
+}
+export interface Thing { device: Device; charges: number }
+export const DEVICES: Device[] = [];
+export const deviceByName = new Map<string, Device>();
+
+type Item = NonNullable<Spell["item"]>;
+/** Magic Item comes before every kind of save but Death on the handbook's list. */
+const vsItem = (k: SaveKind | null) => (k === null || k === "death" ? k : ("item" as const));
+/** A class spell as an item casts it. Returns its place in CASTS. */
+function from(name: string, over: Partial<Spell> = {}, item: Partial<Item> = {}): number {
+  const s = SPELLS[spellByName.get(name)!]!;
+  CASTS.push({
+    ...s, save: vsItem(s.save as SaveKind | null), again: s.control ? null : s.again,
+    burst: s.burst && { ...s.burst, save: vsItem(s.burst.save as SaveKind)! },
+    stays: s.stays && { ...s.stays, save: vsItem(s.stays.save as SaveKind | null) },
+    item: { attack: "own", breath: false, potion: false, ...item }, ...over,
+  });
+  return CASTS.length - 1;
+}
+const D = (n: number, s: number, type: Damage): Part => ({ n, s, flat: 0, type, up: 0, per: 1 });
+/** Something an item does that is not a spell: a cone of fire, a blow. */
+const breath = (name: string, area: boolean, half: boolean, part: Part, save: Spell["save"] = "item") =>
+  from("Shatter", { name, level: 0, area, half, save, parts: [part], weakTo: [], missing: "" }, { breath: true });
+
+const add = (name: string, tier: string | null, place: Place, charges: Device["charges"], back: Device["back"], powers: [cast: number, slot: number, cost: number][], more: Partial<Device> = {}) => {
+  const d: Device = { id: DEVICES.length, name, tier, place, charges, back, powers: powers.map(([cast, slot, cost]) => ({ cast, slot, cost })), missing: "", ...more };
+  DEVICES.push(d);
+  deviceByName.set(name, d);
+};
+add("Circlet of Blasting", "Uncommon A", "head", 1, "all", [[from("Scorching Ray", {}, { attack: 5 }), 2, 1]]);
+add("Pearl of Power", "Uncommon D", "held", 1, "all", [], { recalls: 3 });
+add("Ring of Human Influence", "Uncommon D", "ring", 3, "all", [[from("Charm Person"), 1, 1]]);
+add("Cloak of Arachnida", "Uncommon D", "back", 1, "all", [[from("Web"), 2, 1]], { poison: 2, missing: "ignoring webs and climbing" });
+add("Helm of Telepathy", "Rare A", "head", 1, "all", [[from("Suggestion"), 3, 1]], { missing: "reading thoughts" });
+add("Ring of the Ram", "Rare B", "ring", 3, [1, 3, 0], [[breath("Ram", false, false, D(2, 10, "force")), 0, 1]], { missing: 'the push. The sheet says "save of 2d10 damage": a save is taken to stop all of it' });
+add("Hell Hound Cloak", "Rare B", "back", 3, "all", [[breath("Fire breath", true, true, D(4, 6, "fire")), 0, 1]], { fire: 2 });
+add("Belt of the Hellhound*", "Rare C", "waist", 1, "all", [[breath("Fire breath", true, true, D(6, 6, "fire"), "blast"), 0, 1]], { hellfire: true, cursed: true, missing: "turning to ash after death" });
+add("Ring of Shocking Grasp", "Rare C", "ring", 0, "none", [[from("Shocking Grasp"), 1, 0]], { missing: "stopping reactions. The attack uses the wearer's own bonus: the sheet gives none" });
+add("Boreal Pedant", "Rare D", "neck", 8, [1, 6, 2], [[from("Charm Person"), 1, 1], [from("Color Spray"), 1, 1], [from("Hypnotic Pattern"), 3, 3], [from("Ice Storm"), 4, 4]], { resists: "cold", melts: true });
+add("Horn of Blasting", "Rare D", "held", 0, "none", [[breath("Blast", true, true, D(5, 6, "force")), 0, 0]], { missing: "deafness. Only the Claude Description says what it does: no limit on uses, and no damage type, so force is assumed" });
+add("Amulet Versus Undead", "Very Rare B", "neck", 0, "none", [], { turns: true });
+add("Staff of Thunder & Lightning", "Very Rare C", "held", 2, "all", [], { missing: "stunning instead of the lightning damage" });
+add("Robe of Stars", "Very Rare D", "body", 6, [1, 6, 0], [[from("Magic Missile"), 5, 1]], { saves: 1, missing: "the Astral Plane" });
+/** In the hands of whoever has the staff: each once a day. */
+export const STAFF: Device[] = [
+  { ...deviceByName.get("Staff of Thunder & Lightning")!, charges: 1, powers: [{ cast: from("Lightning Bolt"), slot: 3, cost: 1 }] },
+  { ...deviceByName.get("Staff of Thunder & Lightning")!, charges: 1, powers: [{ cast: from("Thunderwave"), slot: 1, cost: 1 }] },
+];
+// Wands. The charges are David's; what a charge does is in the Claude Description column only.
+const WAND = [1, 20, 80] as const;
+const SIX = (type: Damage) => ({ parts: [D(6, 6, type)] });
+const wand = (name: string, powers: [number, number, number][], missing = "") => add(name, null, "held", WAND, "none", powers, { missing });
+wand("Wand of Entangle", [[from("Entangle"), 1, 1]]);
+wand("Wand of Fear", [[from("Fear"), 3, 1]]);
+wand("Wand of Fire", [[from("Fireball", SIX("fire")), 3, 1], [from("Wall of Fire"), 4, 1]]);
+wand("Wand of Frost", [[from("Cone of Cold", SIX("cold")), 5, 1], [from("Ice Storm"), 4, 1], [from("Wall of Ice"), 6, 1]]);
+wand("Wand of Lightning", [[from("Lightning Bolt", SIX("lightning")), 3, 1]]);
+wand("Wand of Magic Missiles", [[from("Magic Missile"), 1, 3]], "how many missiles an action fires: three, as the spell, for three charges");
+wand("Wand of Web", [[from("Web"), 2, 1]]);
+export const WANDS = DEVICES.filter((d) => d.tier === null);
+
+export function build(device: Device, dice: Dice): Thing {
+  const c = device.charges;
+  return { device, charges: typeof c === "number" ? c : dice.roll(c[0], c[1]) + c[2] };
+}
+/** Dawn. */
+export function recharge(t: Thing, dice: Dice): void {
+  const { charges, back } = t.device;
+  if (back === "none" || typeof charges !== "number") return;
+  t.charges = back === "all" ? charges : Math.min(charges, t.charges + dice.roll(back[0], back[1]) + back[2]);
+}
+
+// ---- Every item in the Misc tabs with a rarity ----
+
+const LISTS = misc.tiers as Record<string, string[]>;
+export const MISC = Object.values(LISTS).flat();
+const miscId = new Map<string, number>(Object.entries(LISTS).flatMap(([tier, names]) => names.map((n) => [`${tier}|${n}`, 0] as [string, number])));
+[...miscId.keys()].forEach((k, i) => miscId.set(k, i));
+/** In step with MISC: the tier of each. */
+export const MISC_TIERS = [...miscId.keys()].map((k) => k.split("|")[0]!);
+/** Weapons listed among the staffs. */
+export const STAFFS = ["Staff of Striking", "Staff of Thunder & Lightning"];
+/** Items that cast spells or have charges and are not built, and why. The rest of the list is for later. */
+export const NOT_BUILT: Record<string, string> = {
+  "Gem of Brightness": "no number of charges",
+  "Ring of Spell Storing": "needs casters to fill it: not built yet",
+  "Robe of Scintillating Colors": "no number of uses, and no length for the stun",
+  "Cloak of Boundless Spirit": "not built yet",
+  "Cape of the Mountebank": "Dimension Door does nothing without a map",
+  "Dust of Disappearance": "invisibility that ends on an attack: running already works",
+  "Hat of Disguise": "no use in a fight",
+  Driftglobe: "no use in a fight",
+  "Crystal Ball": "no use in a fight",
+  "Watchful Helm": "invisible enemies are not tracked",
+  "Ring of Telekinesis": "only moves objects",
+  "Ring of Three Wishes": "a wish can do anything",
+  "Ring of Djinni Summoning": "summoning is not built yet",
+};
+/** What "Rare Misc B" turns into: a name and its place in MISC. Null when the sheet has nothing of that tier. */
+export function miscItem(line: string, dice: Dice): { id: number; name: string } | null {
+  const m = /^(.*) Misc ([A-E])$/.exec(line)!;
+  const tier = `${m[1]} ${m[2]}`;
+  const list = LISTS[tier];
+  if (!list?.length) return null;
+  const name = dice.pick(list);
+  return { id: miscId.get(`${tier}|${name}`)!, name };
+}
+export const EMPTY_MISC = Object.values(tables.items as unknown as Record<string, [string, number][]>).flat().filter(([n, share]) => share > 0 && / Misc /.test(n) && !LISTS[n.replace(" Misc", "")]?.length).map(([n]) => n);
+
+// ---- Potions ----
+
+/** Spell levels of a potion by rarity: the potion lines of Tables A to E in Loot and Magic Item Economy, with their shares of the d100. */
+export const POTION_LEVELS: [level: number, share: number][][] = [
+  [[1, 8], [2, 8]], [[2, 4], [3, 12], [4, 8]], [[4, 10], [5, 10]], [[5, 8], [6, 20], [7, 14]], [[7, 8], [8, 16]],
+];
+export interface Potion { id: number; name: string; level: number; cast: number }
+/** Spells for one creature (Potion Making) that do something for whoever drinks them in a fight. */
+export const POTIONS: Potion[] = [
+  "Cure Wounds", "False Life", "Heroism", "Mage Armor", "Protection from Evil and Good", "Shield of Faith",
+  "Barkskin", "Blur", "Lesser Restoration", "Mirror Image", "Haste", "Death Ward", "Fire Shield", "Greater Invisibility", "Stoneskin", "Heal", "Regenerate", "Foresight",
+].map((name, id) => {
+  const over: Partial<Spell> = name === "Regenerate" ? { heal: { n: 4, s: 8, flat: 15, up: 0, upFlat: 0, all: false, full: false } } : {};
+  return { id, name, level: SPELLS[spellByName.get(name)!]!.level, cast: from(name, over, { potion: true }) };
+});
+/** A potion of this rarity. Null when no spell of its level does anything here. */
+export function potion(rarity: number, dice: Dice): Potion | null {
+  const rows = POTION_LEVELS[rarity]!;
+  let n = dice.next() * rows.reduce((t, r) => t + r[1], 0);
+  const level = rows.find((r) => (n -= r[1]) < 0)![0];
+  const list = POTIONS.filter((p) => p.level === level);
+  return list.length ? dice.pick(list) : null;
+}
