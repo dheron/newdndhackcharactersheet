@@ -40,6 +40,23 @@ Found of expected, 1,000 unbeaten parties under the current rules:
 | 15 | 14.8 of 8 | 6.9 of 5 | 3.6 of 3 | 8.5 of 4 | 5.6 of 4 | 2.7 of 1 |
 | 20 | 15.9 of 8 | 10.3 of 5 | 11.1 of 5 | 9.7 of 4 | 6.6 of 4 | 9.5 of 3 |
 
+### Early artifacts
+
+v12 lists artifacts on empty room rows from dungeon level 9, and other rows from DL 11. In v10 the first were at 13. Rolls can also climb there through the 4% "Roll on the next table" lines, and v12's Very Rare items from DL 4 give the climb a head start. With v12 as written, 6.4% of parties have seen an artifact by the end of level 10 (v10: 1.2%). One early artifact is worth several levels, because its price counts as XP.
+
+David approved two limits. They are in the simulator but not in the sheet yet:
+
+1. No artifacts on rows below 13. Their share goes to Legendary (Claude's choice).
+2. A roll climbs one rarity at most, and never into Artifact on a row below 13.
+
+The item value per room falls as a result, so Loot Tables v12 and Coin Tables v3 no longer add up to the implied total at these levels:
+
+| Dungeon level | 1 to 6 | 7 and 8 | 9 | 10 | 11 | 12 | 13 | 14 and up |
+|---|---|---|---|---|---|---|---|---|
+| Item value per room | -3% | -5% | -18% | -12% | -11% | -9% | -5% | -1% or less |
+
+The tables above were measured before these limits and before the newer rules for choosing a class (41% multiclass characters). With both, unbeaten parties have 12.2 of 8 weapons of +1 by level 10.
+
 # Findings on Loot Tables v10
 
 ## Summary

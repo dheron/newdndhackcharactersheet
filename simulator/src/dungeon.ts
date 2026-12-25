@@ -1,5 +1,6 @@
 // Rooms, monsters and treasure, rolled on the DM SIM Worksheet's tables.
 import tables from "../data/tables.json";
+import { SETTINGS } from "./settings";
 import { BY_DL, type Monster } from "./monsters";
 import { cumulative, type Dice } from "./rng";
 
@@ -87,13 +88,25 @@ const itemTables = RARITIES.map((rarity, r) => {
 });
 const rarityRows = new Map<string, number[]>();
 for (const [kind, rows] of Object.entries(tables.itemRarity))
-  for (const [dl, row] of Object.entries(rows)) rarityRows.set(`${kind}|${dl}`, cumulative(row));
+  for (const [dl, row] of Object.entries(rows)) {
+    // No artifacts below a certain row, whatever the sheet says (David). Their share goes to Legendary, the next rarity down.
+    const [artifact, legendary] = [row.length - 1, row.length - 2];
+    const share = Number(dl) < SETTINGS.artifactsFrom ? row[artifact]! : 0;
+    rarityRows.set(`${kind}|${dl}`, cumulative(row.map((x, i) => (i === artifact ? x - share : i === legendary ? x + share : x))));
+  }
 const ROW_NAMES = ["Single monster", "Single-DL group", "Boss + minions", "Empty room with treasure"];
 
-function rollItem(rarity: number, dice: Dice): Item {
-  const t = itemTables[rarity]!;
-  const e = t.entries[dice.weighted(t.odds)]!;
-  return e.item ?? rollItem(e.nextTable, dice);
+/** The line that sends the roll to the next table works once, and not into artifacts on low rows (David). Otherwise it is rolled again. */
+function rollItem(rarity: number, dl: number, dice: Dice): Item {
+  let climbed = false;
+  for (;;) {
+    const t = itemTables[rarity]!;
+    const e = t.entries[dice.weighted(t.odds)]!;
+    if (e.item) return e.item;
+    if (climbed || (RARITIES[e.nextTable] === "Artifact" && dl < SETTINGS.artifactsFrom)) continue;
+    rarity = e.nextTable;
+    climbed = true;
+  }
 }
 
 /** Items for a treasure row. row 0 to 2 are the fight kinds; 3 is an empty room, looked up by dungeon level. */
@@ -108,7 +121,7 @@ export function rollItems(row: number, dlOrLevel: number, dice: Dice, out: Item[
     rolls--;
     const r = dice.weighted(odds);
     if (r > 0) {
-      out.push(rollItem(r - 1, dice));
+      out.push(rollItem(r - 1, dlOrLevel, dice));
       if (noRepeat > 0) noRepeat--;
     } else if (row !== 2) rolls += 2;
     else if (noRepeat > 0) rolls++;

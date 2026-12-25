@@ -222,7 +222,7 @@ test("Backstab only on the party's first turn against surprised monsters", () =>
   dice.seed(13);
   const fight = new Fight(dice);
   for (let i = 0; i < 300; i++) {
-    const c = named("thief-blade", dice, {});
+    const c = named("thief-sniper", dice, {});
     const s = new Stats();
     let round = 0;
     fight.run([c], [dummy({ ac: 5, hp: 150, melee: null, ranged: null })], cautious, s, (l) => {

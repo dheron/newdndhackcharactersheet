@@ -225,14 +225,17 @@ test("an Assassin backstabs when the party is surprised", () => {
   for (let i = 0; i < 200; i++) {
     run.run(i, STYLES[i % 2]!);
     if (run.party.length < 4) continue;
-    for (const c of run.party) {
-      c.hp = c.maxHp = 300;
-      c.dead = c.stone = c.dying = false;
-      c.ac = 10;
+    // Three fights for each party, so that enough of them begin with a surprise.
+    for (let again = 0; again < 3; again++) {
+      for (const c of run.party) {
+        c.hp = c.maxHp = 300;
+        c.dead = c.stone = c.dying = false;
+        c.ac = 10;
+      }
+      const fight = new Fight(dice, true);
+      fight.run(run.party, [by("Assassin")], STYLES[1]!, stats, null);
+      if (fight.surprised && String(fight.surprised) !== "none") surprised++;
     }
-    const fight = new Fight(dice, true);
-    fight.run(run.party, [by("Assassin")], STYLES[1]!, stats, null);
-    if (fight.surprised && String(fight.surprised) !== "none") surprised++;
   }
   expect(surprised).toBeGreaterThan(15);
   expect(stats.trick.uses[abilityId("Assassin", "Backstab")]).toBeGreaterThan(15);

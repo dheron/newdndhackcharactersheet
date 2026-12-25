@@ -30,20 +30,41 @@ export interface Build {
   small?: { choiceOne: string; choiceTwo: string[]; weapon: string };
   spells?: Record<string, string[]>;
   secrets?: string[];
-  /** The scores it lives by: the one it fights with, and the one behind its spells. */
-  keys: Stat[];
+  /** The scores it cannot do without, and how high they must be. They are rolled first. */
+  needs: [Stat, number][];
+  /** The best of Strength, Dexterity, Intelligence and Wisdom must be one of these. */
+  homes: Stat[];
 }
 
-const CASTING: Partial<Record<ClassName, Stat>> = { Wizard: "INT", Bard: "INT", Cleric: "WIS", Druid: "WIS" };
 export const BUILDS = buildData.builds as unknown as Build[];
-/** Classes that need two high scores, by the handbook: Paladins, Rangers and Bards fight and cast, and Barbarians double their Dexterity and Constitution bonuses. */
+/** Classes of opportunity (David): they need two or three good scores, so a player takes the chance when the dice give it. */
 const GREEDY: ClassName[] = ["Barbarian", "Paladin", "Ranger", "Bard"];
 const weaponStat = (b: { row: string }): Stat => (b.row === "front" ? "STR" : "DEX");
+/** What one class needs, given the score its weapon uses, and which best score leads to it (David). */
+function want(cls: ClassName, weapon: Stat): { needs: [Stat, number][]; homes: Stat[] } {
+  const good = SETTINGS.highScore;
+  switch (cls) {
+    case "Wizard": return { needs: [["INT", good]], homes: ["INT"] };
+    case "Cleric": case "Druid": return { needs: [["WIS", good]], homes: ["WIS"] };
+    case "Thief": return { needs: [["DEX", good]], homes: ["DEX"] };
+    case "Barbarian": return { needs: [["STR", good], ["DEX", SETTINGS.barbarianDex], ["CON", good]], homes: ["STR", "DEX"] };
+    case "Paladin": return { needs: [["STR", good], ["WIS", good], ["CHA", SETTINGS.paladinCha]], homes: ["STR"] };
+    case "Ranger": return { needs: [[weapon, good], ["WIS", good]], homes: [weapon] };
+    case "Bard": return { needs: [[weapon, good], ["INT", good]], homes: [weapon] };
+    default: return { needs: [[weapon, good]], homes: [weapon] };
+  }
+}
+/** A combination needs what each of its classes needs, and any of them may answer to the best score. */
+function wants(classes: ClassName[], weapon: Stat): { needs: [Stat, number][]; homes: Stat[] } {
+  const all = classes.map((c) => want(c, weapon));
+  const needs = new Map<Stat, number>();
+  for (const [s, n] of all.flatMap((x) => x.needs)) needs.set(s, Math.max(n, needs.get(s) ?? 0));
+  return { needs: [...needs], homes: [...new Set(all.flatMap((x) => x.homes))] };
+}
 for (const b of BUILDS) {
   b.classes = [b.cls];
   b.parts = [b];
-  const cast = b.cls === "Paladin" || b.cls === "Ranger" ? "WIS" : CASTING[b.cls];
-  b.keys = b.cls === "Barbarian" ? ["STR", "DEX"] : GREEDY.includes(b.cls) ? [weaponStat(b), cast!] : [cast ?? weaponStat(b)];
+  Object.assign(b, wants(b.classes, weaponStat(b)));
 }
 export const casts = (c: ClassName) => spellsPrepared(c, 20) !== null;
 const byId = (id: string) => BUILDS.find((b) => b.id === id)!;
@@ -65,14 +86,11 @@ const other: Record<string, Stat> = { STR: "DEX", DEX: "STR" };
 /** Every way to equip one combination of classes. */
 function ways(classes: ClassName[]): Build[] {
   const lead = FIGHTS.find((c) => classes.includes(c))!;
-  return BUILDS.filter((b) => b.cls === lead && !(b.shield && !suits(classes, "Shield"))).map((b) => {
+  // A Wizard wears no armour, so it stands in the back (David).
+  return BUILDS.filter((b) => b.cls === lead && !(b.shield && !suits(classes, "Shield")) && !(b.row === "front" && classes.includes("Wizard"))).map((b) => {
     const fights = weaponStat(b);
-    const cast = [...new Set(classes.flatMap((c) => CASTING[c] ?? []))];
-    // As with one class: casters in the back line live by their spells, and everyone else needs the weapon too.
-    const keys = b.row === "back" && classes.every((c) => CASTING[c]) ? cast : [...new Set([fights, ...cast])];
-    const rest = ([...(keys.includes(fights) ? [] : [fights]), "CON", other[fights]!, "WIS", "INT", "CHA"] as Stat[]).filter((s) => !keys.includes(s));
     const parts = classes.map((c) => (c === lead ? b : byId(SPELL_PART[c]?.[b.row === "front" ? 0 : 1] ?? BUILDS.find((x) => x.cls === c)!.id)));
-    return { ...b, id: classes.join("-").toLowerCase(), name: classes.join("/"), style: b.style, classes, parts, keys, stats: [...keys, ...rest], armour: b.armour.filter((a) => suits(classes, a)) };
+    return { ...b, id: classes.join("-").toLowerCase(), name: classes.join("/"), style: b.style, classes, parts, ...wants(classes, fights), stats: ["CON", fights, other[fights]!, "WIS", "INT", "CHA"], armour: b.armour.filter((a) => suits(classes, a)) };
   });
 }
 /** The combinations each race may take, as places in COMBOS. */
@@ -96,19 +114,25 @@ const high = (n: number | undefined) => n !== undefined && n >= SETTINGS.highSco
 /** What a player can be: one class or one combination, with every way to play it. */
 interface Path { ways: Build[]; kind: "simple" | "greedy" | "multi" }
 const SINGLES: Path[] = CLASS_NAMES.map((cls) => ({ ways: BUILDS.filter((b) => b.cls === cls), kind: GREEDY.includes(cls) ? "greedy" : "simple" }));
-const PATHS: Path[][] = BY_RACE.map((o) => [...SINGLES, ...o.map((i) => ({ ways: COMBOS[i]!, kind: "multi" as const }))]);
-const barbarian = (b: Build) => b.classes.length === 1 && b.cls === "Barbarian";
-/** Every score the build lives by is high, or still to be rolled in one of the first four rounds. A Barbarian does as well with Constitution as with Dexterity. */
+const PATHS: Path[][] = BY_RACE.map((o) => {
+  const multi: Path[] = o.map((i) => ({ ways: COMBOS[i]!, kind: "multi" }));
+  // Strength and Wisdom make a Fighter/Cleric where the race allows it, rather than a Ranger who fights in melee (David).
+  const cleric = multi.some((p) => p.ways[0]!.id === "fighter-cleric");
+  return [...SINGLES.map((p) => (cleric && p.ways[0]!.cls === "Ranger" ? { ...p, ways: p.ways.filter((b) => b.row === "back") } : p)), ...multi];
+});
+const top = (s: Known) => Math.max(...DRIVES.map((k) => s[k] ?? 0));
+/** Every score the build needs is good enough, or still to be rolled in one of the first four rounds, and the best score can still be one that leads to it. */
 function open(b: Build, s: Known): boolean {
   let left = Object.keys(s).length;
-  const ok = (k: Stat) => (s[k] === undefined ? ++left <= 4 : high(s[k]));
-  return barbarian(b) ? ok("STR") && (high(s.DEX) || high(s.CON) || (s.DEX === undefined && ok("DEX")) || (s.CON === undefined && ok("CON"))) : b.keys.every(ok);
+  const best = top(s);
+  return b.homes.some((k) => s[k] === undefined || s[k]! >= best) && b.needs.every(([k, n]) => (s[k] === undefined ? ++left <= 4 : s[k]! >= n));
 }
-/** Combinations like Fighter/Thief live by one score. A player may want one, but the dice alone never lead there. */
-const shared = (p: Path) => p.kind === "multi" && p.ways[0]!.keys.length === 1;
-const top = (s: Known) => Math.max(...DRIVES.map((k) => s[k] ?? 0));
-/** The scores support it: all it lives by are high, and the best of Strength, Dexterity, Intelligence and Wisdom is one of them. */
-export const fits = (b: Build, s: Scores) => open(b, s) && b.keys.some((k) => s[k] === top(s));
+/** The scores support it: all it needs are good enough, and the best of Strength, Dexterity, Intelligence and Wisdom leads to it. */
+export const fits = (b: Build, s: Scores) => open(b, s);
+/** A combination like an archer Fighter/Thief needs one score. A player may want one, but the dice alone never lead there. */
+const lone = (b: Build) => b.needs.length === 1;
+/** The ways to play it that use more than one good score. */
+const chances = (p: Path) => (p.kind === "simple" ? [] : p.ways.filter((b) => !lone(b)));
 /** What the scores give its attacks: to hit, and damage in melee. */
 const arm = (b: Build, s: Scores) => (b.row === "back" ? abilityValue("DEX", "rangedHit", s.DEX) : abilityValue("STR", "meleeHit", s.STR) + abilityValue("STR", "damage", s.STR));
 /** Among the ways to play one class or combination, those whose weapons suit the scores best. The one first in mind wins a tie. */
@@ -120,61 +144,71 @@ function best(from: Build[], s: Scores, meant: Build | null, dice: Dice): Build 
 }
 
 /** How many races allow each combination. */
-const allowed = new Map(COMBOS.map((c, i) => [c, BY_RACE.filter((r) => r.includes(i)).length]));
+const allowed = new Map(COMBOS.map((c, i) => [c[0]!.id, BY_RACE.filter((r) => r.includes(i)).length]));
+const share = (p: Path) => 1 / allowed.get(p.ways[0]!.id)!;
 const pickPath = (list: Path[], multi: number, dice: Dice): Path => {
   const many = list.filter((p) => p.kind === "multi");
   const one = list.filter((p) => p.kind !== "multi");
   if (one.length && !(many.length && dice.next() < multi)) return dice.pick(one);
   // The fewer races allow a combination, the likelier it is for those that do, which evens out the totals.
-  let left = dice.next() * many.reduce((n, p) => n + 1 / allowed.get(p.ways)!, 0);
-  return many.find((p) => (left -= 1 / allowed.get(p.ways)!) < 0) ?? many.at(-1)!;
+  let left = dice.next() * many.reduce((n, p) => n + share(p), 0);
+  return many.find((p) => (left -= share(p)) < 0) ?? many.at(-1)!;
 };
-/** The order to roll in: what the build lives by, then the rest. */
-export const order = (b: Build): Stat[] => [...new Set([...b.keys, ...b.stats])];
+/** The order to roll in: what the build needs, then the rest. */
+export const order = (b: Build): Stat[] => [...new Set([...b.needs.map(([k]) => k), ...b.stats])];
 
 /** Rolls six scores one at a time. roll gives a score with its racial modifier. */
 export function follow(raceId: number, dice: Dice, place: (order: Stat[]) => void, roll: (s: Stat, round: number) => number): { build: Build; scores: Scores; meant: Build } {
   const paths = PATHS[raceId]!;
   let path = pickPath(paths, SETTINGS.multiclass, dice);
-  let way = dice.pick(path.ways);
+  const first = path;
+  const way = dice.pick(path.ways);
   const meant = way;
   let queue = order(way);
   place(queue);
   const known: Known = {};
-  const turn = (to: Path[], multi: number): void => {
-    path = pickPath(to, multi, dice);
-    way = dice.pick(path.ways.filter((b) => open(b, known)));
-    queue = order(way).filter((s) => known[s] === undefined);
-  };
   for (let round = 0; round < 6; round++) {
     const s = queue.shift()!;
     known[s] = roll(s, round);
     if (round === 5) break;
     const highs = DRIVES.filter((k) => high(known[k]));
-    /** Still possible, and living by every high score so far, or by as many as two of them. */
-    const uses = (p: Path) => p.ways.some((b) => open(b, known) && highs.filter((k) => b.keys.includes(k)).length >= Math.min(2, highs.length));
-    if (!path.ways.some((b) => open(b, known))) {
-      const to = paths.filter((p) => !shared(p) && uses(p));
-      if (to.length) turn(to, SETTINGS.multiclassTurn);
-    } else if (path.kind === "simple" && highs.length >= 2 && highs.includes(s) && !uses(path) && dice.next() < SETTINGS.pivot) {
-      const to = paths.filter((p) => p.kind !== "simple" && !shared(p) && uses(p));
-      if (to.length) turn(to, SETTINGS.multiclassTurn);
-    }
+    /** Still possible, and using every high score so far, or as many as two of them. */
+    const used = (b: Build) => highs.filter((k) => b.needs.some(([x]) => x === k)).length;
+    const uses = (b: Build) => open(b, known) && used(b) >= Math.min(2, highs.length);
+    const lost = !path.ways.some((b) => open(b, known));
+    // With one high score, a player rolls next for the second that would open a combination or a class of opportunity (David).
+    const tempted = path.kind === "simple" && highs.includes(s);
+    if (!lost && !tempted) continue;
+    let to = paths.filter((p) => chances(p).some(uses));
+    if (!to.length && lost) to = paths.filter((p) => p.kind === "simple" && p.ways.some(uses));
+    if (!to.length) continue;
+    path = pickPath(to, SETTINGS.multiclassTurn, dice);
+    const ok = path.kind === "simple" ? path.ways.filter(uses) : chances(path).filter(uses);
+    queue = order(dice.pick(ok)).filter((k) => known[k] === undefined);
   }
   const scores = known as Scores;
-  return { build: settle(path, way, paths, scores, dice), scores, meant };
+  return { build: settle(path, first, way, paths, scores, dice), scores, meant };
 }
-/** All rolled: what was in mind if the scores support it, then a class or combination that uses several high scores, then the class of the best score. */
-function settle(path: Path, way: Build, paths: Path[], scores: Scores, dice: Dice): Build {
-  const good = (p: Path) => p.ways.some((b) => fits(b, scores));
-  if (good(path)) return best(path.ways, scores, way, dice);
-  const rich = paths.filter((p) => p.kind !== "simple" && !shared(p) && good(p));
-  if (rich.length) return best(pickPath(rich, SETTINGS.multiclassTurn, dice).ways, scores, null, dice);
+/** All rolled: a class or combination that uses several good scores, then what was in mind if the scores support it, then the class of the best score. */
+function settle(path: Path, first: Path, way: Build, paths: Path[], scores: Scores, dice: Dice): Build {
+  const ways = (p: Path) => p.ways.filter((b) => fits(b, scores));
+  // Strength and Wisdom as the two best scores make a Fighter/Cleric, or another combination with a Cleric, or a Paladin (David). What was in mind stands if it uses both.
+  const both = (b: Build) => (["STR", "WIS"] as Stat[]).every((k) => b.needs.some(([x]) => x === k));
+  if (high(scores.STR) && high(scores.WIS) && Math.min(scores.STR, scores.WIS) >= Math.max(scores.DEX, scores.INT)) {
+    if (first.kind !== "simple" && first.ways.some((b) => both(b) && fits(b, scores))) return best(first.ways.filter(both), scores, way, dice);
+    const holy = paths.map((p) => ({ ...p, ways: p.ways.filter((b) => both(b) && (b.classes.includes("Cleric") || b.cls === "Paladin")) })).filter((p) => ways(p).length);
+    if (holy.length) return best(pickPath(holy, SETTINGS.multiclassTurn, dice).ways, scores, null, dice);
+  }
+  const kept = path === first ? path.ways : chances(path);
+  if (path.kind !== "simple" && kept.some((b) => fits(b, scores))) return best(kept, scores, way, dice);
+  const rich = paths.filter((p) => chances(p).some((b) => fits(b, scores)));
+  if (rich.length) return best(chances(pickPath(rich, SETTINGS.multiclassTurn, dice)), scores, null, dice);
+  if (ways(first).length) return best(first.ways, scores, way, dice);
   const peak = top(scores);
-  let list = paths.filter((p) => (p.kind === "simple" || p === path) && p.ways.some((b) => b.keys.length === 1 && scores[b.keys[0]!] === peak));
+  let list = paths.filter((p) => p.ways.some((b) => lone(b) && scores[b.needs[0]![0]] === peak) && (p.kind === "simple" || p === first));
   // Good Strength or Constitution makes a Cleric rather than a Druid (David).
-  if (!list.includes(path) && (high(scores.STR) || high(scores.CON)) && list.some((p) => p.ways[0]!.cls === "Cleric")) list = list.filter((p) => p.ways[0]!.cls !== "Druid");
-  const chosen = list.includes(path) ? path : dice.pick(list);
-  return best(chosen.ways.filter((b) => scores[b.keys[0]!] === peak), scores, way, dice);
+  if (!list.includes(first) && (high(scores.STR) || high(scores.CON)) && list.some((p) => p.ways[0]!.cls === "Cleric")) list = list.filter((p) => p.ways[0]!.cls !== "Druid");
+  const chosen = list.includes(first) ? first : dice.pick(list);
+  return best(chosen.ways.filter((b) => lone(b) && scores[b.needs[0]![0]] === peak), scores, way, dice);
 }
 export const lineOf = (b: Build) => LINES.findIndex((x) => x.id === b.id);

@@ -280,7 +280,7 @@ Claude's assumptions, waiting for David:
 
 ## Base characters (draft for review)
 
-- Two builds for each of the nine classes, and three for the Fighter: 19 in all. The class is picked at random first, then the build. A build sets the stat priority (the order the scores are picked in), the starting equipment, the spell priority and how the character fights.
+- Two builds for each class, three for the Fighter and one for the Thief: 18 in all. The Thief who fights with Strength was dropped (David). The class is picked at random first, then the build. A build sets the stat priority (the order the scores are picked in), the starting equipment, the spell priority and how the character fights.
 - Two builds of a class differ in how they fight, for example a Fighter in melee and a Fighter with a bow.
 - Race is random, and ability scores are rolled fresh each time with the handbook's dice. The same build therefore turns up strong, weak and in between.
 - Any mix of classes can come up, including a party with no healer. That is worth measuring.
@@ -288,11 +288,14 @@ Claude's assumptions, waiting for David:
   1. Random race.
   2. Random class as an idea, a combination 25% of the time. It sets the order of the rolls.
   3. The scores the class lives by are rolled first. Humans and Half-Elves put their two +1s on the second and third scores rolled. Saving the first roll for a score with no racial bonus was tried and dropped: total scores averaged 74.8 with it and without it.
-  4. After each roll, check that the idea still holds. If not, turn to a class the rolls so far suit. Paladin, Ranger, Bard, Barbarian and the combinations come first when two scores are high.
-  5. A class must live by the character's best score of STR, DEX, INT and WIS. With good STR or CON, a character who turns to WIS is a Cleric and not a Druid.
+  4. After each roll, check that the idea still holds. If not, turn to a class the rolls so far suit. A player with one high score rolls next for a second that would open a combination or a class of opportunity, and takes it if it comes (David).
+  5. The best score of STR, DEX, INT and WIS decides the class: STR a Fighter, DEX a Thief or an archer, INT a Wizard, WIS a Cleric or Druid. A Paladin, Ranger or Bard answers to its weapon score, and a combination to any of its classes.
+  6. Paladin, Ranger, Bard, Barbarian and the combinations are classes of opportunity. A Ranger needs WIS and DEX or STR. A Bard needs INT and DEX or STR. A Paladin needs STR, WIS and a decent CHA. A Barbarian needs STR, CON and a DEX that adds to AC. A Thief always needs DEX.
+  7. STR and WIS as the two best scores make a Fighter/Cleric where the race allows it, or another combination with a Cleric, or a Paladin.
+  8. With good STR or CON, a character who turns to WIS is a Cleric and not a Druid. A Wizard of any combination stands in the back.
 
-  Claude's numbers: a score is high at 15 or more, where the ability tables start to give attack, damage and spell bonuses. A player whose simple class is going well moves to a class that uses a second high score half the time. If nothing reaches 15, the best score decides. The weapon and the row follow the scores as well.
-- **Multiclass (David, 2026-12-25).** When the race allows it, the idea is multiclass 25% of the time, and the rolls then decide. To even out the combinations, those that few races allow are likelier for the races that do allow them, and rolls never push anyone into a combination like Fighter/Thief that needs only one high score. The handbook has 20 combinations in all. Each is put together from the base characters of its classes, so none had to be written by hand.
+  Claude's numbers: a score is high at 15 or more, where the ability tables start to give attack, damage and spell bonuses. A decent CHA is 12. DEX adds to AC from 14. When a combination and a single class of opportunity both fit, the combination wins 75% of the time. If nothing reaches 15, the best score decides.
+- **Multiclass (David, 2026-12-25).** When the race allows it, the idea is multiclass 25% of the time, and the rolls then lead more players there: 41% of characters end up multiclass. To even out the combinations, those that few races allow are likelier for the races that do allow them, and rolls never push anyone into a combination like Fighter/Thief that needs only one high score. The handbook has 20 combinations in all. Each is put together from the base characters of its classes, so none had to be written by hand.
 - A multiclass character splits XP, averages hit points, and uses the best attack bonus and saves, as in the handbook. It wears nothing that switches off an ability of another class.
 - Weapons and armour are only the starting equipment. Once magic items are in, each character uses the best it has found.
 - David is reviewing the builds.
@@ -360,6 +363,7 @@ If most parties die early, few will reach the high levels. The report always sho
 | The same, with Loot Tables v12 and Coin Tables v3 (5,000 campaigns) | 93% | 72% | 26% | 3.1% |
 | The same, at the dungeon level of the lowest level character (5,000 campaigns) | 93% | 75% | 36% | 6.6% |
 | The same, dropping back a level after running twice between long rests | 93% | 82% | 47% | 13% |
+| The same, with classes that follow the best score, more multiclass characters, and no early artifacts | 93% | 80% | 42% | 10% |
 
 No party reached level 20. Even with these rules, 39% of the parties that reach level 8 end there, 53% at level 9 and 66% at level 10. A drop is one level at most. In a trial of 1,500 campaigns where parties could keep dropping, 58% reached level 8 and 34% level 10, but by level 10 they were playing at dungeon level 3 or 4 on average and took 174 rooms to gain a level.
 

@@ -14,10 +14,14 @@ export const SETTINGS = {
   highScore: 15,
   /** Share who take a combination over a single class when the dice make them change and both fit. */
   multiclassTurn: 0.75,
-  /** Chance that a player whose class is going well moves to one that uses a second high score too. */
-  pivot: 0.5,
+  /** The first Dexterity that adds to AC, which a Barbarian doubles (David). */
+  barbarianDex: 14,
+  /** A Paladin's Charisma must be decent (David). The number is an assumption. */
+  paladinCha: 12,
   /** Characters buy silvered weapons from this level. The first monsters that silver matters to are DL 4. */
   silverFrom: 3,
+  /** No artifact from a monster or room row below this (David), as in Loot Tables v10. */
+  artifactsFrom: 13,
   shortRestChecks: 1,
   longRestChecks: 2,
   waitHoursPerCheck: 4,

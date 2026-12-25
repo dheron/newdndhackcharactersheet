@@ -67,6 +67,8 @@ test("treasure per room matches the sheet's own check, dungeon levels 1 to 19", 
   const before = [41.4, 55.7, 112.6, 220.8, 370.2, 564.3, 760.8, 943.6, 1140.4, 1381.2, 1751.9, 2453.5, 3421.6, 5125.7, 7343.2, 9655.4, 12573.7, 15226.3, 17863.8];
   const implied = [43.95, 50.48, 61.54, 80.54, 120.04, 180.04, 267.25, 382.18, 535.9, 757.87, 1226.71, 2537.16, 4611.94, 8030.32, 12753.23, 17485.61, 22743.81, 27737.64, 32548.63];
   const magic = implied.map((x, i) => x + before[i]! - needed[i]!);
+  // David's artifact limits take this share off the item value, worked out from the tables by hand: most at levels 9 to 11.
+  const lost: Record<number, number> = { 1: 0.03, 3: 0.028, 6: 0.03, 10: 0.124, 14: 0.01, 19: 0.001 };
   dice.seed(4);
   const out: Item[] = [];
   for (const level of [1, 3, 6, 10, 14, 19]) {
@@ -84,7 +86,22 @@ test("treasure per room matches the sheet's own check, dungeon levels 1 to 19", 
       for (const x of out) m += x.value;
     }
     expect(Math.abs(c / n / coins[level - 1]! - 1), `coins at level ${level}`).toBeLessThan(0.04);
-    expect(Math.abs(m / n / (magic[level - 1]! * 1.02) - 1), `magic at level ${level}`).toBeLessThan(0.07);
+    expect(Math.abs(m / n / (magic[level - 1]! * 1.02 * (1 - lost[level]!)) - 1), `magic at level ${level}`).toBeLessThan(0.07);
   }
   expect(ITEMS.filter((i) => /Scroll|Potion/.test(i.name)).every((i) => i.value === 0)).toBe(true);
 }, 60000);
+
+test("no artifact below row 13, and a roll climbs one rarity at most (David)", () => {
+  dice.seed(6);
+  const out: Item[] = [];
+  const rows: [number, number][] = [[0, 12], [1, 11], [2, 12], [3, 9], [3, 12], [1, 4]];
+  for (const [row, dl] of rows) for (let i = 0; i < 150000; i++) rollItems(row, dl, dice, out);
+  expect(out.some((i) => i.name.startsWith("Artifact"))).toBe(false);
+  // Row 1/2 of single monsters gives Rare at best, so one step up is Very Rare.
+  out.length = 0;
+  for (let i = 0; i < 1500000; i++) rollItems(0, 0.5, dice, out);
+  expect(out.some((i) => /^(Legendary|Artifact)/.test(i.name))).toBe(false);
+  out.length = 0;
+  for (let i = 0; i < 20000; i++) rollItems(1, 16, dice, out);
+  expect(out.some((i) => i.name.startsWith("Artifact"))).toBe(true);
+}, 30000);
