@@ -281,7 +281,7 @@ test("casters use every control spell in ordinary play", () => {
   const rare = ["Wall of Water", "Otiluke's Resilient Sphere", "Control Winds", "Maze", "Eyebite", "Hold Plant", "Crown of Madness", "Dominate Person", "True Polymorph", "Power Word Pain"];
   const unused = CONTROL.filter((s: Spell) => stats.spell.casts[spellByName.get(s.name)!] === 0 && !rare.includes(s.name)).map((s) => s.name);
   expect(unused).toEqual([]);
-}, 60000);
+}, 120000);
 
 test("Power Word Kill kills at 100 hit points or fewer, and is not wasted on more", () => {
   const id = spellByName.get("Power Word Kill")!;

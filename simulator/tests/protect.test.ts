@@ -23,18 +23,19 @@ function hero(dice: Dice, build: string, over: Partial<Character> = {}): Charact
   return Object.assign(c, { hp: 1e6, maxHp: 1e6, front: true, ready: [], bonuses: { ...c.bonuses, ac: 0 } }, over);
 }
 
-const LASTS: Record<string, number> = { "8 hrs": 8, "1 hr": 1, "24 hrs": 24, "1 day": 24, "1 min": 10, "10 min": 100, "1 round": 1 };
+const LASTS: Record<string, number> = { "8 hrs": 8, "1 hr": 1, "24 hrs": 24, "1 day": 24, "10 days": 240, "1 min": 10, "10 min": 100, "1 round": 1 };
 /** Spells cast in a fight count rounds, and the others hours. */
 const lasts = (s: (typeof SPELLS)[number], text: string) => (s.shelter!.when === "fight" && /hr|day/.test(text) ? 600 : 1) * LASTS[text]!;
 for (const s of SPELLS.filter((x) => x.use === "guard"))
   test(`${s.name} matches the Spell Compendium`, () => {
     const t = text.get(s.name)!;
     expect(t).toMatch(new RegExp(`\\| ${s.level}(st|nd|rd|th) `));
+    if (s.name === "Time Stop") return expect(t).toContain("You take 1d4 + 1 turns in a row"); // no duration
     expect(s.shelter!.lasts).toBe(s.name === "Heroes' Feast" ? 24 : lasts(s, /\[([^\]]+)\]/.exec(t)![1]!));
     if (s.name === "Heroes' Feast") expect(t).toMatch(/up to twelve creatures(.|\n)*for 24 hours/);
     expect(s.shelter!.who === "self").toBe(/Range: Self (?!\()/.test(t) || /Range: Self \((10|30) ft radius\)/.test(t));
     if (s.shelter!.n > 1 && s.shelter!.n < 99 && s.name !== "Heroes' Feast") expect(t).toContain(`Up to ${s.shelter!.n} creatures`);
-    if (s.shelter!.gold) expect(t).toContain(`worth ${s.shelter!.gold.toLocaleString("en-US")} gp, consumed`);
+    if (s.shelter!.gold) expect(t).toContain(`worth ${s.shelter!.gold.toLocaleString("en-US")} gp${s.name === "Contingency" ? "" : ", consumed"}`);
     if (s.name === "Bless" || s.name === "Heroism") expect(t).toContain("+1 creature per slot above 1st");
   });
 

@@ -110,6 +110,9 @@ export class Stats {
   /** Fights in which nobody standing could hurt any enemy left, by monster. */
   useless = new Array<number>(MONSTERS.length).fill(0);
   revived = 0;
+  /** Turns spent on Help and on Dodge. */
+  helped = 0;
+  dodged = 0;
   /** Turn Undead by Clerics, by Paladins and with an Amulet Versus Undead: attempts, and those that did something. */
   turnTries = [0, 0, 0];
   turnWorked = [0, 0, 0];

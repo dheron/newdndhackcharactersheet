@@ -3,18 +3,19 @@
 // have no caster's bonus behind them, and take effect at once.
 import tables from "../data/tables.json";
 import misc from "../data/misc-items.json";
+import wands from "../data/wands.json";
 import type { Stat } from "../../src/rules";
 import type { Dice } from "./rng";
 import { C } from "./abilities";
-import { CASTS, SPELLS, spellByName, type Damage, type Part, type SaveKind, type Spell } from "./spells";
+import { CASTS, EVERY, SPELLS, spellByName, type Damage, type Part, type SaveKind, type Spell } from "./spells";
 
-export type Place = "head" | "neck" | "body" | "back" | "waist" | "hands" | "feet" | "ring" | "held";
+export type Place = "head" | "neck" | "body" | "back" | "waist" | "hands" | "feet" | "ring" | "held" | "wand";
 /** What an item does with some of its charges. cast: a place in CASTS. */
 export interface Power { cast: number; slot: number; cost: number }
 export interface Device {
   id: number;
   name: string;
-  /** Rarity and letter. Null for wands and staffs, which have no price in the sheet, so none can be found. */
+  /** Rarity and letter. Null for what is not an item of its own: a race's powers, and spells in weapons and armour. */
   tier: string | null;
   place: Place;
   /** Charges when full: a number, or dice and a bonus. 0: no limit. */
@@ -75,6 +76,12 @@ export interface Device {
   camp?: number;
   /** Levels of spells that it holds, cast into it by the party. */
   stores?: number;
+  /** Gone once its last charge is used. */
+  once?: boolean;
+  /** Read once: raises this score by 1 for good. */
+  teaches?: Stat;
+  /** Charges come back after a short rest too. */
+  quick?: boolean;
   /** What the simulator leaves out, or has had to assume. */
   missing: string;
 }
@@ -107,6 +114,8 @@ const add = (name: string, tier: string | null, place: Place, charges: Device["c
   DEVICES.push(d);
   deviceByName.set(name, d);
 };
+/** Turning invisible until the wearer attacks or casts a spell. everyone: the whole party. */
+const veil = (everyone = false) => from("Invisibility", { missing: "" , shelter: { ...SPELLS[spellByName.get("Invisibility")!]!.shelter!, who: everyone ? "ally" : "self", n: everyone ? 99 : 1 } });
 add("Circlet of Blasting", "Uncommon A", "head", 1, "all", [[from("Scorching Ray", {}, { attack: 5 }), 2, 1]]);
 add("Pearl of Power", "Uncommon D", "held", 1, "all", [], { recalls: 3 });
 add("Ring of Human Influence", "Uncommon D", "ring", 3, "all", [[from("Charm Person"), 1, 1]]);
@@ -119,7 +128,7 @@ add("Ring of Shocking Grasp", "Rare C", "ring", 0, "none", [[from("Shocking Gras
 add("Boreal Pedant", "Rare D", "neck", 8, [1, 6, 2], [[from("Charm Person"), 1, 1], [from("Color Spray"), 1, 1], [from("Hypnotic Pattern"), 3, 3], [from("Ice Storm"), 4, 4]], { resists: "cold", melts: true });
 add("Horn of Blasting", "Rare D", "held", 0, "none", [[breath("Blast", true, true, D(5, 6, "force")), 0, 0]], { breaks: 0.2, missing: "deafness" });
 add("Amulet Versus Undead", "Very Rare B", "neck", 0, "none", [], { turns: true });
-add("Staff of Thunder & Lightning", "Very Rare C", "held", 2, "all", [], { missing: "stunning instead of the lightning damage" });
+add("Staff of Thunder & Lightning", "Very Rare C", "held", 2, "all", []);
 add("Robe of Stars", "Very Rare D", "body", 6, [1, 6, 0], [[from("Magic Missile"), 5, 1]], { saves: 1, missing: "the Astral Plane" });
 // Items without charges. Descriptions are the sheet's own.
 const always = (name: string, tier: string, place: Place, more: Partial<Device>) => add(name, tier, place, 0, "none", [], more);
@@ -151,16 +160,20 @@ always("Bracer of Flying Daggers", "Very Rare D", "hands", { daggers: 3 });
 always("Ring of Regeneration", "Very Rare E", "ring", { regrows: 1 });
 always("Ring of Elemental Command", "Legendary A", "ring", { gem: "elemental" });
 always("Ring of Blinking", "Legendary D", "ring", { blinks: true });
-always("Cloak of Invisibility", "Legendary E", "back", { unseen: true, missing: "monsters that can see the invisible" });
+always("Cloak of Invisibility", "Legendary E", "back", { unseen: true });
+add("Ring of Invisibility", "Legendary C", "ring", 0, "none", [[veil(), 2, 0]]);
+add("Dust of Disappearance", "Rare A", "held", 1, "none", [[veil(true), 2, 1]], { once: true });
+for (const [name, stat] of [["Manual of Bodily Health", "CON"], ["Manual of Gainful Exercise", "STR"], ["Manual of Quickness of Action", "DEX"], ["Tome of Clear Thought", "INT"], ["Tome of Leadership and Influence", "CHA"], ["Tome of Understanding", "WIS"]] as const)
+  always(name, "Legendary A", "held", { teaches: stat, missing: "the six weeks of study (David: ignore the time)" });
 /** In the hands of whoever has the staff: each once a day. */
 export const STAFF: Device[] = [
   { ...deviceByName.get("Staff of Thunder & Lightning")!, charges: 1, powers: [{ cast: from("Lightning Bolt"), slot: 3, cost: 1 }] },
   { ...deviceByName.get("Staff of Thunder & Lightning")!, charges: 1, powers: [{ cast: from("Thunderwave"), slot: 1, cost: 1 }] },
 ];
-// Wands. The charges are David's; what a charge does is in the Claude Description column only.
+// Wands. The charges are David's; what a charge does is in the Claude Description column only. The rarities are in data/wands.json.
 const WAND = [1, 20, 80] as const;
 const SIX = (type: Damage) => ({ parts: [D(6, 6, type)] });
-const wand = (name: string, powers: [number, number, number][], missing = "") => add(name, null, "held", WAND, "none", powers, { missing });
+const wand = (name: string, powers: [number, number, number][], missing = "") => add(name, wands.themed[name as keyof typeof wands.themed], "wand", WAND, "none", powers, { missing });
 wand("Wand of Entangle", [[from("Entangle"), 1, 1]]);
 wand("Wand of Fear", [[from("Fear"), 3, 1]]);
 wand("Wand of Fire", [[from("Fireball", SIX("fire")), 3, 1], [from("Wall of Fire"), 4, 1]]);
@@ -168,7 +181,65 @@ wand("Wand of Frost", [[from("Cone of Cold", SIX("cold")), 5, 1], [from("Ice Sto
 wand("Wand of Lightning", [[from("Lightning Bolt", SIX("lightning")), 3, 1]]);
 wand("Wand of Magic Missiles", [[from("Magic Missile"), 1, 3]], "how many missiles an action fires: three, as the spell, for three charges");
 wand("Wand of Web", [[from("Web"), 2, 1]]);
-export const WANDS = DEVICES.filter((d) => d.tier === null);
+export const WANDS = DEVICES.filter((d) => d.place === "wand");
+
+// Wands of a single spell: "Wand - level 1 spell" to "level 5" in the sheet.
+/** Why a wand cannot hold a spell, or null if it can. Reactions are over before anyone could point a wand. */
+export const notInWand = (name: string): string | null => {
+  const s = SPELLS[spellByName.get(name) ?? -1];
+  return !s ? "does nothing in the simulator" : s.use === "react" || s.shelter?.when === "react" ? "a reaction, or its own condition" : s.trap ? "uses up costly dust each time" : s.revive ? "raises the dead: it uses up a diamond each time" : null;
+};
+for (let level = 1; level <= 5; level++) for (const s of EVERY[level]!) if (!notInWand(s) && !deviceByName.has(`Wand of ${s}`))
+  add(`Wand of ${s}`, wands.base[String(level) as keyof typeof wands.base], "wand", WAND, "none", [[from(s), level, 1]], { missing: SPELLS[spellByName.get(s)!]!.missing });
+/** Every wand of one spell. */
+export const BASE_WANDS = DEVICES.filter((d) => d.place === "wand" && !WANDS.includes(d));
+const BASE = /^Wand - level (\d) spell$/;
+/** A wand of any spell of the level. The spell may be one that does nothing here: then there is no device. */
+export function baseWand(line: string, dice: Dice): { name: string; device: Device | null } | null {
+  const m = BASE.exec(line);
+  if (!m) return null;
+  const s = dice.pick(EVERY[Number(m[1])]!);
+  // "Web" and "Entangle" are in the sheet twice: as wands of their own, which are the same thing.
+  return { name: `Wand of ${s}`, device: deviceByName.get(`Wand of ${s}`) ?? null };
+}
+
+// ---- Spells and powers that belong to a race, a weapon or a suit of armour ----
+
+const part = (name: string, charges: number, powers: [number, number, number][], more: Partial<Device> = {}) => {
+  add(name, null, "held", charges, "all", powers, more);
+  return deviceByName.get(name)!;
+};
+// The handbook gives no damage for a successful save. Half is an assumption, as for every other breath.
+const BREATH = breath("Dragonborn breath", true, true, { ...D(2, 6, "fire"), up: 1 }, "blast");
+CASTS[BREATH]!.level = 1;
+const BREATHS = [1, 2, 3, 4].map((n) => part(`Dragonborn breath ${n + 1}d6`, 1, [[BREATH, n, 1]], { quick: true, missing: "what a successful save does: taken to be half" }));
+const DROW = part("Drow Faerie Fire", 1, [[from("Faerie Fire", { save: "spell" }), 1, 1]]);
+const GROW = part("Duergar Enlarge", 1, [[from("Enlarge/Reduce", { arm: { ...SPELLS[spellByName.get("Enlarge/Reduce")!]!.arm!, who: "self" } }), 1, 1]]);
+const FADE = part("Duergar Invisibility", 1, [[veil(), 2, 1]]);
+/** What a race can do at this level. */
+export function racePowers(race: string, level: number): Device[] {
+  if (race === "Dragonborn") return [BREATHS[Math.min(3, Math.floor((level - 1) / 5))]!];
+  if (/Drow/.test(race)) return level >= 3 ? [DROW] : [];
+  if (/Duergar/.test(race)) return level >= 5 ? [GROW, FADE] : [GROW];
+  return [];
+}
+
+/** Level 1 spells with the ritual tag. */
+const RITUALS = ["Alarm", "Ceremony", "Comprehend Languages", "Detect Magic", "Detect Poison and Disease", "Find Familiar", "Identify", "Locate Animals or Plants", "Purify Food and Drink", "Speak with Animals", "Tenser's Floating Disk", "Unseen Servant"];
+const OTHERS = EVERY[1]!.filter((s) => !RITUALS.includes(s));
+/** The level 1 spell in a weapon, this many times a day. Null if it does nothing here, as every ritual does. */
+const inWeapon = new Map<string, Device>();
+for (const s of OTHERS) if (!notInWand(s)) for (const n of [1, 3]) inWeapon.set(`${s}${n}`, part(`${s}, ${n} a day`, n, [[from(s), 1, 1]]));
+export const weaponSpell = (perDay: number, dice: Dice): Device | null => inWeapon.get(`${dice.pick(OTHERS)}${perDay}`) ?? null;
+/** Level 1 spells that last and work on the wearer, without an attack: what "permanent level 1 non-attack spell" can be. The sheet's examples are Invisibility to Undead, Reduce, Spider Climb and Feather Fall. */
+export const LASTING = ["Beast Bond", "Bless", "Comprehend Languages", "Detect Evil and Good", "Detect Magic", "Detect Poison and Disease", "Disguise Self", "Endure Heat/Endure Cold", "Enhance Ability", "Enlarge/Reduce", "Expeditious Retreat", "False Life", "Feather Fall", "Find Traps", "Heroism", "Invisibility to Animals", "Invisibility to Undead", "Jump", "Longstrider", "Protection from Evil and Good", "Shield of Faith", "Speak with Animals", "Spider Climb"];
+export const SUNBEAM = part("Duskcrusher Sunbeam", 1, [[from("Sunbeam"), 6, 1]]);
+export const STONESKIN = part("Armour of Rocks Stoneskin", 1, [[from("Stoneskin", { shelter: { ...SPELLS[spellByName.get("Stoneskin")!]!.shelter!, who: "self", gold: 0 } }), 4, 1]]);
+/** A blow that knocks down, and a cut that stiffens: conditions from weapons need a cast to belong to. */
+export const KNOCKDOWN = from("Grease", { name: "Knockdown", level: 0, stays: null });
+export const STIFFEN = from("Entangle", { name: "Stiffening", level: 0, holds: null });
+export const BEAST = from("Entangle", { name: "A beast's ability", level: 0, holds: "STR" });
+export const SHOCK = from("Power Word Stun", { name: "Thunder", level: 0 });
 
 /** What a Ring of Resistance can be set with: the sheet does not list the types, so any kind that is not a weapon's. */
 export const GEMS: Damage[] = ["acid", "cold", "fire", "lightning", "poison", "force", "psychic", "necrotic", "radiant"];
@@ -193,7 +264,9 @@ export function recharge(t: Thing, dice: Dice): void {
 
 // ---- Every item in the Misc tabs with a rarity ----
 
-const LISTS = misc.tiers as Record<string, string[]>;
+const LISTS = structuredClone(misc.tiers) as Record<string, string[]>;
+for (const [level, tier] of Object.entries(wands.base)) (LISTS[tier] ??= []).push(`Wand - level ${level} spell`);
+for (const [name, tier] of Object.entries(wands.themed)) (LISTS[tier] ??= []).push(name);
 export const MISC = Object.values(LISTS).flat();
 const miscId = new Map<string, number>(Object.entries(LISTS).flatMap(([tier, names]) => names.map((n) => [`${tier}|${n}`, 0] as [string, number])));
 [...miscId.keys()].forEach((k, i) => miscId.set(k, i));
@@ -206,18 +279,15 @@ export const NOT_BUILT: Record<string, string> = {
   "Gem of Brightness": "no number of charges",
   "Robe of Scintillating Colors": "no number of uses, and no length for the stun",
   "Cape of the Mountebank": "Dimension Door does nothing without a map",
-  "Dust of Disappearance": "invisibility that ends on an attack: running already works",
   "Hat of Disguise": "no use in a fight",
   Driftglobe: "no use in a fight",
   "Crystal Ball": "no use in a fight",
   "Ring of Telekinesis": "only moves objects",
   "Ring of Three Wishes": "a wish can do anything",
   "Ring of Djinni Summoning": "the Monster Manual has no djinni",
-  ...Object.fromEntries(["Manual of Bodily Health", "Manual of Gainful Exercise", "Manual of Quickness of Action", "Tome of Clear Thought", "Tome of Leadership and Influence", "Tome of Understanding"].map((n) => [n, "six weeks of study, and campaigns are over long before that"])),
   ...Object.fromEntries(["Broom of Flying", "Wings of Flying", "Carpet of Flying", "Winged Boots", "Boots of Levitation", "Cloak of the Bat"].map((n) => [n, "flight does nothing without a map"])),
   ...Object.fromEntries(["Boots of Speed", "Boots of Striding and Springing", "Ring of Jumping", "Slippers of Climbing", "Gloves of Swimming and Climbing", "Bracers of Brachiation", "Claws of the Umber Hulk", "Mammoth Boots", "Rope of Climbing", "Ring of Swimming", "Cloak of the Manta Ray", "Ring of Water Walking", "Ring of Feather Falling"].map((n) => [n, "movement does nothing without a map"])),
   ...Object.fromEntries(["Quiver of Ehlonna", "Sending Stones", "Ring of Sustenance", "Amulet of Proof Against Detection and Location", "Goggles of Night", "Lantern of Revealing", "Gloves of Thievery", "Cloak of Elvenkind", "Ring of Chameleon Power"].map((n) => [n, "no use in a fight"])),
-  "Ring of Invisibility": "attacking ends it",
   "Sphere Of Annihilation": "destroys whatever it touches, with no rule for hitting or for losing control",
 };
 /** What "Rare Misc B" turns into: a name and its place in MISC. Null when the sheet has nothing of that tier. */

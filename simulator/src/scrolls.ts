@@ -3,7 +3,7 @@ import { spells, type ClassName } from "../../src/rules";
 import { levelIn, type Character } from "./character";
 import type { Dice } from "./rng";
 import type { Book } from "./spellbook";
-import { SPELLS, spellByName } from "./spells";
+import { EVERY, SPELLS, spellByName } from "./spells";
 
 /** Spell levels of a scroll by rarity: the scroll lines of Tables A to F in Loot and Magic Item Economy, with their shares of the d100. */
 export const SCROLL_LEVELS: [level: number, share: number][][] = [
@@ -11,14 +11,12 @@ export const SCROLL_LEVELS: [level: number, share: number][][] = [
 ];
 /** cast: its place in SPELLS, or -1 if the spell does nothing in the simulator. */
 export interface Scroll { name: string; level: number; cast: number }
-/** Every spell of each level, on any class's list. */
-const ALL: string[][] = Array.from({ length: 10 }, (_, l) => [...new Set(Object.values(spells).flatMap((c) => (l ? (c!.levels[String(l)] ?? []) : [])))].sort());
 
 export function scroll(rarity: number, dice: Dice): Scroll {
   const rows = SCROLL_LEVELS[rarity]!;
   let n = dice.next() * rows.reduce((t, r) => t + r[1], 0);
   const level = (rows.find((r) => (n -= r[1]) < 0) ?? rows[0]!)[0];
-  const name = dice.pick(ALL[level]!);
+  const name = dice.pick(EVERY[level]!);
   return { name, level, cast: spellByName.get(name) ?? -1 };
 }
 /** The spells on each class's list. */

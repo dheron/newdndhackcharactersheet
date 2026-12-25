@@ -120,11 +120,17 @@ export function save(c: Character, kind: SaveKind | "item", mod: number, x: Pick
     break;
   }
   if (kind === "blast" && c.state & C.SLOWED) n -= 2;
-  const edge = (x.edge === "all" || (x.edge === "elf" && c.elf) || (spell && (c.spellguard || c.blessed)) || (kind === "blast" && (c.frenzy || c.wards & W.HASTE)) || c.wards & W.SIGHT || (c.wards & LATER && warded(c, kind, x, spell)) ? 1 : 0) - ((kind === "blast" && c.state & C.RESTRAINED) || (x.metal && c.metal) ? 1 : 0);
+  const edge = (x.edge === "all" || (kind === "blast" && c.dodges && c.hp > 0) || (x.edge === "elf" && c.elf) || (spell && (c.spellguard || c.blessed)) || (kind === "blast" && (c.frenzy || c.wards & W.HASTE)) || c.wards & W.SIGHT || (c.wards & LATER && warded(c, kind, x, spell)) ? 1 : 0) - ((kind === "blast" && c.state & C.RESTRAINED) || (x.metal && c.metal) ? 1 : 0);
   let r = dice.d(20);
   if (r === 1 && c.lucky) r = dice.d(20);
   if (edge) r = edge > 0 ? Math.max(r, dice.d(20)) : Math.min(r, dice.d(20));
   const by = r + n - t.base;
   if (graced && by === 0) TALLY.graced++;
-  return by < 0 ? by + inspired(c, -by, 1, dice) : by;
+  const got = by < 0 ? by + inspired(c, -by, 1, dice) : by;
+  // A Luck Blade's one roll again goes on something that would put its wielder out of the fight.
+  if (got < 0 && c.luck > 0 && (kind === "death" || kind === "petri" || (x.ail && x.ail.state & OUT))) {
+    c.luck--;
+    return Math.max(got, dice.d(20) + n - t.base);
+  }
+  return got;
 }

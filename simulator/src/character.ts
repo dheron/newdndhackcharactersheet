@@ -1,5 +1,5 @@
 // Party members: built with the character sheet's own rules, then boiled down to the numbers a fight needs.
-import { type Device, type Place, type Thing } from "./devices";
+import { racePowers, type Device, type Place, type Thing } from "./devices";
 import type { Boon } from "./arms";
 import type { Pet } from "./summons";
 import { renewGifts, type Shape } from "./gifts";
@@ -15,10 +15,11 @@ import type { Ailment } from "./conditions";
 import type { Foe } from "./foes";
 import { mayWield, type Found, type Gear } from "./magic";
 import { MONSTERS } from "./monsters";
-import { type Ward } from "./protect";
+import { W, type Ward } from "./protect";
 import type { Dice } from "./rng";
+import { SETTINGS } from "./settings";
 import { learn, prepare, type Book } from "./spellbook";
-import type { Damage, SaveKind, Spell } from "./spells";
+import { CASTS, type Damage, type SaveKind, type Spell } from "./spells";
 
 export { BUILDS, LINES, type Build } from "./builds";
 export const RACES: RaceRules[] = races;
@@ -131,6 +132,17 @@ export class Character {
   worn: Worn = { main: null, melee: null, off: null, spare: null, dancer: null, opener: null, arrow: null, armour: null, shield: null };
   /** Items with charges or that cast spells. */
   things: Thing[] = [];
+  /** Powers of its race, with the uses left. */
+  inborn: Thing[] = [];
+  /** Rolls it can make again today, from a Luck Blade. */
+  luck = 0;
+  /** Better for its next attack: an ally's Help. */
+  aided = false;
+  /** The spell a Contingency holds, and whether its statuette has been paid for. */
+  stored: { id: number; slot: number } | null = null;
+  statuette = false;
+  /** Dodging until its next turn. */
+  dodges = false;
   /** What items add to its scores now. */
   lift: Partial<Record<Stat, number>> = {};
   /** What items without charges do: conditions kept off, a bonus on checks, and the rest of Device by the same names. */
@@ -418,6 +430,11 @@ function arms(c: Character): void {
   if (worn.spare) c.pack.push(setWeapon(new Weapon(), "", c, twoHands, worn.spare));
   // A magic weapon may be a poor choice against one monster, so the old one stays in the pack.
   if (worn.main) c.pack.push(setWeapon(new Weapon(), small ? small.weapon : c.build.weapon, c, twoHands));
+  if (worn.armour?.gear.demonic) {
+    // Demon Plate's claws: 1d8 slashing, magical, +1.
+    const x = setWeapon(new Weapon(), "Hand Axe", c, false);
+    c.pack.push(Object.assign(x, { name: "claws", dice: 1, sides: 8, hit: x.hit + 1, bonus: x.bonus + 1, plus: 1, types: 4, slashing: true, average: 4.5 + x.bonus + 1 }));
+  }
   c.armourPlus = worn.armour?.gear.plus ?? 0;
   c.shieldPlus = worn.shield?.gear.plus ?? 0;
   c.ac = armourClass(c.classes, c.armour, c.shield, c.bonuses.ac).total - c.armourWorn + c.armourPlus + c.shieldPlus;
@@ -439,10 +456,15 @@ function arms(c: Character): void {
   c.metal = c.armour !== null && !/Padded|Leather|Hide/.test(c.armour);
   protect(c);
 }
+/** A manual or tome: a score goes up by 1 for good. No limit is stated, so only the ability tables' own: 24. */
+export function teach(c: Character, stat: Stat): void {
+  c.scores[stat]++;
+  attune(c, true);
+  refresh(c);
+}
 /** Scores raised by items, and what follows from them. */
-function attune(c: Character): void {
-  if (!c.things.length && !hasAny(c.lift)) return;
-  let changed = false;
+function attune(c: Character, changed = false): void {
+  if (!changed && !c.things.length && !hasAny(c.lift)) return;
   for (const stat of Object.keys(c.scores) as Stat[]) {
     const own = c.scores[stat] - (c.lift[stat] ?? 0);
     let n = own;
@@ -501,6 +523,8 @@ export function refresh(c: Character): void {
     power(c, c.two);
   }
   c.critDice = barbarian >= 17 ? 3 : barbarian >= 13 ? 2 : 0;
+  const powers = racePowers(c.race.name, c.level);
+  if (powers.length !== c.inborn.length || powers.some((d, i) => c.inborn[i]!.device !== d)) c.inborn = powers.map((d) => c.inborn.find((t) => t.device === d) ?? { device: d, charges: 1 });
 }
 
 /** The bonus on an attack with an item that names none: as for a spell for a caster, or else the class's attack bonus. */
@@ -523,6 +547,8 @@ export const bookFor = (c: Character, s: Spell): Book => (c.two && c.two.own.inc
 /** All slots back, and the uses of class abilities. */
 export function fillSlots(c: Character): void {
   renewGifts(c);
+  for (const t of c.inborn) t.charges = 1;
+  c.luck = HANDS.some((h) => c.worn[h]?.gear.rerolls) ? 1 : 0;
   c.slots = [...c.slotsMax];
   if (c.two) c.two.slots = [...c.two.slotsMax];
 }
@@ -584,7 +610,7 @@ export function newCharacter(dice: Dice, line?: number): Character {
   c.shield = build.shield;
   c.armourDone = build.classes.some((cls) => cls === "Barbarian" || cls === "Wizard");
   if (build.classes.includes("Ranger")) c.favoured = capital(dice.pick(FAVOURED.favouredEnemyTypes!));
-  if (build.cls === "Paladin") c.layOnHands = 5;
+  c.layOnHands = 5 * levelIn(c, "Paladin");
   refresh(c);
   learn(c, c, 1, dice);
   if (c.two) learn(c, c.two, 1, dice);
@@ -640,6 +666,13 @@ export function spendDie(c: Character, dice: Dice): number {
   d.left--;
   c.hitDice--;
   return Math.max(0, Math.floor((dice.d(d.die) + d.con) / c.pool.length));
+}
+/** A Hit Die spent on something other than rest: what it rolls. */
+export function burnDie(c: Character, dice: Dice): number {
+  const d = nextDie(c);
+  d.left--;
+  c.hitDice--;
+  return dice.d(d.die);
 }
 /** Half of all Hit Dice back after a long rest. */
 export function regainDice(c: Character): void {
@@ -793,7 +826,8 @@ export function gain(c: Character, item: Found, slot: Slot): number {
       const now = c.shield ? 2 + c.shieldPlus : 0;
       return (2 + gear.plus - now + (gear.spellguard ? 1 : 0) - (c.spellguard ? 1 : 0) + (gear.handsFree && !c.shield ? 0.01 : 0)) * (c.front ? 1.5 : 1);
     }
-    if (slot !== "armour") return 0;
+    // Demon Plate cannot be taken off.
+    if (slot !== "armour" || c.worn.armour?.gear.demonic) return 0;
     const rule = armourByName(base);
     if (!(suits(c.classes, base) || thief || (gear.elven && c.classes.every((cls) => ["Wizard", "Bard", "Thief"].includes(cls) || suits([cls], base))))) return 0;
     if (!gear.elven && rule.strReq !== null && c.scores.STR < rule.strReq) return 0;
@@ -880,7 +914,7 @@ export function outfit(party: Character[], stash: Found[], pile: Found[], log: (
   pile.push(...stash);
 }
 /** How many items of a kind one character can use. The docs do not say: one in each place, and two rings. */
-const ROOM = (place: Place) => (place === "ring" ? 2 : 1);
+const ROOM = (place: Place) => (place === "wand" ? SETTINGS.wands : place === "ring" ? 2 : 1);
 /** How well an item suits this character: 0, not at all. Items that take an action go to whoever's own attack is worth least. */
 function suitsThing(c: Character, d: Device): number {
   if (c.dead || c.stone) return 0;
@@ -900,7 +934,14 @@ function suitsThing(c: Character, d: Device): number {
   if (d.bows) return /Bow$/.test(c.main.name) ? 1 + c.attacks : 0;
   if (d.camp || d.regrows || d.saves || d.checks || d.ac || d.proof || d.gem || d.cold || d.missiles || d.catches || d.evades || d.displaces || d.blinks || d.unseen || d.cushions)
     return near + (d.evades && c.evasion ? -near : 0) + (d.regrows ? c.maxHp / 100 : 0);
-  return 100 / (1 + Math.max(0, worth(c, c.main, c.main.ranged)) * (c.caster ? 0.5 : 1));
+  const s = d.powers.length === 1 ? CASTS[d.powers[0]!.cast]! : null;
+  // Hidden, a Thief can Backstab.
+  if (s?.shelter?.state === W.HIDDEN && s.shelter.n === 1) return s.shelter.who === "self" ? near + (c.backstab > 1 ? 100 * c.backstab : 0) : c.backstab > 1 ? 0.5 : 1;
+  // What works only on whoever holds it goes to the front, and spells on its own weapon to whoever hits hardest.
+  if (s?.shelter?.who === "self") return near;
+  if (s?.arm?.who === "self") return s.arm.how !== "any" && (s.arm.how === "ranged") !== c.main.ranged ? 0 : worth(c, c.main, c.main.ranged);
+  // Nobody can point two at once.
+  return 100 / (1 + Math.max(0, worth(c, c.main, c.main.ranged)) * (c.caster ? 0.5 : 1)) / (d.place === "wand" ? 1 + c.things.filter((x) => x.device.place === "wand").length : 1);
 }
 /** Hands out items. A better one takes the place of a cheaper one, which goes to the next in line or back on the pile. */
 export function handOut(party: Character[], pile: Thing[], price: (d: Device) => number, log: ((c: Character, t: Thing) => void) | null = null): void {

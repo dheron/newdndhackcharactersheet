@@ -39,6 +39,7 @@ export const OBJECTS: [Monster, number][] = [
   [object("Large", 50, 10, 6, [2, 10], 2), 4], [object("Huge", 80, 10, 8, [2, 12], 4), 8],
 ];
 const DEAD = [named("Skeleton"), named("Zombie")];
+const STEEDS = ["Griffon", "Peryton", "Dire Wolf", "Rhinoceros"].map(named).sort((a, b) => b.hp * b.melee!.average - a.hp * a.melee!.average);
 const each = <T>(n: number, f: () => T): T[] => Array.from({ length: n }, f);
 
 const base = { rounds: 0, hours: 1, corpses: false, wild: false, gold: 0 };
@@ -62,6 +63,9 @@ export const SUMMONS: Record<string, Summons> = {
     const [name, n] = dice.pick(sets);
     return many(named(name), Math.min(n, bodies));
   } },
+  // A steed stays until it falls. The Paladin takes the most dangerous one on the list that the Monster Manual has.
+  "Find Steed": { ...base, when: "before", hours: Infinity, calls: () => [named("Warhorse")] },
+  "Find Greater Steed": { ...base, when: "before", hours: Infinity, calls: () => [STEEDS[0]!] },
   // The four elementals are DL 6, so it takes a 6th level slot.
   "Conjure Elemental": { ...base, when: "before", wild: true, calls: (dice, above) => {
     const list = MONSTERS.filter((m) => m.type === "Elemental" && /^(Air|Earth|Fire|Water) /.test(m.name) && m.dl <= 5 + above);

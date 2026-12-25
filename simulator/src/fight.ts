@@ -1,13 +1,13 @@
 // One fight, by the Combat chapter of Player's Handbook v3: side initiative, surprise, attacks, criticals, dying.
 // Positions are a front line and a back line. This is the party's side; the monsters' side is in foes.ts.
-import { ABILITIES, C, HEX_NAMES } from "./abilities";
-import { CALM, F, FAR, FLACCID, IDLE, OUTSIDERS, MAMMALS, gripNames, type Control, type Grip } from "./control";
-import { bookFor, levelIn, ownAttack, wearWeapon, type Character, type Running, type Weapon } from "./character";
+import { ABILITIES, C, HEX_NAMES, type Effect } from "./abilities";
+import { CALM, F, FAR, FLACCID, IDLE, OUTSIDERS, MAMMALS, gripNames, type Control, type Grip, type Guard } from "./control";
+import { bookFor, levelIn, burnDie, ownAttack, wearWeapon, type Character, type Running, type Weapon } from "./character";
 import { LIMP, OUT, PINNED, SHAKY, check, clear, cure, mends, reachable, release, save } from "./conditions";
 import { MonsterSide, SHIELD, levelOf, sourceOf, type Foe, type Log } from "./foes";
 import { beheads, type Found, type Gear } from "./magic";
 import { MONSTERS, type Monster } from "./monsters";
-import { ENERGIES, OUTLANDISH, SURE, TAINTS, UNNATURAL, W, defence, lapse, mageGain, shelter, type Ward } from "./protect";
+import { ENERGIES, OUTLANDISH, TAINTS, UNNATURAL, VEILS, W, defence, lapse, mageGain, reveal, shelter, type Ward } from "./protect";
 import { disarm, disguise, honedBy, settleArms, type Arm, type Boon } from "./arms";
 import { SUMMONS, conjure, leavesBody } from "./summons";
 import { threatOf, type Threat } from "./threats";
@@ -16,7 +16,7 @@ import { SETTINGS, type Style } from "./settings";
 import { CASTS as SPELLS, SPELLS as LISTED, averagePart, rollPart, spellByName, type Damage, type Part, type SaveKind, type Spell } from "./spells";
 import type { Stats } from "./stats";
 import { turnOdds, turnResult } from "./turning";
-import { KINDS, powersOf, type Potion, type Power, type Thing } from "./devices";
+import { BEAST, KINDS, KNOCKDOWN, SHOCK, STIFFEN, powersOf, type Potion, type Power, type Thing } from "./devices";
 import { TALLY, chooseForm, beastsFor, inspired, inspirationDie, revert, transform, type Gift } from "./gifts";
 import { unroll, type Scroll } from "./scrolls";
 
@@ -40,6 +40,10 @@ export class Fight extends MonsterSide {
   hour = 0;
   /** Summoned creatures that are still about. */
   pets: Character[] = [];
+  /** Nobody uses items with charges, to compare with. */
+  uncharged = false;
+  /** Glyphs around the camp, for whatever attacks it. */
+  traps: { by: Character; id: number; slot: number }[] = [];
   /** Who has tried to turn undead in this fight, and who means to this turn. */
   private readonly prayed: Character[] = [];
   private readonly turning: Character[] = [];
@@ -87,7 +91,7 @@ export class Fight extends MonsterSide {
   private play(party: Character[], monsters: Monster[], style: Style, stats: Stats, log: Log): Outcome {
     const dice = this.dice;
     // Summoned creatures join this list and leave it; the campaign's own does not change.
-    this.pets = this.pets.filter((c) => !c.dead && c.pet!.ends > this.hour);
+    this.pets = this.pets.filter((c) => !c.dead && c.pet!.ends > this.hour && (c.pet!.ends < Infinity || !c.pet!.by.dead));
     this.party = party = [...party, ...this.pets];
     this.S = stats;
     this.L = log;
@@ -124,6 +128,7 @@ export class Fight extends MonsterSide {
       if (c.on.length) lapse(c, (w) => w.ends === 0);
       c.frenzy = c.blessed = false;
       c.inspired = 0;
+      c.aided = c.dodges = false;
       c.graced = null;
       c.main.fury = 0;
       if (c.off) c.off.fury = 0;
@@ -164,6 +169,7 @@ export class Fight extends MonsterSide {
     // Losing a side's first turn is the same as a bonus round for the other side before initiative (David).
     const first = partyFirst ? "the party" : "the monsters";
     if (log) log(this.surprised ? `  The party is surprised: the monsters get a bonus round, then ${first} act first.` : this.ambush ? `  The party surprises the monsters and gets a bonus round, then ${first} act first.` : `  ${partyFirst ? "The party" : "The monsters"} act first.`);
+    this.triggers();
     if (this.beaten()) return "won";
     this.terrify();
     while (this.rounds < SETTINGS.maxRounds) {
@@ -415,17 +421,30 @@ export class Fight extends MonsterSide {
     return best;
   }
 
+  /** Can it not see this character? */
+  private blindTo(c: Character, f: Foe): boolean {
+    return !f.def.sees && (c.unseen || (c.wards & VEILS) !== 0);
+  }
+  /** What Backstab multiplies damage by: against the surprised, the blinded, and those who cannot see the Thief (David). */
+  private stabs(c: Character, f: Foe): number {
+    return c.backstab > 1 && (this.unaware || (f.state & F.BLINDED) !== 0 || this.blindTo(c, f)) ? c.backstab : 1;
+  }
   /** An enemy in reach that a normal hit will kill, the most dangerous first; otherwise the most dangerous (David). */
   private target(c: Character, w: Weapon, anyRow: boolean): Foe | null {
-    const times = this.unaware ? c.backstab : 1;
+    const times = (f: Foe) => (c.backstab > 1 ? this.stabs(c, f) : 1);
     const inside = c.state & C.SWALLOWED ? c.ails.find((a) => a.state & C.SWALLOWED)!.by : null;
     if (inside) return inside.hp > 0 ? inside : null;
     // A paladin in a duel fights nobody else.
     for (let i = 0; i < this.n; i++) {
       const f = this.foes[i]!;
-      if (f.hp > 0 && f.state & F.DUELLING && f.grips.some((g) => g.state & F.DUELLING && g.by === c) && (anyRow || !f.back) && this.reach(c, w, f, times) >= 0) return f;
+      if (f.hp > 0 && f.state & F.DUELLING && f.grips.some((g) => g.state & F.DUELLING && g.by === c) && (anyRow || !f.back) && this.reach(c, w, f, times(f)) >= 0) return f;
     }
-    const t = this.best(anyRow, (f) => (c.state & C.CHARMED && c.ails.some((a) => a.by === f && a.state & C.CHARMED) ? -1 : this.reach(c, w, f, times)));
+    // A Thief goes for whoever is blinded.
+    if (c.backstab > 1 && !this.unaware) {
+      const f = this.best(anyRow, (x) => (x.state & F.BLINDED && !(x.state & CALM) ? this.reach(c, w, x, c.backstab) : -1));
+      if (f) return f;
+    }
+    const t = this.best(anyRow, (f) => (c.state & C.CHARMED && c.ails.some((a) => a.by === f && a.state & C.CHARMED) ? -1 : this.reach(c, w, f, times(f))));
     // Leave sleepers in front alone while there is someone behind them to fight.
     return t && !anyRow && t.state & CALM && this.activeFoes(false) > 0 ? null : t;
   }
@@ -478,6 +497,7 @@ export class Fight extends MonsterSide {
       if (c.hp <= 0) continue;
       const engaged = !c.front && past > 0;
       if (engaged) past--;
+      c.dodges = false;
       if (c.songs > 0) this.sing(c);
       c.crowded = engaged || (c.front && this.standingFoes(false) > 0);
       // Spells already running strike again, some of them for free.
@@ -489,7 +509,7 @@ export class Fight extends MonsterSide {
       if (this.beaten()) return true;
       if (c.lost > 1) this.wild(c);
       else if (spent || c.casting >= 0 || c.lost) c.reckless = false;
-      else if (!this.shake(c, party) && !this.revives(c, party) && !this.help(c, party, log) && !(this.turning.includes(c) && this.turnUndead(c)) && !this.quaff(c) && !this.useThing(c)) {
+      else if (!this.shake(c, party) && !this.revives(c, party) && !this.help(c, party, log) && !(this.turning.includes(c) && this.turnUndead(c)) && !this.quaff(c) && !this.takeWing(c) && ((c.front && this.shift(c)) || (!this.useThing(c) && !this.standsBy(c)))) {
         // Changing shape takes no action (David), so the beast attacks at once.
         this.shift(c);
         if (c.shape) this.maulAs(c, charging++ >= this.standingFoes(false) * SETTINGS.heldByEachFront);
@@ -666,7 +686,11 @@ export class Fight extends MonsterSide {
     if (w.fury >= 3) c.frenzy = true;
     const boons = c.boons.length ? this.drawn(c, f, w) : NONE;
     const honed = c.honed && w === c.main && !item && !c.shape ? c.honed : 0;
-    const edge = (c.reckless || guard > 0 || c.frenzy || c.unseen || c.wards & SURE || boons.some((b) => b.arm.edge) ? 1 : 0) - (hampered || w.heavyPenalty || guard < 0 || c.state & SHAKY ? 1 : 0);
+    const stab = this.stabs(c, f);
+    const unseen = this.blindTo(c, f);
+    const edge = (c.reckless || c.aided || guard > 0 || c.frenzy || unseen || c.wards & W.SIGHT || boons.some((b) => b.arm.edge) || (c.shape && this.beastEdge(c, f, w)) ? 1 : 0) - (hampered || w.heavyPenalty || guard < 0 || c.state & SHAKY || (c.worn.armour?.gear.demonic && f.def.abilities.includes("Abyssal Restoration")) ? 1 : 0);
+    c.aided = false;
+    reveal(c);
     let r = dice.d(20);
     if (edge !== 0) {
       const s = dice.d(20);
@@ -724,7 +748,14 @@ export class Fight extends MonsterSide {
       return;
     }
     let count = w.dice * (crit ? 2 : 1) + (crit ? c.critDice : 0);
-    let dmg = w.bonus + fav + more - (gear?.defends ? c.parry : 0) + w.fury + (c.wards & W.PRAYER ? 1 : 0) + (honed ? c.honedDamage : 0);
+    // Bloodshed Blade: once a day, up to half the Hit Dice go into one blow against something that would survive it.
+    let blood = 0;
+    if (gear?.bleeds && !item!.used && c.hitDice > 1 && f.hp > this.dent(c, w, f) * 2) {
+      item!.used = true;
+      for (let k = c.hitDice >> 1; k > 0; k--) blood += burnDie(c, dice);
+      stats.gear.procs[gear.id]!++;
+    }
+    let dmg = blood + w.bonus + fav + more - (gear?.defends ? c.parry : 0) + w.fury + (c.wards & W.PRAYER ? 1 : 0) + (honed ? c.honedDamage : 0);
     while (count > 0) {
       const d = dice.d(w.sides);
       dmg += d;
@@ -741,8 +772,7 @@ export class Fight extends MonsterSide {
     if (share !== 1) dmg = Math.floor(dmg * share);
     for (const [n, s, type] of w.more) dmg += Math.floor(dice.roll(n * (crit ? 2 : 1), s) * (type ? multiplier(f, type) : share));
     if (dmg === 0 && share === 0 && log) log(`    ${f.label} is not hurt by the ${w.name}`);
-    const stab = this.unaware && c.backstab > 1;
-    if (stab) {
+    if (stab > 1) {
       dmg *= c.backstab;
       stats.backstabs++;
       stats.backstabDamage += dmg;
@@ -770,7 +800,8 @@ export class Fight extends MonsterSide {
       stats.form.damage[c.shape.form.id]! += dealt;
       if (f.hp <= 0) stats.form.kills[c.shape.form.id]!++;
     }
-    if (log) log(`    ${c.build.name} hits ${f.label} for ${dmg}${dealt > plain ? ` and ${dealt - plain} more` : ""}${stab ? ` (backstab x${c.backstab})` : ""}${crit ? " (critical)" : ""}${f.hp <= 0 ? ", killing it" : `, ${f.hp} hp left`}`);
+    if (log) log(`    ${c.build.name} hits ${f.label} for ${dmg}${dealt > plain ? ` and ${dealt - plain} more` : ""}${stab > 1 ? ` (backstab x${c.backstab})` : ""}${crit ? " (critical)" : ""}${f.hp <= 0 ? ", killing it" : `, ${f.hp} hp left`}`);
+    if (c.shape && !w.ranged) this.afterBite(c, f, w, crit);
     if (boons.length) this.unleash(c, f, boons, crit, share);
     if (f.kit.corrodes && !c.shape && w !== c.daggers && wearWeapon(w)) stats.trick.uses[f.kit.owner.corrodes!]!++;
     const thorns = f.kit.thorns;
@@ -1018,7 +1049,24 @@ export class Fight extends MonsterSide {
     const type = f.def.type;
     const lifeless = type === "Construct" || type === "Undead";
     let n = 0;
-    if (g.extra && !g.extra.not?.includes(type) && (!g.extra.only || g.extra.only.includes(type)))
+    // Thunder in place of the lightning, if there is anyone left to stun.
+    const stunned = !!g.stuns && f.hp > 14 && !(f.state & IDLE) && !f.def.immune.includes("stunned");
+    if (stunned && !this.resists(f, "item")) {
+      this.S.gear.procs[g.id]!++;
+      this.hold(c, f, SHOCK, { state: F.STUNNED, rounds: 1, tags: [] }, 1);
+      if (this.L) this.L(`    ${f.label} is stunned`);
+    }
+    if (g.topples && f.hp > 0 && this.bane(w, f) && !(f.state & F.PRONE) && !f.def.immune.includes("prone") && !this.resists(f, "item")) {
+      this.S.gear.procs[g.id]!++;
+      this.hold(c, f, KNOCKDOWN, { state: F.PRONE, rounds: 1, tags: [] }, 1);
+      if (this.L) this.L(`    ${f.label} is knocked prone`);
+    }
+    if (g.stiffens && crit && f.hp > 0 && !f.def.immune.includes("restrained") && !this.resists(f, "petri")) {
+      this.S.gear.procs[g.id]!++;
+      this.hold(c, f, STIFFEN, { state: F.RESTRAINED, rounds: 1, tags: [] }, 1);
+      if (this.L) this.L(`    ${f.label} stiffens`);
+    }
+    if (g.extra && !stunned && !g.extra.not?.includes(type) && (!g.extra.only || g.extra.only.includes(type)))
       n += this.burn(c, f, dice.roll(g.extra.dmg[0] * (crit ? 2 : 1), g.extra.dmg[1]) * (g.extra.twice === type ? 2 : 1), g.cone ? (item.foe as Damage) : g.extra.dmg[2], g);
     if (g.strikes && item.charges > 0 && f.hp > 0) {
       const k = Math.min(3, item.charges);
@@ -1150,6 +1198,15 @@ export class Fight extends MonsterSide {
       }
       if (!list.length) continue;
       c.casting = this.dice.pick(list);
+      // A wand that does as much spares the slot.
+      if (c.things.length && !SPELLS[c.casting]!.heal && !SPELLS[c.casting]!.cure) {
+        const x = this.chooseThing(c);
+        const [a, b] = [SPELLS[c.casting]!, x && SPELLS[x[1].cast]!];
+        if (b && x![0].device.place === "wand" && b.level >= a.level && (a.use === b.use || b.use === "control")) {
+          c.casting = -1;
+          continue;
+        }
+      }
       if (SPELLS[c.casting]!.heal) low = SPELLS[c.casting]!.heal!.all ? 0 : low - 1;
       c.castSlot = slotFor(c, SPELLS[c.casting]!, high);
       if (log) log(`    ${c.build.name} starts casting ${SPELLS[c.casting]!.name}`);
@@ -1224,9 +1281,12 @@ export class Fight extends MonsterSide {
   /** The party's potions. The campaign sets it. Anyone can reach any of them. */
   bag: Potion[] = [];
   /** What this character could use: what it wears, and what its weapon can cast. */
-  private things(c: Character): readonly Thing[] {
+  things(c: Character): readonly Thing[] {
+    if (c.shape) return NOTHING;
+    if (this.uncharged) return c.inborn;
     const staff = c.main.item?.things;
-    return staff?.length ? [...c.things, ...staff] : c.things;
+    const suit = c.worn.armour?.things;
+    return staff?.length || suit?.length || c.inborn.length ? [...c.inborn, ...c.things, ...(staff ?? []), ...(suit ?? [])] : c.things;
   }
   private charged(t: Thing, p: Power): boolean {
     return t.device.charges === 0 || t.charges >= p.cost;
@@ -1237,7 +1297,11 @@ export class Fight extends MonsterSide {
     const f = this.target(c, w, w.ranged);
     if (!f) return 0;
     const p = Math.min(0.95, Math.max(0.05, (21 + w.hit - this.acOf(f)) / 20));
-    return Math.min(f.hp, (w.loading ? 1 : c.attacks) * p * Math.max(0, this.dent(c, this.arm(c, w, f), f)));
+    const n = w.loading ? 1 : c.attacks;
+    const stab = this.stabs(c, f);
+    // Someone hidden is seen again after the first attack.
+    const times = stab > 1 && c.wards & W.HIDDEN && !c.unseen && !(f.state & F.BLINDED) ? n - 1 + stab : n * stab;
+    return Math.min(f.hp, times * p * Math.max(0, this.dent(c, this.arm(c, w, f), f)));
   }
   /** Average damage of an item's spell. */
   private promise(c: Character, s: Spell, slot: number): number {
@@ -1257,15 +1321,69 @@ export class Fight extends MonsterSide {
   }
   /** Spends an action on an item, if that beats the character's own attacks: control first, as for spells, then damage. */
   private useThing(c: Character): boolean {
-    const things = this.things(c);
-    if (!things.length || c.state & C.SWALLOWED) return false;
-    const { S } = this;
+    const x = this.chooseThing(c);
+    if (!x) return false;
+    this.apply(c, x[0], x[1]);
+    return true;
+  }
+  /** Avian Armour: another body to fight in, once its wearer is badly hurt. */
+  private takeWing(c: Character): boolean {
+    const item = c.worn.armour;
+    if (!item?.gear.becomes || item.used || c.shape || c.hp > c.maxHp * SETTINGS.healBelow) return false;
+    item.used = true;
+    const form = MONSTERS.find((m) => m.name === item.gear.becomes)!;
+    transform(c, form);
+    this.S.gear.procs[item.gear.id]!++;
+    if (this.L) this.L(`    ${c.build.name} becomes a ${form.name}`);
+    return true;
+  }
+  /** Help or Dodge, for someone whose own attacks do next to nothing. */
+  private standsBy(c: Character): boolean {
+    c.dodges = false;
+    if (c.pet || c.shape || c.state & C.SWALLOWED || !(c.front || c.crowded)) return false;
     const own = this.swing(c);
+    // Badly hurt with an enemy in reach: keep out of the way while the others finish it.
+    if (c.hp < c.maxHp * SETTINGS.dodgeBelow && !c.barbarian) {
+      let rest = 0;
+      let left = 0;
+      for (const t of this.party) if (t !== c && t.hp > 0 && !t.lost) rest += this.swing(t);
+      for (let i = 0; i < this.n; i++) if (this.foes[i]!.hp > 0 && !(this.foes[i]!.state & (F.GONE | CALM))) left += this.foes[i]!.hp;
+      if (own < rest && own < left / 2) {
+        c.dodges = true;
+        this.S.dodged++;
+        if (this.L) this.L(`    ${c.build.name} dodges`);
+        return true;
+      }
+    }
+    let best: Character | null = null;
+    let top = own;
+    for (const t of this.party) {
+      if (t === c || t.hp <= 0 || t.lost || t.aided || t.casting >= 0 || t.main.ranged || !t.front) continue;
+      const f = this.target(t, t.main, false);
+      if (!f || this.guard(f, false) > 0 || t.reckless || t.barbarian || t.frenzy || this.blindTo(t, f)) continue;
+      const p = this.odds(t, t.main, f);
+      const n = p * (1 - p) * Math.max(0, this.dent(t, this.arm(t, t.main, f), f)) * this.stabs(t, f);
+      if (n > top) [best, top] = [t, n];
+    }
+    if (!best) return false;
+    best.aided = true;
+    this.S.helped++;
+    if (this.L) this.L(`    ${c.build.name} helps ${best.build.name}`);
+    return true;
+  }
+  private chooseThing(c: Character): [Thing, Power] | null {
+    if (c.shape || c.state & C.SWALLOWED) return null;
+    const things = this.things(c).filter((t) => powersOf(t).length > 0);
+    if (!things.length) return null;
+    const own = this.swing(c);
+    const hurt = this.party.some((t) => this.canMend(t) && !t.shape && t.hp < t.maxHp * SETTINGS.healBelow);
     let foes = 0;
     let up = 0;
     for (let i = 0; i < this.n; i++) if (this.foes[i]!.hp > 0 && !(this.foes[i]!.state & (F.GONE | CALM))) foes++;
     for (const t of this.party) if (t.hp > 0) up++;
     const holds: [Thing, Power][] = [];
+    const mends: [Thing, Power][] = [];
+    const wards: [Thing, Power][] = [];
     let best: [Thing, Power] | null = null;
     let top = own;
     const worry = this.serious(foes, up);
@@ -1273,6 +1391,42 @@ export class Fight extends MonsterSide {
     for (const t of things) for (const p of powersOf(t)) {
       if (!this.charged(t, p)) continue;
       const s = SPELLS[p.cast]!;
+      if (s.revive || c.running.some((r) => r.id === p.cast)) continue;
+      if (s.cure || s.special === "dispel" || s.special === "calm") {
+        if ((!s.cure || this.gold >= s.cure.gold) && this.patient(this.party, p.cast)) mends.push([t, p]);
+        continue;
+      }
+      if (s.use === "heal") {
+        // A few hit points are not worth a turn unless they wake someone.
+        if (hurt && s.name !== "Life Transference" && (this.party.some((x) => x.dying && this.canMend(x)) || (s.heal!.n * (s.heal!.s + 1)) / 2 + s.heal!.flat > own)) mends.push([t, p]);
+        continue;
+      }
+      if (s.use === "rest") continue;
+      if (s.use === "guard") {
+        if (this.unprotected) continue;
+        if (s.shelter!.state === W.HIDDEN && s.shelter!.n === 1) {
+          const n = this.veilWorth(c, p.cast, p.slot);
+          if (n > top) [best, top] = [[t, p], n];
+        } else if (s.shelter!.when === "fight" || s.shelter!.state === W.HIDDEN) {
+          if (worry && this.rounds <= 2 && !c.guarded && !(s.shelter!.gold > this.gold) && this.wards(c, p.cast, p.slot).length) wards.push([t, p]);
+        }
+        continue;
+      }
+      if (s.use === "summon") {
+        const k = SUMMONS[s.name]!;
+        if (k.when === "fight" && worry && this.rounds <= 2 && !c.guarded && (!k.corpses || this.bodies() > 0) && !this.party.some((x) => x.pet?.id === p.cast && x.pet.by === c && x.hp > 0)) wards.push([t, p]);
+        continue;
+      }
+      if (s.use === "weapon") {
+        if (s.arm!.when !== "fight") continue;
+        const n = this.armWorth(c, p.cast, p.slot);
+        if (n > top) [best, top] = [[t, p], n];
+        continue;
+      }
+      if (s.special === "wind" || s.special === "shell") {
+        if (worry && this.worthwhile(c, s)) holds.push([t, p]);
+        continue;
+      }
       if (s.use === "control") {
         if (!worry || (s.stays && this.inside(p.cast, null))) continue;
         const f = this.controlTarget(c, s, p.slot);
@@ -1283,17 +1437,54 @@ export class Fight extends MonsterSide {
       const n = this.promise(c, s, p.slot);
       if (n > top) [best, top] = [[t, p], n];
     }
-    const pick = holds.length ? this.dice.pick(holds) : best;
-    if (!pick) return false;
-    const [t, p] = pick;
+    // In the order spells go in: whoever needs help, control, then protection for an enemy that will take more than this turn, then damage.
+    return mends.length ? this.dice.pick(mends) : holds.length ? this.dice.pick(holds) : wards.length && this.foes.some((f, i) => i < this.n && f.hp > top && !(f.state & (F.GONE | CALM))) ? this.dice.pick(wards) : best;
+  }
+  /** What hiding a Thief adds to its next attack, less what it gives up for it. */
+  private veilWorth(c: Character, id: number, slot: number): number {
+    let n = 0;
+    for (const t of this.wards(c, id, slot)) {
+      const f = this.target(t, t.main, t.main.ranged);
+      if (!f || f.def.sees) continue;
+      const p = this.odds(t, t.main, f);
+      const hit = Math.max(0, this.dent(t, this.arm(t, t.main, f), f));
+      n += Math.min(f.hp, (1 - (1 - p) ** 2) * hit * t.backstab) - p * hit;
+    }
+    return n;
+  }
+  /** Uses an item. */
+  private apply(c: Character, t: Thing, p: Power): void {
+    const { S } = this;
     const s = SPELLS[p.cast]!;
+    reveal(c);
     if (t.stored) t.stored.splice(t.stored.indexOf(p), 1);
     else t.charges -= p.cost;
     S.thing.uses[t.device.id]!++;
     S.spell.casts[p.cast]!++;
     if (this.L) this.L(`    ${c.build.name} uses the ${t.device.name}: ${s.name}`);
-    if (s.control) this.grip(c, p.cast, p.slot, false);
-    else this.launch(c, p.cast, p.slot, S, this.L, null);
+    // Nothing here has materials to pay for but the spell itself.
+    this.scrolled = true;
+    if (s.cure || s.special === "dispel" || s.special === "calm") {
+      c.castSlot = p.slot;
+      this.cureOne(c, this.party, p.cast, S, this.L);
+    } else if (s.use === "heal") this.healOne(c, this.party, p.cast, p.slot, S, this.L);
+    else if (s.use === "guard") this.protect(c, p.cast, p.slot);
+    else if (s.use === "weapon") this.bless(c, p.cast, p.slot);
+    else if (s.use === "summon") {
+      c.guarded = true;
+      this.party.push(...this.conjures(c, p.cast, p.slot, this.bodies(), S, this.L));
+    } else if (s.use === "control") this.grip(c, p.cast, p.slot, false);
+    else {
+      // Spells that go on: the holder does it again on later turns, as their caster would.
+      const run: Running | null = s.again ? { id: p.cast, slot: p.slot, uses: s.again.uses + s.again.upUses * (p.slot - s.level), target: null } : null;
+      if (run) c.running.push(run);
+      if (!s.slow) this.launch(c, p.cast, p.slot, S, this.L, null, run);
+    }
+    this.scrolled = false;
+    if (t.device.once && t.charges === 0) {
+      S.thing.gone[t.device.id]!++;
+      c.things.splice(c.things.indexOf(t), 1);
+    }
     if (t.device.melts && t.charges === 0 && this.dice.d(20) === 1) {
       S.thing.gone[t.device.id]!++;
       c.things.splice(c.things.indexOf(t), 1);
@@ -1304,7 +1495,6 @@ export class Fight extends MonsterSide {
       c.things.splice(c.things.indexOf(t), 1);
       if (this.L) this.L(`    The ${t.device.name} is destroyed`);
     }
-    return true;
   }
 
   private swallow(c: Character, t: Character, p: Potion): void {
@@ -1439,10 +1629,11 @@ export class Fight extends MonsterSide {
   /** A Druid's turn as a beast: all its natural attacks. */
   private maulAs(c: Character, free: boolean): void {
     const { claws, form } = c.shape!;
+    const spent = this.prowl(c);
     if (!c.pet) this.S.form.turns[form.id]!++;
     c.reckless = false;
     const slow = (c.state & C.SLOWED) !== 0;
-    let left = slow ? 1 : c.attacks + (c.wards & W.HASTE ? 1 : 0);
+    let left = (slow ? 1 : c.attacks + (c.wards & W.HASTE ? 1 : 0)) - spent;
     for (let k = 0; left > 0 && c.hp > 0; k = (k + 1) % claws.length)
       for (let i = claws[k]!.count; i > 0 && left > 0 && c.hp > 0; i--) {
         const { weapon } = claws[k]!;
@@ -1453,6 +1644,86 @@ export class Fight extends MonsterSide {
         // Thorns and the like can end the form.
         if (!c.shape) return;
       }
+  }
+
+  // ---- What a beast can do besides its attacks: for Druids in its shape and for beasts that a spell calls. The rules are those of the Monster Manual, turned on the monsters. ----
+
+  private beastEdge(c: Character, f: Foe, w: Weapon): boolean {
+    const { edge } = c.shape!.form.kit;
+    if (w.ranged) return false;
+    return (edge.includes("pack") && this.party.some((t) => t !== c && t.hp > 0 && !(t.state & OUT) && (t.front || t.pet || t.shape))) || (edge.includes("bloodied") && c.hp <= c.maxHp / 2) || (edge.includes("hurt") && f.hp < f.def.hp);
+  }
+  private gouge(c: Character, f: Foe, n: number, type: Damage): void {
+    const dealt = this.hitFoe(c, f, Math.floor(n * multiplier(f, type)), type, false);
+    this.S.build.damage[c.buildId]! += dealt;
+    if (c.pet) this.S.spell.damage[c.pet.id]! += dealt;
+    else {
+      this.S.form.damage[c.shape!.form.id]! += dealt;
+      if (f.hp <= 0) this.S.form.kills[c.shape!.form.id]!++;
+    }
+  }
+  /** One ability on one enemy. A Strength save is a roll under its score, as for characters. */
+  private sway(c: Character, f: Foe, x: Effect): void {
+    if (f.hp <= 0 || f.state & F.GONE) return;
+    const tag = x.tag ?? (!x.ail ? null : x.ail.state & C.PRONE ? "prone" : x.ail.state & C.HELD ? "restrained" : x.ail.state & C.RESTRAINED ? "restrained" : x.ail.state & C.FRIGHTENED ? "fear" : null);
+    if (!x.dmg && !tag) return;
+    const safe = tag !== null && f.def.immune.includes(tag as Guard);
+    if (safe && !x.dmg) return;
+    const saved = !!x.save && (x.save === "STR" ? !(f.state & FLACCID) && this.dice.d(20) < f.def.str : this.saves(c, f, SPELLS[BEAST]!, x.save, x.mod ?? 0));
+    if (x.dmg && (!saved || x.half)) {
+      const n = this.dice.roll(x.dmg[0], x.dmg[1]) + x.dmg[2];
+      this.gouge(c, f, saved ? n >> 1 : n, x.dmg[3]);
+    }
+    if (saved || safe || !tag || f.hp <= 0) return;
+    if (tag === "restrained") {
+      if (f.held || !f.def.holdable) return;
+      this.bind(c, f, BEAST, MINUTE);
+    } else if (tag === "prone") this.hold(c, f, KNOCKDOWN, { state: F.PRONE, rounds: 1, tags: [] }, 1);
+    else if (tag === "fear") this.hold(c, f, BEAST, { state: F.FRIGHTENED, rounds: 1, tags: [] }, typeof x.ail?.rounds === "number" ? x.ail.rounds : 1);
+    else return;
+    if (this.L) this.L(`    ${c.build.name} leaves ${f.label} ${tag === "restrained" ? "held" : tag === "prone" ? "prone" : "frightened"}`);
+  }
+  /** What follows a hit. */
+  private afterBite(c: Character, f: Foe, w: Weapon, crit: boolean): void {
+    const { shape } = c;
+    const { kit } = shape!.form;
+    const rush = !shape!.rushed && kit.charge && w.name === kit.charge.on ? kit.charge : null;
+    shape!.rushed = true;
+    for (const r of kit.hit) if (r.on === w.name && (!r.crit || crit)) this.sway(c, f, r.effect);
+    if (kit.grab && !this.foes.some((g) => g.hp > 0 && g.holder === c && g.heldBy === BEAST)) this.sway(c, f, kit.grab.effect);
+    if (!rush || f.hp <= 0) return;
+    if (rush.dmg) this.gouge(c, f, this.dice.roll(rush.dmg[0], rush.dmg[1]) + rush.dmg[2], rush.dmg[3]);
+    if (rush.prone) this.sway(c, f, FELLED);
+    const x = rush.extra;
+    if (x && f.hp > 0 && this.dice.d(20) + x.hit >= this.acOf(f)) this.gouge(c, f, this.dice.roll(x.dmg[0], x.dmg[1]) + x.dmg[2], x.dmg[3]);
+    if (rush.again && f.hp > 0) this.strike(c, f, w, false, this.S, this.L);
+  }
+  /** Before its attacks: a roar, a whirlwind or a web once, squeezing whoever it holds, and trampling the fallen. How many attacks that takes the place of. */
+  private prowl(c: Character): number {
+    const shape = c.shape!;
+    const { kit } = shape.form;
+    const up = this.foes.slice(0, this.n).filter((f) => f.hp > 0 && !(f.state & (F.GONE | CALM | FAR)));
+    if (!shape.acted) {
+      shape.acted = true;
+      if (kit.presence) for (const f of up) this.sway(c, f, kit.presence);
+      const act = Object.values(kit.acts).find((a) => a.uses === 1 && (a.reach === "two" || a.reach === "one"));
+      if (act) {
+        up.sort((a, b) => b.def.danger - a.def.danger);
+        for (const f of up.slice(0, act.reach === "two" ? 2 : 1)) for (const x of act.effects) this.sway(c, f, x);
+        return up.length ? Infinity : 0;
+      }
+    }
+    const held = up.find((f) => f.holder === c && f.heldBy === BEAST);
+    const dot = kit.grab?.effect.ail?.dot;
+    if (held && dot) this.gouge(c, held, this.dice.roll(dot.dmg[0], dot.dmg[1]) + dot.dmg[2], dot.dmg[3]);
+    if (held && held.hp > 0 && kit.crush?.replaces === "") {
+      this.gouge(c, held, this.dice.roll(kit.crush.dmg[0], kit.crush.dmg[1]) + kit.crush.dmg[2], kit.crush.dmg[3]);
+      return Infinity;
+    }
+    const down = kit.trample && up.find((f) => f.state & F.PRONE);
+    if (!down) return 0;
+    this.sway(c, down, kit.trample!.effect);
+    return 1;
   }
 
   // ---- Bardic Inspiration ----
@@ -1495,7 +1766,7 @@ export class Fight extends MonsterSide {
     if (this.unprotected) return [];
     return c.ready.filter((id) => {
       const s = SPELLS[id]!;
-      if (s.use !== "guard" || s.shelter!.when !== "fight") return false;
+      if (s.use !== "guard" || (s.shelter!.when !== "fight" && s.shelter!.state !== W.HIDDEN)) return false;
       const slot = slotFor(c, s, false);
       return slot > 0 && this.wards(c, id, slot).length > 0;
     });
@@ -1537,7 +1808,12 @@ export class Fight extends MonsterSide {
     if (s.name === "Aura of Life" && c.wards & k.state) return [];
     const free = (t: Character) => t.hp > 0 && !t.pet && !(t.wards & k.state) && !(t.state & (C.GONE | C.SWALLOWED));
     if (k.state === W.HOLY && !this.foes.some((f, i) => i < this.n && f.hp > 0 && UNNATURAL.includes(f.def.type))) return [];
+    if (k.state === W.HIDDEN && k.who === "self") return free(c) && c.backstab > 1 && !c.unseen && !(c.wards & W.UNSEEN) ? [c] : [];
     if (k.who === "self" && k.n === 1) return free(c) && (k.state !== W.FIRE || c.front || c.crowded) ? [c] : [];
+    if (k.state === W.HIDDEN) {
+      const by = (t: Character) => (t.unseen ? 0 : k.n > 9 ? 1 : t.backstab > 1 ? t.backstab * t.main.average : 0);
+      return this.party.filter((t) => free(t) && !t.shape && !(t.wards & W.UNSEEN) && by(t) > 0).sort((a, b) => by(b) - by(a)).slice(0, k.n + k.up * (slot - s.level));
+    }
     const score = (t: Character) => (t.front ? 100 : t.crowded ? 50 : 0) + (k.state & (W.HASTE | W.UNSEEN) ? t.attacks * t.main.average : k.state === W.FAITH ? -defence(t) : -t.hp / t.maxHp);
     return this.party.filter(free).sort((a, b) => score(b) - score(a)).slice(0, k.n + k.up * (slot - s.level));
   }
@@ -1558,14 +1834,55 @@ export class Fight extends MonsterSide {
       if (this.L) this.L(`    ${c.build.name} becomes a ${form.name}: ${form.hp} hp, AC ${form.ac}`);
       return;
     }
-    for (const t of this.wards(c, id, slot)) {
-      shelter(t, this.ward(id, c));
+    if (name === "Time Stop") {
+      // The turns end with anything that touches someone else, so they go on the caster and on calling help.
+      for (let n = this.dice.d(4) + 1; n > 0; n--) {
+        const list = [...this.lonely(c), ...this.summonChoices(c)].filter((x) => !SPELLS[x]!.name.startsWith("Time"));
+        if (!list.length) break;
+        const next = this.dice.pick(list);
+        const at = slotFor(c, SPELLS[next]!, false);
+        this.spend(c, next, at, this.S);
+        if (this.L) this.L(`    ${c.build.name} casts ${SPELLS[next]!.name} while time stands still`);
+        if (SPELLS[next]!.use === "summon") this.party.push(...this.conjures(c, next, at, this.bodies(), this.S, this.L));
+        else this.cover(c, c, next, at);
+      }
       this.S.spell.enemies[id]!++;
-      if (k.state === W.IMAGES) t.images = 3;
-      if (k.state === W.FIRE) t.flames = 2 + slot - SPELLS[id]!.level;
-      if (this.L) this.L(`    ${SPELLS[id]!.name} on ${t.build.name}`);
+      return;
     }
+    for (const t of this.wards(c, id, slot)) this.cover(c, t, id, slot);
     if (k.state === W.PRAYER) [this.prayer, this.prayedBy] = [k.lasts, c];
+  }
+  private cover(by: Character, t: Character, id: number, slot: number): void {
+    const { state } = SPELLS[id]!.shelter!;
+    shelter(t, this.ward(id, by));
+    this.S.spell.enemies[id]!++;
+    if (state === W.IMAGES) t.images = 3;
+    if (state === W.FIRE) t.flames = 2 + slot - SPELLS[id]!.level;
+    if (this.L) this.L(`    ${SPELLS[id]!.name} on ${t.build.name}`);
+  }
+  /** Protection spells for a fight that would do the caster itself some good, and that end up on nobody else. */
+  private lonely(c: Character): number[] {
+    return this.guardChoices(c).filter((id) => {
+      const { state, gold } = SPELLS[id]!.shelter!;
+      return SINGLE.includes(state) && !(c.wards & state) && gold <= this.gold && this.apt(c, SPELLS[id]!, SPELLS[id]!.level);
+    });
+  }
+  /** What a Contingency could hold: a spell of 5th level or lower that goes on its caster. */
+  storable(c: Character): number | null {
+    const best = c.ready.filter((id) => SPELLS[id]!.use === "guard" && SPELLS[id]!.shelter!.when === "fight" && SPELLS[id]!.level <= 5 && SINGLE.includes(SPELLS[id]!.shelter!.state)).sort((a, b) => SPELLS[b]!.level - SPELLS[a]!.level)[0];
+    return best ?? null;
+  }
+  /** Before anyone acts: glyphs go off under whoever attacks the camp, and Contingencies in a dangerous fight. */
+  private triggers(): void {
+    for (const t of this.traps.splice(0)) {
+      if (this.L) this.L(`    ${SPELLS[t.id]!.name} goes off`);
+      this.launch(t.by, t.id, t.slot, this.S, this.L, null);
+    }
+    if (this.unprotected || !this.party.some((c) => c.stored) || !this.serious(this.activeFoes(false), this.party.filter((c) => c.hp > 0).length)) return;
+    for (const c of this.party) if (c.stored && c.hp > 0 && !c.shape && !(c.wards & SPELLS[c.stored.id]!.shelter!.state)) {
+      this.cover(c, c, c.stored.id, c.stored.slot);
+      c.stored = null;
+    }
   }
   /** Shield: +5 AC until its next turn, if it has its reaction and a slot. Slots above 1st only below half hit points. */
   protected shields(c: Character): boolean {
@@ -1956,6 +2273,7 @@ export class Fight extends MonsterSide {
   }
 
   spend(c: Character, id: number, slot: number, stats: Stats): void {
+    reveal(c);
     this.scrolled = this.byScroll(c, SPELLS[id]!);
     if (this.scrolled) this.useUp(id, stats);
     else bookFor(c, SPELLS[id]!).slots[slot - 1]!--;
@@ -2332,7 +2650,7 @@ export class Fight extends MonsterSide {
     for (const t of party) {
       if (!t.dying || t.state & C.SWALLOWED || !this.canMend(t) && t.helper !== c) continue;
       if (c.state & C.SWALLOWED) return false;
-      if (c.build.cls === "Paladin" && c.layOnHands > 0 && this.canMend(t)) {
+      if (c.layOnHands > 0 && this.canMend(t)) {
         const heal = Math.min(c.layOnHands, Math.ceil(t.maxHp / 2));
         c.layOnHands -= heal;
         wake(t, heal);
@@ -2346,6 +2664,14 @@ export class Fight extends MonsterSide {
         if (log) log(`    ${c.build.name} tries to stabilise ${t.build.name}: ${ok ? "success" : "failure"}`);
         return true;
       }
+    }
+    // 5 points of Lay on Hands neutralise a poison: worth a turn when it has taken someone out.
+    if (c.layOnHands >= 5) for (const t of party) {
+      if (t.hp <= 0 || t === c || !t.ails.some((a) => a.tag === "poison" && a.state & OUT)) continue;
+      c.layOnHands -= 5;
+      cure(t, (a) => a.tag === "poison");
+      if (log) log(`    ${c.build.name} draws the poison out of ${t.build.name}`);
+      return true;
     }
     return false;
   }
@@ -2378,6 +2704,11 @@ export class Fight extends MonsterSide {
   }
 }
 
+const NOTHING: readonly Thing[] = [];
+/** Protection that can go on one creature alone. */
+const SINGLE: number[] = [W.BLUR, W.IMAGES, W.HASTE, W.UNSEEN, W.FAITH, W.STONE, W.FIRE, W.HOLY];
+/** The knockdown at the end of a charge. */
+const FELLED: Effect = { save: "STR", ail: { state: C.PRONE } };
 const MINUTE = 10;
 const HOUR = 600;
 const NONE: Boon[] = [];

@@ -8,6 +8,8 @@ export const W = {
   FAITH: 128, HASTE: 256, BLESS: 512, PRAYER: 1024, BLUR: 2048, IMAGES: 4096, UNSEEN: 8192, HOLY: 16384, FIRE: 32768, HERO: 65536,
   BANISH: 1 << 17, BOND: 1 << 18, HOPE: 1 << 19, BLINK: 1 << 20, INTEL: 1 << 21, ENERGY: 1 << 22, ARROWS: 1 << 23, LIVING: 1 << 24,
   PURITY: 1 << 25, FREE: 1 << 26, CIRCLE: 1 << 27, FEAST: 1 << 28, MIND: 1 << 29, POISON: 1 << 30,
+  /** Invisible until it attacks or casts a spell. */
+  HIDDEN: 1 << 31,
 } as const;
 
 /** when: cast between fights and kept up, or cast in a fight, or a reaction. lasts: hours for the first, rounds for the second. */
@@ -17,9 +19,11 @@ export interface Shelter { state: number; when: "before" | "fight" | "react"; la
 export interface Ward { state: number; id: number; ends: number; left: number; /** Who cast it, if not an item. */ by?: Character; /** The kind of damage it halves, or all four of Primordial Ward's. */ type?: Damage | "four"; /** Primordial Ward has given its immunity. */ proof?: boolean }
 
 /** Attack rolls against the character have disadvantage. */
-export const HARD_TO_HIT = W.BLUR | W.UNSEEN | W.SIGHT;
-/** Its own attack rolls have advantage: the attacker cannot see it, or it sees what is coming. */
-export const SURE = W.UNSEEN | W.SIGHT;
+export const HARD_TO_HIT = W.BLUR | W.UNSEEN | W.HIDDEN | W.SIGHT;
+/** Those of them that work on the enemy's eyes. */
+export const FOOLS = W.BLUR | W.UNSEEN | W.HIDDEN;
+/** Cannot be seen. */
+export const VEILS = W.UNSEEN | W.HIDDEN;
 /** What Protection from Evil and Good works against. */
 export const UNNATURAL = ["Aberration", "Celestial", "Elemental", "Fey", "Fiend", "Undead"];
 /** What Dispel Evil and Good works against. */
@@ -69,6 +73,8 @@ export function shelter(c: Character, w: Ward): void {
   else c.on.push(w);
   c.wards |= w.state;
 }
+/** Attacking or casting a spell ends some kinds of invisibility. */
+export const reveal = (c: Character): void => { if (c.wards & W.HIDDEN) lapse(c, (w) => w.state === W.HIDDEN); };
 /** Ends some of the spells on a character. */
 export function lapse(c: Character, which: (w: Ward) => boolean): void {
   if (!c.on.length) return;

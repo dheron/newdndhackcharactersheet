@@ -39,6 +39,13 @@ test("each summoning spell has the level, time and material of the Spell Compend
     const t = text.get(s.name)!;
     const k = SUMMONS[s.name]!;
     expect(t).toMatch(new RegExp(`\\| ${s.level}(st|nd|rd|th) `));
+    if (k.hours === Infinity) {
+      // No duration: a steed stays until it falls.
+      expect((/^.*$/m.exec(t)![0].match(/\[/g) ?? []).length, s.name).toBe(1);
+      expect(t).toContain("It disappears at 0 hp");
+      expect(k.when).toBe("before");
+      continue;
+    }
     const [, n, unit] = /\[(\d+) (hrs?|min|days?)\]/.exec(t) ?? [null, "24", "hr"];
     const rounds = unit!.startsWith("min") ? Number(n) * 10 : unit!.startsWith("day") ? 24 * 600 : Number(n) * 600;
     expect(k.hours * 600 + k.rounds, s.name).toBe(rounds);

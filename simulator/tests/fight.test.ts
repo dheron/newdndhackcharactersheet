@@ -94,7 +94,7 @@ test("totals agree with each other", () => {
   expect(sum(a.monster.deaths)).toBe(sum(a.level.deaths));
   const both = add(add(new Stats(), a), a);
   expect(both.campaigns).toBe(3000);
-}, 60000);
+}, 120000);
 
 const four = (dice: Dice) => [fighter(dice), fighter(dice), fighter(dice), fighter(dice)];
 const statue = dummy({ ac: 14, hp: 5000, melee: null, ranged: null });

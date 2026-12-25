@@ -3,7 +3,7 @@ import tables from "../data/tables.json";
 import { Campaign } from "../src/campaign";
 import { BUILDS, handOut, newCharacter, refresh, type Character } from "../src/character";
 import { check, save } from "../src/conditions";
-import { DEVICES, EMPTY_MISC, MISC, MISC_TIERS, NOT_BUILT, POTIONS, STAFFS, WANDS, build, deviceByName, miscItem, potion, recharge, type Potion } from "../src/devices";
+import { BASE_WANDS, DEVICES, EMPTY_MISC, MISC, MISC_TIERS, NOT_BUILT, POTIONS, STAFFS, WANDS, build, deviceByName, miscItem, potion, racePowers, recharge, type Potion } from "../src/devices";
 import { Fight } from "../src/fight";
 import { gearByName } from "../src/magic";
 import { MONSTERS, type Monster } from "../src/monsters";
@@ -75,13 +75,15 @@ test("every Misc line of the loot tables gives an item of its tier, or is a know
 
 test("items built are in the sheet with the same tier, and those left out have a reason", () => {
   const tier = (name: string) => MISC_TIERS[MISC.indexOf(name)] ?? null;
-  for (const d of DEVICES) expect(tier(d.name), d.name).toBe(d.tier);
+  // A wand of one spell is a line of its own only by its level: "Wand - level 1 spell".
+  for (const d of DEVICES) if (!BASE_WANDS.includes(d)) expect(tier(d.name), d.name).toBe(d.tier);
+  for (const d of BASE_WANDS) expect(tier(`Wand - level ${d.powers[0]!.slot} spell`), d.name).toBe(d.tier);
   for (const n of STAFFS) expect(gearByName(n)!.tier).toBe(tier(n));
   for (const n of Object.keys(NOT_BUILT)) expect(MISC, n).toContain(n);
   expect(WANDS.length).toBe(7);
   // Fights look the class spells up by the same numbers.
   SPELLS.forEach((s, i) => expect(CASTS[i]).toBe(s));
-  for (const s of CASTS.slice(SPELLS.length)) for (const k of [s.save, s.stays?.save, s.burst?.save]) if (s.name !== "Fire breath") expect([undefined, null, "death", "item"], s.name).toContain(k);
+  for (const s of CASTS.slice(SPELLS.length)) for (const k of [s.save, s.stays?.save, s.burst?.save]) if (s.name !== "Fire breath" && s.name !== "Dragonborn breath" && s !== CASTS[racePowers("Elf (Drow)", 3)[0]!.powers[0]!.cast]) expect([undefined, null, "death", "item"], s.name).toContain(k);
 });
 
 const only = (k: string, s: Monster["saves"]) => ({ ...s, [k]: s === cannotSave ? -99 : 99 });
@@ -208,7 +210,10 @@ test("campaigns find and use them, and leave them alone when told to", () => {
   expect(sum(on.potion.drunk)).toBeGreaterThan(200);
   expect(sum(on.thing.uses)).toBeGreaterThan(200);
   expect(sum(on.potion.drunk)).toBeLessThanOrEqual(sum(on.potion.found));
-  expect(sum(off.potion.drunk) + sum(off.thing.uses)).toBe(0);
+  // What a race can do is no item.
+  const inborn = new Set(["Dragonborn", "Elf (Drow)", "Dwarf (Duergar)"].flatMap((r) => Array.from({ length: 20 }, (_, l) => racePowers(r, l + 1)).flat()).map((d) => d.id));
+  expect(sum(off.potion.drunk) + sum(off.thing.uses.filter((_, i) => !inborn.has(i)))).toBe(0);
+  expect(sum(off.thing.uses)).toBeGreaterThan(100);
   const wand = new Stats();
   const w = new Campaign(wand, { give: ["Wand of Fire"] });
   for (let i = 0; i < 20; i++) w.run(i, STYLES[0]!);

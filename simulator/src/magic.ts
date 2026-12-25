@@ -1,6 +1,6 @@
 // Magic weapons and armour, from the Weapons and Armour tabs of David's Magic Items sheet.
 // Rarity, price tier and numbers are the sheet's. Where the Description column is filled in, it wins over the Claude Description column.
-import { STAFF, build, type Device, type Thing } from "./devices";
+import { LASTING, STAFF, STONESKIN, SUNBEAM, build, weaponSpell, type Device, type Thing } from "./devices";
 import tables from "../data/tables.json";
 import { classAllowsWeapon, isRangedWeapon } from "../../src/engine/equipment";
 import { armour, weapons, type ClassName } from "../../src/rules";
@@ -71,6 +71,24 @@ export interface Gear {
   strikes?: boolean;
   /** Casts these once a day (devices.ts). */
   casts?: Device[];
+  /** A level 1 spell, this many times a day. Which one is picked when it is found. */
+  spells?: number;
+  /** A level 1 spell that is always on. */
+  bound?: boolean;
+  /** Knocks what it was made against prone, unless it saves. */
+  topples?: boolean;
+  /** Restrains on a critical hit. */
+  stiffens?: boolean;
+  /** Once a day: Hit Dice on an attack and its damage. */
+  bleeds?: boolean;
+  /** Stuns in place of its extra damage. */
+  stuns?: boolean;
+  /** Once a day: one roll again. */
+  rerolls?: boolean;
+  /** Claws, a curse that keeps it on, and disadvantage against demons. */
+  demonic?: boolean;
+  /** Once a day: the wearer becomes this beast. */
+  becomes?: string;
   /** What the simulator leaves out. */
   missing?: string;
 }
@@ -96,26 +114,26 @@ const row = (kind: Gear["kind"]) => (tier: string, name: string, bases: string[]
   GEAR.push({ id: GEAR.length, name, tier, rarity, kind, bases, plus, ...more });
 };
 const w = row("Weapon");
-const LEVEL1 = "the spell";
-const KICKER = "the minor property";
+const ROLLED = "rituals, reactions and spells that do nothing in a fight";
+const KICKER = "the minor property, which is nothing to do with fighting";
 w("Common A", "Simple Weapon +1", SIMPLE, 1);
 w("Common B", "Martial Weapon +1", MARTIAL, 1);
 w("Common B", "Braided Quarterstaff +1", ["Quarterstaff"], 1, { missing: "turning into rope" });
-w("Common C", "Weapon +1 with Once per Day level 1 ritual spell", ANY, 1, { missing: LEVEL1 });
+w("Common C", "Weapon +1 with Once per Day level 1 ritual spell", ANY, 1, { missing: "the spell: no ritual of 1st level does anything in a fight" });
 w("Common C", "Dagger of Throwing +1", ["Dagger"], 1, { opener: true, hurls: { times: 2 } });
 w("Common C", "Festerwood Logger +1", ["Hand Axe"], 1, { extra: { dmg: [1, 4, "acid"], twice: "Plant" } });
 w("Uncommon A", "Simple Weapon +2", SIMPLE, 2);
-w("Uncommon A", "Weapon +1 with Once per Day Level 1 non-ritual spell", ANY, 1, { missing: LEVEL1 });
+w("Uncommon A", "Weapon +1 with Once per Day Level 1 non-ritual spell", ANY, 1, { spells: 1, missing: ROLLED });
 w("Uncommon A", "Weapon +1 with Minor Kicker", ANY, 1, { missing: KICKER });
 w("Uncommon B", "Martial Weapon +2", MARTIAL, 2);
 w("Uncommon B", "Weapon +1, with conditional +3", ANY, 1, { foe: { type: "random", plus: 3 } });
 w("Uncommon C", "Axe of Hurling +1", ["Hand Axe"], 1, { hurls: { times: 2 } });
-w("Uncommon C", "Weapon +1, with Three times per day level 1 spell", ANY, 1, { missing: LEVEL1 });
+w("Uncommon C", "Weapon +1, with Three times per day level 1 spell", ANY, 1, { spells: 3, missing: ROLLED });
 w("Uncommon C", "Sling of Seeking", ["Sling"], 2, { missing: "ignoring cover" });
-w("Uncommon D", "Giant Slayer +1 / +3 vs Giants", [...AXE, ...SWORD], 1, { foe: { type: "Giant", plus: 3, times: 2 }, missing: "knocking giants prone" });
+w("Uncommon D", "Giant Slayer +1 / +3 vs Giants", [...AXE, ...SWORD], 1, { foe: { type: "Giant", plus: 3, times: 2 }, topples: true });
 w("Uncommon D", "Axe of Hurling +2", ["Hand Axe"], 2, { hurls: { times: 2 } });
 w("Uncommon D", "Mace of Smiting", ["Mace"], 1, { foe: { type: "Construct", plus: 3 }, crit: "smite" });
-w("Uncommon D", "Mockingblade +1", SWORD, 1, { missing: "casting vicious mockery, and its curse" });
+w("Uncommon D", "Mockingblade +1", SWORD, 1, { missing: "casting vicious mockery, which no doc describes, and its curse" });
 w("Rare A", "Crossbow of Speed +2", ["Heavy Crossbow"], 2, { fast: true });
 w("Rare A", "Simple Weapon +3", SIMPLE, 3);
 w("Rare A", "Sword of Life Stealing +2", SWORD, 2, { crit: "leech" });
@@ -124,11 +142,11 @@ w("Rare B", "Martial Weapon +3", MARTIAL, 3);
 w("Rare B", "Dragon Slayer +2 / +4 vs Dragon", SWORD, 2, { foe: { type: "Dragon", plus: 4, dmg: [2, 6], times: 2, colour: true } });
 w("Rare C", "Flame Tongue +2", SWORD, 2, { extra: { dmg: [2, 6, "fire"] } });
 w("Rare C", "Axe of Hurling +3", ["Hand Axe"], 3, { hurls: { times: 2 } });
-w("Rare C", "Basilisk Dagger +1", ["Dagger"], 1, { extra: { dmg: [1, 4, "poison"] }, missing: "restraining on a critical hit" });
+w("Rare C", "Basilisk Dagger +1", ["Dagger"], 1, { extra: { dmg: [1, 4, "poison"] }, stiffens: true });
 w("Rare D", "Scimitar of Speed +2 (Rare)", ["Scimitar"], 2, { attacks: 1 });
 w("Very Rare A", "Frost Brand +2", SWORD, 2, { extra: { dmg: [1, 8, "cold"] }, resists: "cold" });
 w("Very Rare A", "Dwarven Thrower +2", ["Warhammer"], 2, { dwarf: 3, hurls: { times: 2, giants: 3 } });
-w("Very Rare A", "Duskcrusher +2", ["Warhammer"], 2, { extra: { dmg: [1, 8, "radiant"], only: UNDEAD }, missing: "Sunbeam once a day" });
+w("Very Rare A", "Duskcrusher +2", ["Warhammer"], 2, { extra: { dmg: [1, 8, "radiant"], only: UNDEAD }, casts: [SUNBEAM] });
 w("Very Rare A", "Crossbow of Accuracy", ["Light Crossbow", "Hand Crossbow", "Heavy Crossbow"], 3, { hitOnly: true });
 w("Very Rare A", "Centurion Spear +3", ["Spear"], 3, { extra: { dmg: [1, 8, "piercing"] }, hurls: { times: 1 } });
 w("Very Rare B", "Baleful Talon +2", MARTIAL_MELEE, 2, { crit: "wither" });
@@ -141,7 +159,7 @@ w("Very Rare D", "Moon Sickle +3", ["Sickle"], 3, { caster: true });
 w("Very Rare D", "Architect's Disdain +2", ["War Pick"], 2, { missing: "breaking objects" });
 w("Very Rare E", "Arrow of Slaying", ["Long Bow", "Short Bow"], 3, { slays: true, foe: { type: "random" } });
 w("Very Rare E", "Sword of Sharpness +2", SWORD, 2, { missing: "cutting off a limb: the sheet does not say what that does" });
-w("Very Rare E", "Bloodshed Blade +2", SWORD, 2, { con: true, missing: "spending Hit Dice on the attack" });
+w("Very Rare E", "Bloodshed Blade +2", SWORD, 2, { con: true, bleeds: true, missing: "the Hit Die on the attack roll" });
 w("Legendary A", "Simple Weapon +4", SIMPLE, 4);
 w("Legendary A", "Nine Lives Stealer", SWORD, 2, { crit: "slay", charges: 9 });
 w("Legendary B", "Martial Weapon +4", MARTIAL, 4);
@@ -150,15 +168,15 @@ w("Legendary D", "Defender", SWORD, 4, { defends: true });
 w("Legendary D", "Vorpal Sword +3", SWORD, 3, { crit: "behead" });
 w("Artifact A", "Martial Weapon +5", MARTIAL, 5);
 w("Artifact A", "Simple Weapon +5", SIMPLE, 5);
-w("Artifact B", "Luck Blade", SWORD, 1, { saves: 1, missing: "the wishes" });
+w("Artifact B", "Luck Blade", SWORD, 1, { saves: 1, rerolls: true, missing: "the wishes" });
 w("Artifact C", "Holy Avenger", SWORD, 5, { only: "Paladin", extra: { dmg: [2, 10, "radiant"], only: ["Fiend", "Undead"] }, aura: true });
 
 // Listed with the wands and staffs.
 w("Very Rare C", "Staff of Striking", ["Quarterstaff"], 3, { misc: true, strikes: true, charges: 10 });
-w("Very Rare C", "Staff of Thunder & Lightning", ["Quarterstaff"], 2, { misc: true, casts: STAFF, extra: { dmg: [2, 6, "lightning"] }, missing: "stunning instead of the lightning damage" });
+w("Very Rare C", "Staff of Thunder & Lightning", ["Quarterstaff"], 2, { misc: true, casts: STAFF, extra: { dmg: [2, 6, "lightning"] }, stuns: true });
 
 const a = row("Armour");
-const SPELL = { missing: "the permanent level 1 spell" };
+const SPELL = { bound: true, missing: "spells that do nothing in a fight" };
 const MINOR = { missing: KICKER };
 const SWIMS = { missing: "swimming" };
 const HARD = { solid: true };
@@ -212,10 +230,10 @@ a("Very Rare A", "Chain Shirt of Resistance +3", SHIRT, 3, PROOF);
 a("Very Rare A", "Dwarven Plate +2", PLATE, 2, { missing: "standing firm: there is no map" });
 a("Very Rare A", "Elven Chain Mail +3", CHAIN, 3, ELVEN);
 a("Very Rare A", "Mariner's Armor (Plate) +1", PLATE, 1, SWIMS);
-a("Very Rare A", "Avian Armour +2", ["Studded Leather"], 2, { missing: "turning into a Giant Eagle" });
+a("Very Rare A", "Avian Armour +2", ["Studded Leather"], 2, { becomes: "Giant Eagle" });
 a("Very Rare B", "Adamantine Plate +2", PLATE, 2, HARD);
 a("Very Rare B", "Heavy Armour +3 (Plate)", PLATE, 3);
-a("Very Rare B", "Armour of Rocks +1", HEAVY, 1, { missing: "Stoneskin once a day" });
+a("Very Rare B", "Armour of Rocks +1", HEAVY, 1, { casts: [STONESKIN], missing: "not being knocked prone" });
 a("Very Rare B", "Bulette Plate +2", HALF, 2, { missing: "tremorsense" });
 a("Very Rare B", "Hunter's Coat +1", ["Leather"], 1, { coat: true });
 a("Very Rare C", "Animated Shield", SHIELD, 0, { shield: true, handsFree: true });
@@ -225,7 +243,7 @@ a("Very Rare E", "Heavy Armour +1 (Plate) with permanent level 1 non-attack spel
 a("Very Rare E", "Heavy Armour +1 (Ring / Chain / Banded Mail) with permanent level 1 non-attack spell", MAIL, 1, SPELL);
 a("Very Rare E", "Light Armour +1 with permanent level 1 non-attack spell", LIGHT, 1, SPELL);
 a("Very Rare E", "Medium Armour +1 (Chain Shirt / Scale Mail / Brigandine) with permanent level 1 non-attack spell", SCALE, 1, SPELL);
-a("Very Rare E", "Demon Plate +1", PLATE, 1, { missing: "the claws, and the curse against demons" });
+a("Very Rare E", "Demon Plate +1", PLATE, 1, { demonic: true, missing: "disadvantage on saves against demons" });
 a("Legendary A", "Adamantine Plate +3", PLATE, 3, HARD);
 a("Legendary A", "Chainmail of Resistance +3", CHAIN, 3, PROOF);
 a("Legendary A", "Heavy Armour +3 (Ring / Chain / Banded Mail) with permanent level 1 non-attack spell", MAIL, 3, SPELL);
@@ -238,7 +256,7 @@ a("Legendary B", "Heavy Armour +4 (Ring / Chain / Banded Mail)", MAIL, 4);
 a("Legendary B", "Medium Armour +4 (Chain Shirt / Scale Mail / Brigandine)", SCALE, 4);
 a("Legendary B", "Medium Armour +4 (Hide)", HIDE, 4);
 a("Legendary B", "Plate of Resistance +3", PLATE, 3, PROOF);
-a("Legendary B", "Stonebreaker's Breastplate", BREAST, 0, { tough: true, missing: "Wall of Stone once a day" });
+a("Legendary B", "Stonebreaker's Breastplate", BREAST, 0, { tough: true, missing: "Wall of Stone once a day, which does nothing without a map" });
 a("Legendary C", "Efreeti Chain Shirt +3", SHIRT, 3, { immune: "fire" });
 a("Legendary D", "Heavy Armour +4 (Splint)", SPLINT, 4);
 a("Legendary D", "Medium Armour +4 (Breastplate)", BREAST, 4);
@@ -273,6 +291,8 @@ export interface Found {
   used: boolean;
   /** What it can cast, with the charges left. */
   things: Thing[];
+  /** The spell that is always on, by name, or an empty string. */
+  spell: string;
 }
 const TYPES = [...new Set(MONSTERS.map((m) => m.type))];
 const COLOURS = [...new Set(MONSTERS.filter((m) => m.type === "Dragon").flatMap((m) => /(White|Black|Blue|Green|Red)/.exec(m.name)?.[1] ?? []))];
@@ -281,7 +301,7 @@ const DRAGONFIRE = ["acid", "fire", "cold", "poison", "lightning"] as const;
 
 export function make(gear: Gear, dice: Dice): Found {
   const foe = gear.foe?.type === "random" ? dice.pick(TYPES) : gear.foe?.colour ? dice.pick(COLOURS) : gear.resistsOne ? dice.pick([...RESISTED]) : gear.cone ? dice.pick([...DRAGONFIRE]) : "";
-  return { gear, base: dice.pick(gear.bases), foe, charges: gear.coat ? 3 : (gear.charges ?? 0), eaten: 0, used: false, things: (gear.casts ?? []).map((d) => build(d, dice)) };
+  return { gear, base: dice.pick(gear.bases), foe, charges: gear.coat ? 3 : (gear.charges ?? 0), eaten: 0, used: false, spell: gear.bound ? dice.pick(LASTING) : "", things: [...(gear.casts ?? []), ...(gear.spells ? [weaponSpell(gear.spells, dice)] : [])].flatMap((d) => (d ? [build(d, dice)] : [])) };
 }
 
 const TIERS = new Map<string, Gear[]>();

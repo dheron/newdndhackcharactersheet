@@ -4,6 +4,7 @@ import { F, type Control, type Guard } from "./control";
 import type { Arm } from "./arms";
 import { W, type Shelter } from "./protect";
 import type { Dice } from "./rng";
+import { spells } from "../../src/rules";
 
 export type Damage = "acid" | "cold" | "fire" | "lightning" | "poison" | "force" | "psychic" | "necrotic" | "radiant" | "bludgeoning" | "piercing" | "slashing";
 export type SaveKind = "death" | "petri" | "blast" | "spell";
@@ -59,6 +60,8 @@ export interface Spell {
   revive: { gold: number; full: boolean } | null;
   /** Ends conditions. stone: petrification or a lost mind; otherwise paralysis or blindness. */
   cure: { gold: number; stone: boolean } | null;
+  /** Gold a trap uses up. It goes off when the camp is attacked. */
+  trap: number;
   /** What the simulator leaves out. */
   missing: string;
   /** Cast by a magic item. attack: the bonus on its attack rolls, or the wearer's own. breath: not a spell at all. */
@@ -72,7 +75,7 @@ export const SPELLS: Spell[] = [];
 function spell(name: string, level: number, o: Over): void {
   const { again, after, stays, ...rest } = o;
   SPELLS.push({
-    name, level, use: "attack", area: false, picks: 0, upPicks: 0, attack: null, floats: false, rays: 0, upRays: 0, save: null, half: false,
+    name, level, use: "attack", area: false, picks: 0, upPicks: 0, attack: null, floats: false, rays: 0, upRays: 0, save: null, half: false, trap: 0,
     parts: [], burst: null, lasts: null, holds: null, slow: false, noEffect: [], weakTo: [], minInt: 0, special: null, shelter: null, arm: null, control: null, heal: null, revive: null, cure: null, missing: "",
     ...rest,
     after: after ? { parts: after } : null,
@@ -112,6 +115,7 @@ hit("Melf's Acid Arrow", 2, "ranged", [D(4, 4, "acid", 1)], { half: true, after:
 one("Mind Spike", 2, "spell", [D(3, 8, "psychic", 1)]);
 one("Moonbeam", 2, "spell", [D(2, 10, "radiant", 1)], { stays: {}, again: { action: true }, missing: "shapechangers' disadvantage" });
 one("Phantasmal Force", 2, "spell", [], { ...none, lasts: { parts: [D(1, 6, "psychic")], until: "never" }, missing: "the target spending an action to see through it" });
+spell("Cordon of Arrows", 2, { rays: 4, upRays: 2, save: "blast", parts: [D(1, 6, "piercing")], missing: "arrows left over for later turns" });
 hit("Scorching Ray", 2, "ranged", [D(2, 6, "fire")], { rays: 3, upRays: 1 });
 area("Shatter", 2, "blast", [D(3, 8, "piercing", 1)], { weakTo: ["Construct"] });
 area("Snilloc's Snowball Swarm", 2, "blast", [D(3, 6, "cold", 1)]);
@@ -200,7 +204,7 @@ spell("Greater Restoration", 5, { use: "heal", cure: { gold: 100, stone: true },
 // Control: what each does to monsters. A minute is 10 rounds. An hour or more is longer than any fight.
 const MINUTE = 10;
 /** Spells with no duration in the Compendium: what they did stays when the caster is killed. */
-export const OUTLASTS = new Set(["Pyrotechnics", "Scatter", "Divine Word", "Vitriolic Sphere", "Ray of Sickness", "Heroes' Feast", "Animate Dead", "Create Undead", "Melf's Acid Arrow"]);
+export const OUTLASTS = new Set(["Find Steed", "Find Greater Steed", "Time Stop", "Pyrotechnics", "Scatter", "Divine Word", "Vitriolic Sphere", "Ray of Sickness", "Heroes' Feast", "Animate Dead", "Create Undead", "Melf's Acid Arrow"]);
 const TEN_MINUTES = 100;
 const HOUR = 600;
 const HOURS = Infinity;
@@ -299,17 +303,24 @@ guard("Shield", 1, 0, { when: "react", lasts: 1, who: "self" });
 guard("Bless", 1, W.BLESS, { n: 3, up: 1 });
 guard("False Life", 1, W.LIFE, { when: "before", lasts: 1, who: "self" });
 guard("Heroism", 1, W.HERO, { up: 1 });
+guard("Enhance Ability", 1, W.LIFE, { when: "before", lasts: 1 }, "every ability but Constitution, for its temporary hit points");
 guard("Protection from Evil and Good", 1, W.HOLY, { lasts: TEN_MINUTES });
 guard("Shield of Faith", 1, W.FAITH, { lasts: TEN_MINUTES });
+guard("Invisibility", 2, W.HIDDEN, { when: "before", lasts: 1, up: 1 }, "scouting: it is cast on whoever can Backstab");
 guard("Aid", 2, W.AID, { when: "before", lasts: 8, n: 3 });
 guard("Barkskin", 2, W.BARK, { when: "before", lasts: 1 });
-guard("Blur", 2, W.BLUR, { who: "self" }, "monsters that do not rely on sight");
-guard("Mirror Image", 2, W.IMAGES, { who: "self" }, "monsters that do not rely on sight");
+// Set before a long rest, and set off by whatever comes upon the camp.
+spell("Glyph of Warding", 3, { use: "rest", area: true, save: "blast", half: true, parts: [D(5, 8, "best", 1)], trap: 200, missing: "storing a spell, and glyphs anywhere but around a camp" });
+spell("Symbol", 7, { use: "rest", area: true, save: "death", half: true, parts: [D(10, 10, "necrotic")], trap: 1000, missing: "every effect but Death" });
+guard("Contingency", 6, 0, { when: "react", lasts: 240, who: "self", gold: 1500 }, "any condition but the start of a dangerous fight");
+guard("Time Stop", 9, 0, { who: "self" }, "using the turns for anything but protection and summoning");
+guard("Blur", 2, W.BLUR, { who: "self" });
+guard("Mirror Image", 2, W.IMAGES, { who: "self" });
 guard("Haste", 3, W.HASTE, {}, "every use of the extra action but an attack, and the turn lost at the end");
 guard("Prayer", 3, W.PRAYER, { n: 99 });
 guard("Death Ward", 4, W.DEATH, { when: "before", lasts: 8 });
 guard("Fire Shield", 4, W.FIRE, { lasts: TEN_MINUTES, who: "self", up: 1 });
-guard("Greater Invisibility", 4, W.UNSEEN, {}, "monsters that can see the invisible");
+guard("Greater Invisibility", 4, W.UNSEEN, {});
 guard("Stoneskin", 4, W.STONE, { when: "before", lasts: 1, gold: 100 });
 guard("Protection from Poison", 2, W.POISON, { lasts: HOUR }, "ending a poison already at work");
 guard("Warding Bond", 2, W.BOND, { when: "before", lasts: 1 }, "the pair of platinum rings, worth 50 gp each and not used up");
@@ -324,7 +335,7 @@ guard("Freedom of Movement", 4, W.FREE, { lasts: HOUR });
 guard("Minor Globe of Invulnerability", 4, 0, { who: "self" }, "everyone but the caster's own line");
 guard("Circle of Power", 5, W.CIRCLE, { lasts: TEN_MINUTES, who: "self", n: 99 }, "magical effects that are not spells");
 guard("Dispel Evil and Good", 5, W.BANISH, { who: "self" }, "Break Enchantment");
-guard("Mislead", 5, W.UNSEEN, { lasts: HOUR, who: "self" }, "the double, and monsters that can see the invisible");
+guard("Mislead", 5, W.UNSEEN, { lasts: HOUR, who: "self" }, "the double");
 guard("Globe of Invulnerability", 6, 0, { who: "self" }, "everyone but the caster's own line");
 guard("Heroes' Feast", 6, W.FEAST, { when: "before", lasts: 24, n: 12, gold: 1000 });
 guard("Primordial Ward", 6, W.ENERGY, { who: "self" });
@@ -364,12 +375,14 @@ spell("Absorb Elements", 1, { use: "react", missing: "elemental damage that come
 // Creatures that fight for the party. What appears is in summons.ts.
 const SPECIAL = "what the creatures do besides their attacks";
 for (const [name, level, missing] of [
-  ["Animate Dead", 3, SPECIAL], ["Conjure Animals", 3, SPECIAL], ["Giant Insect", 4, `${SPECIAL}, and finding the insects: they are taken to be there`], ["Animate Objects", 5, "finding the objects: they are taken to be there"],
+  ["Animate Dead", 3, SPECIAL], ["Conjure Animals", 3, SPECIAL],
+  ["Find Steed", 2, "riding it: it fights beside the Paladin"], ["Find Greater Steed", 4, "riding it: it fights beside the Paladin. The Monster Manual has no pegasus or saber-toothed tiger"], ["Giant Insect", 4, `${SPECIAL}, and finding the insects: they are taken to be there`], ["Animate Objects", 5, "finding the objects: they are taken to be there"],
   ["Conjure Elemental", 5, SPECIAL], ["Danse Macabre", 5, SPECIAL], ["Create Undead", 6, `${SPECIAL}, and waiting for night`],
 ] as const) spell(name, level, { use: "summon", missing });
 
 /** Weapon and summoning spells that are not modelled, and why. */
 export const NOT_USED: Record<string, string> = {
+  Simulacrum: "a copy of a whole character, for a Wizard of 13th level or more with 12 hours to spare",
   Shillelagh: "no character here fights with a club or an ordinary quarterstaff",
   "Alter Self": "claws of 1d6 are no better than the weapon in hand",
   "Conjure Minor Elementals": "the Monster Manual has no elemental of DL 2 or lower",
@@ -385,12 +398,13 @@ export const NOT_YET: Record<string, string> = {
   "Misty Step": MAP, "Dimension Door": MAP, "Far Step": MAP, Fly: MAP,
   "Magic Circle": "takes a minute to cast, and needs a map",
   Sanctuary: "ends when the one it protects fights back, and everyone here does",
-  Invisibility: "ends when the one it hides attacks, and everyone here does",
-  "Mass Invisibility": "ends when those it hides attack, and everyone here does",
+  "Mass Invisibility": "a 7th level slot for one attack each with advantage: a caster who has one has better uses for it",
 };
 
 /** The class spells, then those that magic items cast (devices.ts adds them). Fights use this list. */
 export const CASTS: Spell[] = [...SPELLS];
+/** Every spell of each level on any class's list, built or not: what a scroll or a wand can hold. */
+export const EVERY: string[][] = Array.from({ length: 10 }, (_, l) => [...new Set(Object.values(spells).flatMap((c) => (l ? (c!.levels[String(l)] ?? []) : [])))].sort());
 export const spellByName = new Map(SPELLS.map((s, i) => [s.name, i]));
 /** Damage, healing and control spells that are not modelled, and why. */
 export const NOT_MODELLED: Record<string, string> = {
@@ -408,7 +422,6 @@ export const NOT_MODELLED: Record<string, string> = {
   "Wall of Stone": "needs a map: enemies go round it or break through",
   "Antimagic Field": "shuts off the party's own magic as much as the enemy's, and needs a map",
   Imprisonment: "takes a minute to cast",
-  "Time Stop": "the extra turns are hard to spend well without a plan for them",
   "Soul Cage": "cast when a humanoid dies, not on the caster's turn",
 };
 

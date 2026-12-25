@@ -1,12 +1,12 @@
 // The monsters' side of a fight: whom they attack, what their abilities do, the spells they cast, and legendary actions.
 import { C, EYE_RAYS, HEXES, HEX_NAMES, ABILITIES, riderId, type Act, type Ail, type Dmg, type Effect, type Loaded, type Magic, type Pick } from "./abilities";
-import { corrode, drainStrength, rust, type Character } from "./character";
+import { levelIn, corrode, drainStrength, rust, type Character } from "./character";
 import { EXPOSED, HELPLESS, LIMP, OUT, PINNED, afflict, check, clear, cure, expire, reachable, save, type Ailment } from "./conditions";
 import { AT_MERCY, F, FAR, IDLE, NO_REACTION, OPEN, OUTSIDERS, UNSTEADY, gripNames, type Grip } from "./control";
 import { MONSTERS, type Attack, type Monster, type Option } from "./monsters";
 import type { Dice } from "./rng";
 import { SETTINGS } from "./settings";
-import { ENERGIES, HARD_TO_HIT, OUTLANDISH, UNNATURAL, W, armouring, defence, lapse, shareOf } from "./protect";
+import { ENERGIES, FOOLS, HARD_TO_HIT, OUTLANDISH, UNNATURAL, W, armouring, defence, lapse, shareOf } from "./protect";
 import { isMissile } from "./threats";
 import { disarm } from "./arms";
 import { CASTS, OUTLASTS, SPELLS, rollPart, spellByName, type Damage, type Part, type Spell } from "./spells";
@@ -587,6 +587,8 @@ export abstract class MonsterSide {
         c.cursedBy = f.def.id;
         break;
       case "rot":
+        // Divine Health.
+        if (levelIn(c, "Paladin")) break;
         c.rot = true;
         c.cursedBy = f.def.id;
         break;
@@ -1557,7 +1559,8 @@ export abstract class MonsterSide {
   /** Advantage for a monster's attack: above 0 yes, below 0 the opposite. */
   private edge(f: Foe, c: Character, ranged: boolean, first: boolean, rush: boolean): number {
     let up = c.reckless || (c.frenzy && !ranged) || (c.state & EXPOSED) !== 0 || (!ranged && (c.state & C.PRONE) !== 0) || f.cried > 0 || rush;
-    const down = (c.wards !== 0 && ((c.wards & HARD_TO_HIT) !== 0 || ((c.wards & W.HOLY) !== 0 && UNNATURAL.includes(f.def.type)) || ((c.wards & W.BANISH) !== 0 && OUTLANDISH.includes(f.def.type)))) || c.veiled || c.unseen || (ranged && (c.state & C.PRONE) !== 0) || (f.state !== 0 && ((f.state & UNSTEADY) !== 0 || ((f.state & F.DUELLING) !== 0 && !f.grips.some((g) => g.state & F.DUELLING && g.by === c))));
+    const { sees } = f.def;
+    const down = (c.wards !== 0 && ((c.wards & (sees ? HARD_TO_HIT & ~FOOLS : HARD_TO_HIT)) !== 0 || ((c.wards & W.HOLY) !== 0 && UNNATURAL.includes(f.def.type)) || ((c.wards & W.BANISH) !== 0 && OUTLANDISH.includes(f.def.type)))) || (!sees && (c.veiled || c.unseen)) || (c.dodges && c.hp > 0 && !(c.state & (OUT | PINNED))) || (ranged && (c.state & C.PRONE) !== 0) || (f.state !== 0 && ((f.state & UNSTEADY) !== 0 || ((f.state & F.DUELLING) !== 0 && !f.grips.some((g) => g.state & F.DUELLING && g.by === c))));
     if (!up && !ranged) up = gazes(f) && f.def.name !== "Bodak";
     if (!up)
       for (const k of f.kit.edge) {
@@ -1604,7 +1607,7 @@ export abstract class MonsterSide {
       if (total >= plain && c.shieldUp) this.S.spell.landed[SHIELD]!++;
       if (edge < 0 && once > r && total + once - r >= ac) for (const w of c.on) if (w.state & (HARD_TO_HIT | W.HOLY | W.BANISH)) this.S.spell.landed[w.id]!++;
     }
-    if (hit && c.images > 0) {
+    if (hit && c.images > 0 && !f.def.sees) {
       // A d20 for whether it goes for a copy: 6 or more with three, 8 with two, 11 with one.
       if (this.dice.d(20) >= [99, 11, 8, 6][c.images]!) {
         if (total >= 10 + c.bonuses.ac || r === 20) c.images--;

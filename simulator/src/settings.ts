@@ -50,6 +50,8 @@ export const SETTINGS = {
   shortRestChecks: 1,
   longRestChecks: 2,
   waitHoursPerCheck: 4,
+  /** How many wands one character carries. The docs give no limit. */
+  wands: 4,
   /** One long rest in 24 hours, 8 of them the rest itself (Player's Handbook v3). */
   waitAfterLongRest: 16,
   /** Time to explore a room. Not in the docs. */
@@ -60,6 +62,10 @@ export const SETTINGS = {
   surpriseDie: 6,
   /** Share of spell picks that are random combat spells instead of the build's next priority. */
   randomSpells: 0.5,
+  /** Glyphs are only drawn by a party with this many times their price. Not in the docs. */
+  trapGold: 5,
+  /** Someone in reach of the enemy below this share of hit points Dodges, if the others do more harm. Not in the docs. */
+  dodgeBelow: 0.25,
   /** Casters heal an ally below this share of hit points in a fight (approved by David). */
   healBelow: 0.25,
   /** Chance each turn that a monster leaves an area spell that stays in place (David). */

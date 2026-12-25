@@ -418,7 +418,8 @@ test("changing shape takes no action: the beast attacks in the same turn (David)
     play([c], [dummy({ dl: 20, ac: 1 })], 2, dice, { lines });
     const k = lines.findIndex((l) => l.includes(" becomes a "));
     expect(k).toBeGreaterThan(0);
-    expect(lines[k + 1]).toMatch(/ (hits|misses) /);
+    // Or it throws a web, once a day: Giant Spider.
+    expect(lines[k + 1]).toMatch(/ (hits|misses|leaves) /);
   }
 });
 

@@ -1,0 +1,14 @@
+{
+  "source": "Magic Items sheet, Misc tabs: wands and their charges (1d20+80) are David's. The sheet gives them no rarity.",
+  "note": "The rarities here are Claude's suggestion, asked for by David on 2026-12-25 and tested with the simulator (docs/wands.md). Change them here. base: a wand that casts one spell, by the spell's level. themed: the wands the sheet names.",
+  "base": { "1": "Rare B", "2": "Rare D", "3": "Very Rare D", "4": "Legendary A", "5": "Legendary E" },
+  "themed": {
+    "Wand of Magic Missiles": "Rare B",
+    "Wand of Entangle": "Rare B",
+    "Wand of Web": "Rare D",
+    "Wand of Fear": "Very Rare D",
+    "Wand of Lightning": "Very Rare D",
+    "Wand of Fire": "Legendary A",
+    "Wand of Frost": "Legendary E"
+  }
+}

@@ -53,8 +53,9 @@ function pick(c: Book, level: number, have: string[], dice: Dice, allowed: strin
 export const STAPLES: Partial<Record<ClassName, string[]>> = {
   Wizard: ["Shield", "Mage Armor", "Counterspell"], Druid: ["Barkskin"], Ranger: ["Barkskin"], Cleric: ["Shield of Faith"], Paladin: ["Shield of Faith"], Bard: ["Mirror Image"],
 };
-const staple = (c: Book, have: string[], from: string[] | null, top: number) =>
-  STAPLES[c.castAs]?.find((s) => !have.includes(s) && (!from || from.includes(s)) && SPELLS[spellByName.get(s)!]!.level <= top);
+const staple = (c: Book, have: string[], from: string[] | null, top: number, sneaks: boolean) =>
+  // A caster who can Backstab wants to be unseen.
+  (sneaks && hasSpellbook(c.castAs) ? [...(STAPLES[c.castAs] ?? []), "Invisibility"] : STAPLES[c.castAs])?.find((s) => !have.includes(s) && (!from || from.includes(s)) && SPELLS[spellByName.get(s)!]!.level <= top);
 const slotLevels = (c: Book, level: number) => spellSlots(c.castAs, level).length;
 
 /** Spells a Wizard or Bard adds to the spellbook on reaching a level. */
@@ -62,7 +63,7 @@ export function learn(who: Character, c: Book, level: number, dice: Dice): void 
   if (!hasSpellbook(c.castAs)) return;
   const count = level === 1 ? Math.max(0, who.bonuses.languages) : 1;
   for (let i = 0; i < count; i++) {
-    const first = staple(c, c.known, null, slotLevels(c, level));
+    const first = staple(c, c.known, null, slotLevels(c, level), who.backstab > 1);
     if (first) {
       c.known.push(first);
       continue;
@@ -86,20 +87,20 @@ export function learn(who: Character, c: Book, level: number, dice: Dice): void 
 
 /** Prepares one spell of each level the character can cast, highest first, then a second of each, up to the limit. */
 export function prepare(c: Character, dice: Dice): void {
-  fill(c, dice, []);
-  if (c.two) fill(c.two, dice, c.prepared);
+  fill(c, dice, [], c.backstab > 1);
+  if (c.two) fill(c.two, dice, c.prepared, c.backstab > 1);
   c.reads.length = c.copies.length = 0;
   c.ready = [...c.prepared, ...(c.two?.prepared ?? [])].flatMap((s) => spellByName.get(s) ?? []);
   if (c.two) c.two.own = c.two.prepared.flatMap((s) => SPELLS[spellByName.get(s) ?? -1] ?? []);
 }
 /** not: spells the other class has ready already. */
-function fill(c: Book, dice: Dice, not: string[]): void {
+function fill(c: Book, dice: Dice, not: string[], sneaks: boolean): void {
   c.prepared.length = 0;
   const limit = spellsPrepared(c.castAs, c.castLevel);
   const top = slotLevels(c, c.castLevel);
   if (limit === null || top === 0) return;
   const book = hasSpellbook(c.castAs) ? c.known : null;
-  for (let s = staple(c, not, book, top); s && c.prepared.length < limit; s = staple(c, [...not, ...c.prepared], book, top)) c.prepared.push(s);
+  for (let s = staple(c, not, book, top, sneaks); s && c.prepared.length < limit; s = staple(c, [...not, ...c.prepared], book, top, sneaks)) c.prepared.push(s);
   for (let added = true; added && c.prepared.length < limit; ) {
     added = false;
     for (let l = top; l >= 1 && c.prepared.length < limit; l--) {
