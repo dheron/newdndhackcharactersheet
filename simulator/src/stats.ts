@@ -1,6 +1,6 @@
 // Running totals. Everything is a plain array of numbers so results from several cores can be added together.
 import { ABILITIES, HEX_NAMES } from "./abilities";
-import { BUILDS } from "./character";
+import { LINES } from "./builds";
 import { ITEMS } from "./dungeon";
 import { GEAR } from "./magic";
 import { MONSTERS } from "./monsters";
@@ -40,7 +40,7 @@ export class Stats {
   finished = 0;
   stalled = 0;
   level = Object.fromEntries(LEVEL_FIELDS.map((f) => [f, new Array<number>(21).fill(0)])) as Record<LevelField, number[]>;
-  build = Object.fromEntries(BUILD_FIELDS.map((f) => [f, new Array<number>(BUILDS.length).fill(0)])) as Record<BuildField, number[]>;
+  build = Object.fromEntries(BUILD_FIELDS.map((f) => [f, new Array<number>(LINES.length).fill(0)])) as Record<BuildField, number[]>;
   monster = Object.fromEntries(MONSTER_FIELDS.map((f) => [f, new Array<number>(MONSTERS.length).fill(0)])) as Record<MonsterField, number[]>;
   cellFights = new Array<number>(CELLS).fill(0);
   cellWipes = new Array<number>(CELLS).fill(0);

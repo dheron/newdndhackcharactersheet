@@ -1,13 +1,14 @@
 // One campaign: a random party from level 1 until everyone reaches level 20 or everyone is dead.
 import { spells } from "../../src/rules";
-import { CLASS_TABLES, bestArmour, buyWeapon, drainStrength, equip, gain, levelUp, newCharacter, nextWeapon, outfit, refresh, slotsOf, strip, wear, type Character } from "./character";
+import { dieWorth, fillSlots, nearlyUp, regainDice, spendDie, xpFor, bestArmour, buyWeapon, drainStrength, equip, gain, levelUp, newCharacter, nextWeapon, outfit, refresh, slotsOf, strip, wear, type Character } from "./character";
 import { GEAR, fromTable, make, ofRarity, type Found, type Gear } from "./magic";
 import { COIN_SETS, MAX_DUNGEON_LEVEL, emptyRoomDl, primaryDl, topDl, rollCoins, rollEncounter, rollItems, rollRoom, rollWandering, type Encounter, type FightKind, type Item } from "./dungeon";
 import { mends, save } from "./conditions";
 import { Fight, magicOn, slotFor, type Log } from "./fight";
 import { SPELLS, spellByName } from "./spells";
+import { W, defence, lapse, mageGain, shelter } from "./protect";
 import { Dice } from "./rng";
-import { combatSpellId } from "./spellbook";
+import { combatSpellId, type Book } from "./spellbook";
 import { SETTINGS, STYLES, type Style } from "./settings";
 import { MONSTERS } from "./monsters";
 import { CELLS, Stats, cellOf } from "./stats";
@@ -39,6 +40,8 @@ export interface Options {
   charmed?: boolean;
   /** The party buys no armour, to compare with. */
   noArmour?: boolean;
+  /** Casters keep no protection spells up between fights and cast none in them, to compare with. */
+  noProtection?: boolean;
   /** Build ids for a fixed party; random when missing. */
   party?: number[];
 }
@@ -83,6 +86,7 @@ export class Campaign {
 
   constructor(public stats: Stats, readonly options: Options = {}) {
     this.fight = new Fight(this.dice, !options.noRetreat);
+    this.fight.unprotected = options.noProtection ?? false;
   }
 
   run(seed: number, style: Style, log: Log = null): Result {
@@ -124,6 +128,7 @@ export class Campaign {
       this.hours += SETTINGS.hoursPerRoom;
       stats.level.rooms[level]!++;
       stats.level.hours[level]! += SETTINGS.hoursPerRoom;
+      this.keepUp();
       if (!this.room(Math.min(level, MAX_DUNGEON_LEVEL))) return end("wiped");
       if (this.rooms % SETTINGS.roomsPerCheck === 0 && !this.wander(1)) return end("wiped");
       if (!this.recover()) return end("wiped");
@@ -187,7 +192,7 @@ export class Campaign {
 
   private raise(level: number): void {
     for (const c of this.party) {
-      c.xp = CLASS_TABLES[c.build.cls].xp[level - 1]!;
+      c.xp = xpFor(c.classes, level);
       levelUp(c, this.dice);
       const a = bestArmour(c, Infinity);
       if (a && !this.options.noArmour) wear(c, a.name);
@@ -196,7 +201,7 @@ export class Campaign {
         if (w) buyWeapon(c, w);
       }
       if (c.build.cls === "Paladin") c.layOnHands = 5 * c.level;
-      c.slots = [...c.slotsMax];
+      fillSlots(c);
     }
     if (this.options.noItems) return;
     // What David's Loot and Magic Item Economy expects a party to have found by now, +1 to +3.
@@ -249,7 +254,7 @@ export class Campaign {
     const { dice, stats } = this;
     dice.seed(seed * GEAR.length + g.id);
     const c = newCharacter(dice);
-    c.xp = CLASS_TABLES[c.build.cls].xp[GEAR_LEVEL[g.rarity]! - 1]!;
+    c.xp = xpFor(c.classes, GEAR_LEVEL[g.rarity]!);
     levelUp(c, dice);
     const a = bestArmour(c, Infinity);
     if (a) wear(c, a.name);
@@ -313,7 +318,7 @@ export class Campaign {
       hp += c.hp;
       max += c.maxHp;
       if (c.front) front++;
-      for (const s of c.prepared) {
+      for (const s of c.two ? [...c.prepared, ...c.two.prepared] : c.prepared) {
         const id = combatSpellId(s);
         if (id >= 0) stats.spellReady[id]!++;
       }
@@ -486,9 +491,11 @@ export class Campaign {
   private sicken(): void {
     for (const c of this.party) {
       if (c.cursed) {
-        const h = this.party.find((x) => REMOVES_CURSES.has(x.build.cls) && x.slots.some((n, i) => i >= 2 && n > 0));
+        const spare = (b: Book | null) => b !== null && REMOVES_CURSES.has(b.castAs) && b.slots.some((n, i) => i >= 2 && n > 0);
+        const h = this.party.find((x) => spare(x) || spare(x.two));
         if (h) {
-          h.slots[h.slots.findIndex((n, i) => i >= 2 && n > 0)]!--;
+          const { slots } = spare(h) ? h : h.two!;
+          slots[slots.findIndex((n, i) => i >= 2 && n > 0)]!--;
           c.cursed = false;
           this.stats.uncursed++;
           if (this.log) this.log(`  ${h.build.name} lifts the curse on ${c.build.name}`);
@@ -593,11 +600,7 @@ export class Campaign {
   /** Would counting the treasure raise anyone's level? */
   private levelWaiting(): boolean {
     const each = Math.floor(this.hoard / this.party.length);
-    for (const c of this.party) {
-      const next = CLASS_TABLES[c.build.cls].xp[c.level];
-      if (c.level < 20 && next !== undefined && c.xp + each >= next) return true;
-    }
-    return false;
+    return this.party.some((c) => nearlyUp(c, each));
   }
 
   private below(share: number, onlyIfNoDice: boolean): boolean {
@@ -626,8 +629,44 @@ export class Campaign {
     for (const c of this.party) {
       for (const n of c.slots) left += n;
       for (const n of c.slotsMax) max += n;
+      if (!c.two) continue;
+      for (const n of c.two.slots) left += n;
+      for (const n of c.two.slotsMax) max += n;
     }
     return max === 0 ? 0 : 1 - left / max;
+  }
+
+  /** Spells that last an hour or more, cast as soon as they are not up. Not with a slot more than one level above the spell's own. */
+  private keepUp(): void {
+    for (const c of this.party) if (c.on.length) lapse(c, (w) => w.ends <= this.hours);
+    if (this.options.noProtection) return;
+    for (const c of this.party) {
+      if (c.hp <= 0) continue;
+      for (const id of c.ready) {
+        const s = SPELLS[id]!;
+        const k = s.shelter;
+        if (!k || k.when !== "before" || k.gold > this.gold) continue;
+        const slot = slotFor(c, s, false);
+        if (!slot || slot > s.level + 1) continue;
+        const help = (t: Character) => (t.hp <= 0 || t.wards & k.state ? 0 : k.state === W.MAGE ? mageGain(t) - 1 : k.state === W.BARK ? (15 - defence(t)) * (t.front ? 3 : 1) : k.state === W.LIFE ? +(t === c) : 1 + (t.front ? 100 : 0) - t.hp / 1000);
+        const who = this.party.filter((t) => help(t) > 0).sort((a, b) => help(b) - help(a) || +(b === c) - +(a === c)).slice(0, k.n);
+        // Aid waits until it helps at least half the party.
+        if (!who.length || (k.n > 1 && who.length < 2)) continue;
+        this.fight.spend(c, id, slot, this.stats);
+        this.gold -= k.gold;
+        this.spent += k.gold;
+        for (const t of who) {
+          shelter(t, { state: k.state, id, ends: this.hours + k.lasts, left: 0 });
+          this.stats.spell.enemies[id]!++;
+          if (k.state === W.AID) {
+            t.aid = 5 * (1 + slot - s.level);
+            t.maxHp += t.aid;
+            t.hp += t.aid;
+          } else if (k.state === W.LIFE) t.life = this.dice.d(4) + 4 + 5 * (slot - s.level);
+        }
+        if (this.log) this.log(`  ${c.build.name} casts ${s.name} on ${who.map((t) => t.build.name).join(", ")}`);
+      }
+    }
   }
 
   /** Healing spells between fights, lowest slots first, until nobody needs one. True if the need is met. */
@@ -721,10 +760,9 @@ export class Campaign {
     if (!this.wander(SETTINGS.shortRestChecks)) return false;
     for (const c of this.party) {
       this.refreshed(c);
-      while (c.hitDice > 0 && !c.cursed && c.maxHp - c.hp >= (c.hitDie + 1) / 2 + c.conPerDie) {
-        c.hitDice--;
+      while (c.hitDice > 0 && !c.cursed && c.maxHp - c.hp >= dieWorth(c)) {
         const before = c.hp;
-        c.hp = Math.min(c.maxHp, c.hp + Math.max(0, this.dice.d(c.hitDie) + c.conPerDie));
+        c.hp = Math.min(c.maxHp, c.hp + spendDie(c, this.dice));
         this.stats.level.restDice[this.averageLevel()]!++;
         this.stats.level.restHp[this.averageLevel()]! += c.hp - before;
       }
@@ -759,9 +797,9 @@ export class Campaign {
       const n = levelUp(c, this.dice);
       if (n > 0 && this.log) this.log(`  ${describe(c)} (level up)`);
       if (!c.cursed) c.hp = c.maxHp;
-      c.hitDice = Math.min(c.hitDiceMax, c.hitDice + Math.max(1, c.hitDiceMax >> 1));
+      regainDice(c);
       if (c.build.cls === "Paladin") c.layOnHands = 5 * c.level;
-      c.slots = [...c.slotsMax];
+      fillSlots(c);
       if (c.weak > 0) c.weak--;
       for (const item of Object.values(c.worn)) {
         if (!item) continue;
@@ -791,7 +829,7 @@ export class Campaign {
       c.xp = Math.floor(least * SETTINGS.replacementXp);
       levelUp(c, this.dice);
       if (c.build.cls === "Paladin") c.layOnHands = 5 * c.level;
-      c.slots = [...c.slotsMax];
+      fillSlots(c);
       for (const [name, n] of this.spareArmour) {
         if (n < 1 || !upgrade(c, name)) continue;
         this.spareArmour.set(name, n - 1);

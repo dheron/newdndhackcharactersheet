@@ -4,7 +4,7 @@ import { cpus } from "node:os";
 import { fileURLToPath } from "node:url";
 import { Worker, isMainThread, parentPort, workerData } from "node:worker_threads";
 import { Campaign, type Failure, type Options } from "./campaign";
-import { BUILDS } from "./character";
+import { LINES } from "./builds";
 import { GEAR } from "./magic";
 import { writeReport } from "./report";
 import { STYLES, type Style } from "./settings";
@@ -75,11 +75,14 @@ async function main(): Promise<void> {
   if (buy !== "on" && buy !== "off") throw new Error("--buy-armour is on or off");
   if (buy === "off") options.noArmour = true;
   if (items === "off") options.noItems = true;
+  const protection = flag("protection") ?? "on";
+  if (protection !== "on" && protection !== "off") throw new Error("--protection is on or off");
+  if (protection === "off") options.noProtection = true;
   const party = flag("party");
   if (party) {
     options.party = party.split(",").map((id) => {
-      const i = BUILDS.findIndex((b) => b.id === id.trim());
-      if (i < 0) throw new Error(`Unknown build "${id}". Builds: ${BUILDS.map((b) => b.id).join(", ")}`);
+      const i = LINES.findIndex((b) => b.id === id.trim());
+      if (i < 0) throw new Error(`Unknown build "${id}". Builds: ${LINES.map((b) => b.id).join(", ")}`);
       return i;
     });
     if (options.party.length !== 4) throw new Error("--party needs four builds");

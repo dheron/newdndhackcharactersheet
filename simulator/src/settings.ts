@@ -6,6 +6,11 @@ export const SETTINGS = {
   /** Wandering monsters arrive on a 1 on this die (approved by David). */
   wanderDie: 6,
   roomsPerCheck: 3,
+  /** Share of new characters who are multiclass, whenever their race allows it (David). */
+  multiclass: 0.25,
+  /** How far a key score may fall below the character's best mental or physical score before it plays something else. A build with two key scores gets more room. */
+  keyScoreGap: 2,
+  keyScoreGapTwo: 6,
   /** Characters buy silvered weapons from this level. The first monsters that silver matters to are DL 4. */
   silverFrom: 3,
   shortRestChecks: 1,

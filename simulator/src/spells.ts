@@ -1,6 +1,7 @@
 // What each modelled spell does, from the Spell Compendium. Numbers are checked against its text by simulator/tests.
 // There is no map, so areas follow David's rule: the most dangerous enemy, and a 50% chance for each other one.
 import { F, type Control, type Guard } from "./control";
+import { W, type Shelter } from "./protect";
 import type { Dice } from "./rng";
 
 export type Damage = "acid" | "cold" | "fire" | "lightning" | "poison" | "force" | "psychic" | "necrotic" | "radiant" | "bludgeoning" | "piercing" | "slashing";
@@ -12,7 +13,7 @@ const D = (n: number, s: number, type: Part["type"], up = 0, flat = 0, per = 1):
 export interface Spell {
   name: string;
   level: number;
-  use: "attack" | "heal" | "rest" | "control" | "react";
+  use: "attack" | "heal" | "rest" | "control" | "react" | "guard";
   /** Hits an area by David's rule. */
   area: boolean;
   /** Separate enemies the caster picks (Chain Lightning, Steel Wind Strike), and more for each higher slot. */
@@ -47,6 +48,8 @@ export interface Spell {
   weakTo: string[];
   minInt: number;
   special: "drain" | "kill" | "prismatic" | "spare" | "dispel" | "calm" | "wind" | "shell" | "word" | null;
+  /** What a protection spell does for characters. */
+  shelter: Shelter | null;
   /** What a control spell does to monsters. */
   control: Control | null;
   heal: { n: number; s: number; flat: number; up: number; upFlat: number; all: boolean; full: boolean } | null;
@@ -65,7 +68,7 @@ function spell(name: string, level: number, o: Over): void {
   const { again, after, stays, ...rest } = o;
   SPELLS.push({
     name, level, use: "attack", area: false, picks: 0, upPicks: 0, attack: null, floats: false, rays: 0, upRays: 0, save: null, half: false,
-    parts: [], burst: null, lasts: null, holds: null, slow: false, noEffect: [], weakTo: [], minInt: 0, special: null, control: null, heal: null, revive: null, cure: null, missing: "",
+    parts: [], burst: null, lasts: null, holds: null, slow: false, noEffect: [], weakTo: [], minInt: 0, special: null, shelter: null, control: null, heal: null, revive: null, cure: null, missing: "",
     ...rest,
     after: after ? { parts: after } : null,
     stays: stays ? { when: "start", now: false, ram: false, save: rest.burst?.save ?? rest.save ?? null, parts: rest.burst?.parts ?? rest.parts ?? [], grows: false, ...stays } : null,
@@ -280,6 +283,36 @@ control("Maze", 8, null, { state: F.GONE, tags: ["maze"], maze: true, rounds: TE
 control("Mass Polymorph", 9, "petri", { state: F.GONE, tags: ["polymorph"], shape: true, rounds: HOURS }, { picks: 10, missing: "the beasts themselves: they are taken to be harmless and left alone" });
 control("True Polymorph", 9, "petri", { forGood: true, tags: ["polymorph"], shape: true }, { missing: "every use but turning an enemy into an object" });
 
+// Protection. A minute is 10 rounds. Those that last an hour or more are cast between fights and kept up.
+const guard = (name: string, level: number, state: number, o: Partial<Shelter>, missing = "") =>
+  spell(name, level, { use: "guard", shelter: { state, when: "fight", lasts: MINUTE, who: "ally", n: 1, up: 0, gold: 0, ...o }, missing });
+guard("Mage Armor", 1, W.MAGE, { when: "before", lasts: 8 });
+guard("Shield", 1, 0, { when: "react", lasts: 1, who: "self" });
+guard("Bless", 1, W.BLESS, { n: 3, up: 1 });
+guard("False Life", 1, W.LIFE, { when: "before", lasts: 1, who: "self" });
+guard("Heroism", 1, W.HERO, { up: 1 });
+guard("Protection from Evil and Good", 1, W.HOLY, { lasts: TEN_MINUTES });
+guard("Shield of Faith", 1, W.FAITH, { lasts: TEN_MINUTES });
+guard("Aid", 2, W.AID, { when: "before", lasts: 8, n: 3 });
+guard("Barkskin", 2, W.BARK, { when: "before", lasts: 1 });
+guard("Blur", 2, W.BLUR, { who: "self" }, "monsters that do not rely on sight");
+guard("Mirror Image", 2, W.IMAGES, { who: "self" }, "monsters that do not rely on sight");
+guard("Haste", 3, W.HASTE, {}, "every use of the extra action but an attack, and the turn lost at the end");
+guard("Prayer", 3, W.PRAYER, { n: 99 });
+guard("Death Ward", 4, W.DEATH, { when: "before", lasts: 8 });
+guard("Fire Shield", 4, W.FIRE, { lasts: TEN_MINUTES, who: "self", up: 1 });
+guard("Greater Invisibility", 4, W.UNSEEN, {}, "monsters that can see the invisible");
+guard("Stoneskin", 4, W.STONE, { when: "before", lasts: 1, gold: 100 });
+guard("Foresight", 9, W.SIGHT, { when: "before", lasts: 8 }, "never being surprised");
+
+/** Protection spells that are not built yet, or do nothing here. */
+const MAP = "moves the caster, and there is no map";
+export const NOT_YET: Record<string, string> = {
+  "Misty Step": MAP, "Dimension Door": MAP, "Far Step": MAP, Fly: MAP,
+  "Magic Circle": "takes a minute to cast, and needs a map",
+  ...Object.fromEntries(["Sanctuary", "Invisibility", "Protection from Poison", "Warding Bond", "Beacon of Hope", "Blink", "Intellect Fortress", "Protection from Energy", "Protection from Normal Missiles", "Aura of Life", "Aura of Purity", "Freedom of Movement", "Minor Globe of Invulnerability", "Circle of Power", "Dispel Evil and Good", "Mislead", "Globe of Invulnerability", "Heroes' Feast", "Primordial Ward", "Mass Invisibility", "Mind Blank", "Shapechange"].map((n) => [n, "not built yet"])),
+};
+
 export const spellByName = new Map(SPELLS.map((s, i) => [s.name, i]));
 /** Damage, healing and control spells that are not modelled, and why. */
 export const NOT_MODELLED: Record<string, string> = {
@@ -297,7 +330,7 @@ export const NOT_MODELLED: Record<string, string> = {
   "Wall of Stone": "needs a map: enemies go round it or break through",
   "Antimagic Field": "shuts off the party's own magic as much as the enemy's, and needs a map",
   Imprisonment: "takes a minute to cast",
-  "Time Stop": "the extra turns only help with protection spells, which come next",
+  "Time Stop": "the extra turns are hard to spend well without a plan for them",
   "Soul Cage": "cast when a humanoid dies, not on the caster's turn",
 };
 

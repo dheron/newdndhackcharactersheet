@@ -641,7 +641,7 @@ export const PARTLY: string[] = [
 ];
 /** Left out for one monster only. */
 export const LEFT_OUT: Record<string, Record<string, string>> = {
-  Duergar: { Spells: "Enlarge and Invisibility cost it a turn each: protection spells come later" },
+  Duergar: { Spells: "Enlarge and Invisibility cost it a turn each: protection spells are not built for monsters yet" },
   Rakshasa: { "Innate Spells": "none of them matter in a fight" },
   Archdruid: { "Change Shape": "turning into another monster is not built: it would have the beast's hit points as well as its own" },
   Oni: { "Change Shape": "its statistics stay the same" },
@@ -652,7 +652,7 @@ export const LEFT_OUT: Record<string, Record<string, string>> = {
 /** Spells on monsters' lists that they do not cast here, and why. */
 export const NOT_CAST: Record<string, string> = {};
 const notCast = (why: string, names: string) => names.split("|").forEach((n) => (NOT_CAST[n] = why));
-notCast("protection and illusion on themselves: comes with the party's protection spells", "Shield|Mage Armor|Mirror Image|Barkskin|Bless|False Life|Misty Step|Shield of Faith|Stoneskin|Greater Invisibility|Invisibility|Freedom of Movement|Globe of Invulnerability|Gaseous Form|Darkness|Fog Cloud|Sleet Storm|Enlarge/Reduce|Polymorph Self|Lesser Restoration|Shillelagh|Remove Curse|Gust of Wind|Wind Walk|Control Winds|Control Weather|Levitate");
+notCast("protection and illusion on themselves: not built for monsters yet, only for the party", "Shield|Mage Armor|Mirror Image|Barkskin|Bless|False Life|Misty Step|Shield of Faith|Stoneskin|Greater Invisibility|Invisibility|Freedom of Movement|Globe of Invulnerability|Gaseous Form|Darkness|Fog Cloud|Sleet Storm|Enlarge/Reduce|Polymorph Self|Lesser Restoration|Shillelagh|Remove Curse|Gust of Wind|Wind Walk|Control Winds|Control Weather|Levitate");
 notCast("walls and silence, which need a map", "Silence|Wall of Force|Forcecage");
 notCast("summons: comes with summoning spells", "Animate Dead|Conjure Animals|Danse Macabre|Create Undead");
 notCast("raises the dead", "Revivify|Raise Dead|Resurrection|Regenerate");

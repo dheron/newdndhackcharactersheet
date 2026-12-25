@@ -2,13 +2,13 @@
 import { writeFileSync } from "node:fs";
 import type { Failure, Options } from "./campaign";
 import { ABILITIES, HEX_NAMES, NOT_CAST, PARTLY, counted, covered } from "./abilities";
-import { BUILDS } from "./character";
+import { LINES } from "./builds";
 import { ITEMS, RARITIES } from "./dungeon";
 import { EXPECTED, GEAR_LEVEL } from "./campaign";
 import { EMPTY_TIERS, GEAR, NO_PRICE, priceOf } from "./magic";
 import { MONSTERS } from "./monsters";
 import { COMBAT_SPELLS } from "./spellbook";
-import { NOT_MODELLED, SPELLS, type Spell } from "./spells";
+import { NOT_MODELLED, NOT_YET, SPELLS, type Spell } from "./spells";
 import { SETTINGS, STYLES } from "./settings";
 import { CELLS, Stats, add } from "./stats";
 
@@ -77,7 +77,7 @@ export function buildReport(d: ReportData): string {
   const first = L.wipes.findIndex((_, i) => i > 0 && sum(L.wipes.slice(0, i + 1)) >= wipes / 2);
   parts.push(`<h1>Dungeon simulator</h1><p>${int(d.total)} campaigns, seeds ${d.seed} to ${d.seed + d.total - 1}, in ${d.seconds.toFixed(1)} seconds on ${d.cores} cores.${d.options.startLevel ? ` Every party started at level ${d.options.startLevel}.` : ""}</p>
 <p class="key">${pct(all.finished, all.campaigns, 1)} of parties reached level 20. Half of the failures came by level ${first}.</p>
-<p class="warn">Weapon attacks, damage, healing and control spells, and monsters' abilities and spells. Magic weapons and armour are in${d.options.noItems ? ", but turned off for this run" : ""}. Scrolls, potions, other magic items, and the party's protection, weapon and summoning spells, are not modelled yet, so high levels are harder than they should be.${d.options.noRetreat ? " Retreat is turned off." : ""} These are not balance findings.</p>`);
+<p class="warn">Weapon attacks, damage, healing, control and the main protection spells, and monsters' abilities and spells. Magic weapons and armour are in${d.options.noItems ? ", but turned off for this run" : ""}. Scrolls, potions, other magic items, and the party's weapon and summoning spells, are not modelled yet, so high levels are harder than they should be.${d.options.noRetreat ? " Retreat is turned off." : ""} These are not balance findings.</p>`);
 
   h("How far parties get", "Share of parties that reached each level.");
   parts.push(table(["Level", ...shown.map((x) => x.name)], Array.from({ length: 20 }, (_, i) => i + 1).filter((l) => l === 1 || l === 20 || L.reached[l]! > 0).map((l) => [l, ...shown.map((x) => pct(x.s.level.reached[l]!, x.s.campaigns, 1))])));
@@ -101,7 +101,7 @@ export function buildReport(d: ReportData): string {
 
   const fights = sum(all.cellFights);
   h("Surprise and Backstab");
-  const thiefFights = BUILDS.reduce((t, b, i) => t + (b.cls === "Thief" ? all.build.fights[i]! : 0), 0);
+  const thiefFights = LINES.reduce((t, b, i) => t + (b.classes.includes("Thief") ? all.build.fights[i]! : 0), 0);
   parts.push(`<p>The party surprised the monsters in ${pct(all.ambushFights, fights)} of fights and was surprised in ${pct(all.surprisedFights, fights)}. Thieves landed a Backstab in about 1 fight in ${all.backstabs ? Math.round(thiefFights / all.backstabs) : "0"}, for ${per(all.backstabDamage, all.backstabs)} damage on average.</p>`);
 
   h("What failures share", "How often a fight wiped the party out, by how the fight began. This compares failures with fights that were won.");
@@ -141,10 +141,10 @@ export function buildReport(d: ReportData): string {
   h("Monsters' spells", "Cast by monsters at characters. Turns lost and damage run over the whole fight. Lost when hurt is how often the monster failed its Constitution check.");
   parts.push(table(["Spell", ...TRICK_HEAD, "Lost when hurt"], T.uses.map((_, i) => i).filter((i) => i >= ABILITIES.length && T.uses[i]! + T.spoiled[i]! > 0).sort((x, y) => T.uses[y]! - T.uses[x]!).map((i) => [label(i)[2], ...trickCells(i), pct(T.spoiled[i]!, T.uses[i]! + T.spoiled[i]!)])));
 
-  h("Base characters", "From the campaigns, not the level check. Damage includes spells. Protection, weapon and summoning spells are not in yet, so builds that lean on them look weak.");
+  h("Base characters", "From the campaigns, not the level check. Damage includes spells. The multiclass combinations come after the single classes. Weapon and summoning spells and some class abilities are not in yet, so builds that lean on them look weak.");
   const b = all.build;
   parts.push(table(["Build", "Made", "Fights each", "Deaths per 100 fights", "Damage dealt per fight", "Damage taken per fight", "Kills per fight"],
-    BUILDS.map((x, i) => [x.name, int(b.made[i]!), per(b.fights[i]!, b.made[i]!), per(100 * b.deaths[i]!, b.fights[i]!), per(b.damage[i]!, b.fights[i]!), per(b.taken[i]!, b.fights[i]!), per(b.kills[i]!, b.fights[i]!, 2)])));
+    LINES.map((x, i) => [x.name, int(b.made[i]!), per(b.fights[i]!, b.made[i]!), per(100 * b.deaths[i]!, b.fights[i]!), per(b.damage[i]!, b.fights[i]!), per(b.taken[i]!, b.fights[i]!), per(b.kills[i]!, b.fights[i]!, 2)])));
 
   // Spells: the campaigns and the level check together, so high level spells have enough casts.
   const X = compare.spell;
@@ -175,6 +175,9 @@ export function buildReport(d: ReportData): string {
   const id = (n: string) => SPELLS.findIndex((s) => s.name === n);
   const never = SPELLS.filter((s, i) => s.use === "control" && casts(i) === 0).map((s) => s.name);
   parts.push(`<p>Counterspell was cast ${int(casts(id("Counterspell")))} times and stopped ${pct(X.landed[id("Counterspell")]!, X.tries[id("Counterspell")]!)} of the spells. Dispel Magic freed ${int(X.cured[id("Dispel Magic")]!)} allies, and Calm Emotions was cast ${int(casts(id("Calm Emotions")))} times to end fear and charm. ${["Warding Wind", "Wall of Water", "Control Winds", "Antilife Shell"].map((n) => `${n}: ${int(casts(id(n)))}`).join(", ")} casts.${never.length ? ` Never cast: ${esc(never.join(", "))}.` : ""}</p>`);
+
+  h("Protection spells", "Includes the level check. Helped counts attacks that would have hit without the spell, for those that raise AC, give disadvantage or make copies. For Shield it is hits and Magic Missiles stopped, for Stoneskin blows halved, for Death Ward deaths avoided, and for False Life hit points absorbed. Bless, Heroism, Aid, Prayer, Haste's extra attack and Greater Invisibility's advantage show up in the results, not here.");
+  parts.push(spellTable(["Spell", "Level", "Casts", "Average slot", "Characters per cast", "Helped", "Helped per cast", "Damage", "Lost when hurt", "Not modelled"], SPELLS.flatMap((s, i) => (s.use !== "guard" ? [] : [[s.name, ths[s.level]!, int(casts(i)), per(X.slots[i]!, casts(i)), s.shelter!.who === "self" ? 1 : per(X.enemies[i]!, casts(i)), X.landed[i] ? int(X.landed[i]!) : "", X.landed[i] ? per(X.landed[i]!, casts(i)) : "", X.damage[i] ? int(X.damage[i]!) : "", X.spoiled[i] ? pct(X.spoiled[i]!, casts(i) + X.spoiled[i]!) : "", s.missing]]))));
 
   h("Spells ready", `Half the picks follow the build's priority and half are random. ${COMBAT_SPELLS.length} spells count as combat spells, and ${SPELLS.length} of them can be cast so far. Includes the level check.`);
   const ready = COMBAT_SPELLS.map((s, i) => ({ s, n: compare.spellReady[i]! })).sort((x, y) => x.n - y.n);
@@ -232,9 +235,10 @@ export function buildReport(d: ReportData): string {
     if (typeof why === "string") reasons.set(why, (reasons.get(why) ?? new Set()).add(a.replace(/ \(.*/, "")));
   }
   parts.push(`<ul><li>Scrolls, potions and miscellaneous magic items. Those found are counted and their value gives XP.</li>
-<li>Protection, weapon and summoning spells. Casters carry them but never cast them.</li>
+<li>Weapon and summoning spells. Casters carry them but never cast them.</li>
+${[...new Set(Object.values(NOT_YET))].map((why) => `<li>Protection spells: ${esc(Object.keys(NOT_YET).filter((n) => NOT_YET[n] === why).join(", "))}: ${esc(why)}.</li>`).join("\n")}
 ${Object.entries(NOT_MODELLED).map(([s, why]) => `<li>${esc(s)}: ${esc(why)}.</li>`).join("\n")}
-<li>Turn Undead, Wild Shape, Bardic Inspiration, Aura of Protection, Dragonborn breath and other racial powers.</li>
+<li>Turn Undead, Wild Shape, Bardic Inspiration, Aura of Protection, Divine Intervention, Dragonborn breath and other racial powers.</li>
 ${PARTLY.map((x) => `<li>${esc(x)}.</li>`).join("")}
 ${MONSTERS.filter((m) => m.note).map((m) => `<li>${esc(m.name)}: ${esc(m.note)}.</li>`).join("")}</ul>`);
 
@@ -257,6 +261,12 @@ ${MONSTERS.filter((m) => m.note).map((m) => `<li>${esc(m.name)}: ${esc(m.note)}.
 <li>Warding Wind, Wall of Water and Control Winds give every ranged weapon attack in the fight disadvantage, on both sides. They are cast only when more monsters than characters shoot.</li>
 <li>A monster held by a spell spends its actions on checks to get free. One with Intelligence 6 or more also spends an action to put out a fire or wash off acid.</li>
 <li>Touch spells reach the monsters' front line, even from the back. Heat Metal works on humanoids only. Call Lightning works underground.</li>
+<li>A quarter of the characters whose race allows it are multiclass, each of the race's combinations as likely as the next (David). The class is an idea until the scores are rolled. If the scores the build lives by fall more than ${SETTINGS.keyScoreGap} below the character's best (${SETTINGS.keyScoreGapTwo} for a build that needs two), it plays another class or combination that they suit. The weapon and the row follow the scores too.</li>
+<li>A multiclass character takes its equipment from its best fighting class, and wears nothing that switches off an ability of another class. Its level, for the dungeon level, is that of its highest class. Extra attacks from two classes do not add up. A Hit Die heals its roll divided by the number of classes, as it does for hit points.</li>
+<li>Every Wizard learns and prepares Shield, Mage Armor and Counterspell first (David), Druids and Rangers Barkskin, Clerics and Paladins Shield of Faith, and Bards Mirror Image.</li>
+<li>Mage Armor, Barkskin, Aid, False Life, Stoneskin, Death Ward and Foresight are cast between fights and renewed when they run out, on whoever gains most, with a slot at most one level above the spell's own. AC spells do not add to Barkskin, which is a floor of 16.</li>
+<li>Shield is cast only on a hit that it turns into a miss, or on Magic Missile. A slot above 1st level is used only below half hit points. It shares the one reaction a round with Counterspell. A Wizard keeps its last slot for them.</li>
+<li>Other protection spells are cast in the fight, one for each caster, if an enemy would survive the caster's best attack spell, no control or area spell fits, it is the first two rounds (David), and the enemy is at or above the Primary DL or there are as many enemies as characters. They go on the front line first.</li>
 <li>Between fights the party uses Hit Dice first, then healing spells. A cautious party takes a long rest once half its spell slots are gone.</li>
 <li>The party pays for diamonds that are used up. Components that are not used up are ignored.</li>
 <li>A long rest restores all hit points, half the Hit Dice and all spell slots (David). On a short rest each character spends Hit Dice until they are nearly full or have none left.</li>

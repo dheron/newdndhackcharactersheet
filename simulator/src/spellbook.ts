@@ -1,11 +1,28 @@
 // Which spells a character has ready. Half the picks follow the build's priority list and half are random
 // combat spells from the class list, so every combat spell turns up (David). Nothing is cast yet.
 import data from "../data/combat-spells.json";
-import { hasSpellbook, spellSlots, spells, spellsPrepared } from "../../src/rules";
+import { hasSpellbook, spellSlots, spells, spellsPrepared, type ClassName } from "../../src/rules";
+import type { Build } from "./builds";
 import type { Character } from "./character";
 import type { Dice } from "./rng";
 import { SETTINGS } from "./settings";
-import { spellByName } from "./spells";
+import { SPELLS, spellByName, type Spell } from "./spells";
+
+/** One spellcasting class: its spells and its slots. A character is its own first book. */
+export interface Book {
+  castAs: ClassName;
+  castLevel: number;
+  /** Whose spell priorities it follows. */
+  castStyle: Build;
+  known: string[];
+  prepared: string[];
+  /** The prepared spells the simulator can cast. Only used for a second class. */
+  own: Spell[];
+  slots: number[];
+  slotsMax: number[];
+  spellAttack: number;
+  potency: number;
+}
 
 export const COMBAT_SPELLS: string[] = Object.values(data.groups).flat();
 const combatId = new Map(COMBAT_SPELLS.map((s, i) => [s, i]));
@@ -24,21 +41,32 @@ function randomNew(pool: string[], have: string[], dice: Dice): string | null {
 }
 
 /** One pick at a spell level: the next on the priority list, or a random combat spell. */
-function pick(c: Character, level: number, have: string[], dice: Dice, allowed: string[] | null): string | null {
+function pick(c: Book, level: number, have: string[], dice: Dice, allowed: string[] | null): string | null {
   const ok = (s: string) => !have.includes(s) && (!allowed || allowed.includes(s));
-  const next = c.build.spells?.[level]?.find(ok) ?? null;
-  const pool = POOL[c.build.cls]![level]!;
+  const next = c.castStyle.spells?.[level]?.find(ok) ?? null;
+  const pool = POOL[c.castAs]![level]!;
   const random = () => randomNew(allowed ? pool.filter((s) => allowed.includes(s)) : pool, have, dice);
   return dice.next() < SETTINGS.randomSpells ? (random() ?? next) : (next ?? random());
 }
 
-const slotLevels = (c: Character, level: number) => spellSlots(c.build.cls, level).length;
+/** Defence comes first (David): every caster of the class learns and prepares these as soon as it can. */
+export const STAPLES: Partial<Record<ClassName, string[]>> = {
+  Wizard: ["Shield", "Mage Armor", "Counterspell"], Druid: ["Barkskin"], Ranger: ["Barkskin"], Cleric: ["Shield of Faith"], Paladin: ["Shield of Faith"], Bard: ["Mirror Image"],
+};
+const staple = (c: Book, have: string[], from: string[] | null, top: number) =>
+  STAPLES[c.castAs]?.find((s) => !have.includes(s) && (!from || from.includes(s)) && SPELLS[spellByName.get(s)!]!.level <= top);
+const slotLevels = (c: Book, level: number) => spellSlots(c.castAs, level).length;
 
 /** Spells a Wizard or Bard adds to the spellbook on reaching a level. */
-export function learn(c: Character, level: number, dice: Dice): void {
-  if (!hasSpellbook(c.build.cls)) return;
-  const count = level === 1 ? Math.max(0, c.bonuses.languages) : 1;
-  for (let i = 0; i < count; i++)
+export function learn(who: Character, c: Book, level: number, dice: Dice): void {
+  if (!hasSpellbook(c.castAs)) return;
+  const count = level === 1 ? Math.max(0, who.bonuses.languages) : 1;
+  for (let i = 0; i < count; i++) {
+    const first = staple(c, c.known, null, slotLevels(c, level));
+    if (first) {
+      c.known.push(first);
+      continue;
+    }
     for (let l = slotLevels(c, level); l >= 1; l--) {
       const s = pick(c, l, c.known, dice, null);
       if (s) {
@@ -46,10 +74,11 @@ export function learn(c: Character, level: number, dice: Dice): void {
         break;
       }
     }
-  const secret = c.build.secrets ? [4, 8, 12, 16, 19].indexOf(level) : -1;
+  }
+  const secret = c.castStyle.secrets ? [4, 8, 12, 16, 19].indexOf(level) : -1;
   if (secret < 0) return;
   const top = slotLevels(c, level);
-  const chosen = c.build.secrets![secret]!;
+  const chosen = c.castStyle.secrets![secret]!;
   const random = randomNew(ANY[1 + ((dice.next() * top) | 0)]!, c.known, dice);
   const s = dice.next() < SETTINGS.randomSpells || c.known.includes(chosen) ? random : chosen;
   if (s) c.known.push(s);
@@ -57,24 +86,28 @@ export function learn(c: Character, level: number, dice: Dice): void {
 
 /** Prepares one spell of each level the character can cast, highest first, then a second of each, up to the limit. */
 export function prepare(c: Character, dice: Dice): void {
-  fill(c, dice);
-  c.ready = c.prepared.flatMap((s) => spellByName.get(s) ?? []);
+  fill(c, dice, []);
+  if (c.two) fill(c.two, dice, c.prepared);
+  c.ready = [...c.prepared, ...(c.two?.prepared ?? [])].flatMap((s) => spellByName.get(s) ?? []);
+  if (c.two) c.two.own = c.two.prepared.flatMap((s) => SPELLS[spellByName.get(s) ?? -1] ?? []);
 }
-function fill(c: Character, dice: Dice): void {
+/** not: spells the other class has ready already. */
+function fill(c: Book, dice: Dice, not: string[]): void {
   c.prepared.length = 0;
-  const limit = spellsPrepared(c.build.cls, c.level);
-  const top = slotLevels(c, c.level);
+  const limit = spellsPrepared(c.castAs, c.castLevel);
+  const top = slotLevels(c, c.castLevel);
   if (limit === null || top === 0) return;
-  const book = hasSpellbook(c.build.cls) ? c.known : null;
+  const book = hasSpellbook(c.castAs) ? c.known : null;
+  for (let s = staple(c, not, book, top); s && c.prepared.length < limit; s = staple(c, [...not, ...c.prepared], book, top)) c.prepared.push(s);
   for (let added = true; added && c.prepared.length < limit; ) {
     added = false;
     for (let l = top; l >= 1 && c.prepared.length < limit; l--) {
-      const s = pick(c, l, c.prepared, dice, book);
+      const s = pick(c, l, not.length ? [...not, ...c.prepared] : c.prepared, dice, book);
       if (!s) continue;
       c.prepared.push(s);
       added = true;
     }
   }
   // Magical Secrets from other classes' lists fill what is left.
-  if (book) for (const s of book) if (c.prepared.length < limit && combatId.has(s) && !c.prepared.includes(s)) c.prepared.push(s);
+  if (book) for (const s of book) if (c.prepared.length < limit && combatId.has(s) && !c.prepared.includes(s) && !not.includes(s)) c.prepared.push(s);
 }

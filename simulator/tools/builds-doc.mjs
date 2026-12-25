@@ -9,15 +9,21 @@ Two builds for each class, and three for the Fighter. Weapons and armour are the
 
 ## How the priorities are used
 
+**The scores decide.** The build is only an idea until the scores are rolled. If they do not suit it, the character plays another build or class that they do suit (David).
+
+**Multiclass.** A quarter of characters whose race allows it are multiclass (David). The 20 combinations in the handbook are put together from the builds below: weapons from the best fighting class, spells from each casting class.
+
 **Stats.** The order is the pick order, so the first stat rolls 7d6 keep 3 and the last rolls 2d6 twice. A Human or Half-Elf puts its two +1s on the first two stats. Race is random.
 
 **Random picks.** Each time a character learns or prepares a spell, there is a 50% chance it takes a random combat spell from its class list instead of the next one on the priority list. That way every combat spell gets tested. The rules below describe the other half.
 
 **Learning spells (Wizard and Bard).** The starting spellbook takes the first 1st level spells on the list, up to the number the character gets. At each new level the character learns the first spell it does not know from the highest spell level it can cast, then from the next level down.
 
+**Defence first.** Whatever the lists say, every Wizard learns and prepares Shield, Mage Armor and Counterspell first, and Druids Barkskin (David). Rangers also start with Barkskin, Clerics and Paladins with Shield of Faith, and Bards with Mirror Image.
+
 **Preparing spells.** The character prepares the first choice at every spell level it can cast, highest level first. Then it prepares the second choice at every level, and so on until it reaches its limit.
 
-**Casting.** The rules for which prepared spell to cast in a fight are in \`docs/simulator-plan.md\`. The simulator casts damage and healing spells so far.
+**Casting.** The rules for which prepared spell to cast in a fight are in \`docs/simulator-plan.md\`. The simulator casts damage, healing, control and the main protection spells so far.
 
 **Small races.** Gnomes and Halflings have disadvantage with Heavy weapons, so builds with a great weapon switch to a Long Sword in two hands. The Enchanter Bard keeps the Heavy Crossbow and takes the disadvantage, because the Bard's starting options offer no other ranged weapon except thrown ones.
 `];

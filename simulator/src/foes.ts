@@ -6,6 +6,7 @@ import { AT_MERCY, F, FAR, IDLE, NO_REACTION, OPEN, OUTSIDERS, UNSTEADY, gripNam
 import { MONSTERS, type Attack, type Monster, type Option } from "./monsters";
 import type { Dice } from "./rng";
 import { SETTINGS } from "./settings";
+import { HARD_TO_HIT, UNNATURAL, W, armouring, defence, lapse } from "./protect";
 import { SPELLS, rollPart, spellByName, type Damage, type Part, type Spell } from "./spells";
 import type { Stats } from "./stats";
 
@@ -88,6 +89,9 @@ const HEX = ABILITIES.length + SPELLS.length;
 const hexId = new Map(HEX_NAMES.map((n, i) => [n, HEX + i]));
 /** The line in the totals for a spell cast by a monster. */
 export const sourceOf = (spell: string) => hexId.get(spell) ?? ABILITIES.length + spellByName.get(spell)!;
+const LIFE = spellByName.get("False Life")!;
+const IMAGE = spellByName.get("Mirror Image")!;
+export const SHIELD = spellByName.get("Shield")!;
 const byName = new Map(MONSTERS.map((m) => [m.name, m]));
 /** Disadvantage: attacks against a monster whose eyes the party avoids. */
 const gazes = (f: Foe) => { if (f.state & (F.BLINDED | F.ASLEEP | F.GONE)) return false; for (const k in f.kit.auras) if (f.kit.auras[k]!.gaze) return true; return false; };
@@ -323,9 +327,14 @@ export abstract class MonsterSide {
       return;
     }
     if (c.soak) dmg = Math.floor(dmg * (c.soak[what as Damage] ?? 1));
+    if (c.wards & W.FIRE && what === "cold") dmg >>= 1;
     if (c.temp > 0) {
       const n = Math.min(c.temp, dmg);
       c.temp -= n;
+      if (c.life > c.temp) {
+        S.spell.landed[LIFE]! += c.life - c.temp;
+        c.life = c.temp;
+      }
       dmg -= n;
     }
     if (dmg <= 0) return;
@@ -344,7 +353,18 @@ export abstract class MonsterSide {
     this.drop(f, c, src, -c.hp);
   }
 
+  /** Death Ward. True if it saved the character. */
+  private saved(c: Character): boolean {
+    if (!(c.wards & W.DEATH)) return false;
+    this.S.spell.landed[c.on.find((w) => w.state === W.DEATH)!.id]!++;
+    lapse(c, (w) => w.state === W.DEATH);
+    c.hp = 1;
+    this.say(`Death Ward saves ${c.build.name}`);
+    return true;
+  }
+
   protected drop(f: Foe, c: Character, src: number, over: number): void {
+    if (this.saved(c)) return;
     const { S } = this;
     this.downs++;
     S.monster.downs[f.def.id]!++;
@@ -476,6 +496,7 @@ export abstract class MonsterSide {
   }
   /** Killed outright. */
   private wither(f: Foe, c: Character, src: number): void {
+    if (this.saved(c)) return;
     const { S } = this;
     this.downs++;
     S.monster.downs[f.def.id]!++;
@@ -1197,6 +1218,7 @@ export abstract class MonsterSide {
           continue;
         }
         const hit = this.maul(f, on, a, first, bonusRound, k);
+        if (f.hp <= 0) return; // burned by a Fire Shield
         first = false;
         if (kit.wide === a.name) for (const c of this.someone(2, (c) => c !== on && c.front === on.front)) this.maul(f, c, a, false, bonusRound);
         if (hit && kit.combo?.on === a.name) landed.set(on, (landed.get(on) ?? 0) + 1);
@@ -1257,7 +1279,7 @@ export abstract class MonsterSide {
     let most = 0;
     for (const c of this.party) {
       if (!this.fair(c) || !inRow(c, row)) continue;
-      const lasts = c.hp / Math.min(19, Math.max(1, 21 + hit - c.ac));
+      const lasts = c.hp / Math.min(19, Math.max(1, 21 + hit - defence(c)));
       if (lasts > most) {
         most = lasts;
         best = c;
@@ -1279,7 +1301,7 @@ export abstract class MonsterSide {
     let ties = 0;
     for (const c of this.party) {
       if (!this.fair(c) || !inRow(c, row)) continue;
-      let score = int <= 2 ? (c.front ? 1 : 0) : int <= 5 ? 0 : int <= 8 ? -c.ac : (c.caster ? 1 : 0) - c.hp / c.maxHp / 2;
+      let score = int <= 2 ? (c.front ? 1 : 0) : int <= 5 ? 0 : int <= 8 ? -defence(c) : (c.caster ? 1 : 0) - c.hp / c.maxHp / 2;
       // Clever monsters leave alone whoever an attack would only wake.
       if (int >= 6 && c.state & C.TRANCE) score -= 100;
       if (score > top) {
@@ -1296,7 +1318,7 @@ export abstract class MonsterSide {
   private finish(f: Foe, c: Character, a: Attack): void {
     const { S, L } = this;
     const r = Math.max(this.dice.d(20), this.dice.d(20));
-    const hit = r === 20 || (r > 1 && r + a.hit >= c.ac);
+    const hit = r === 20 || (r > 1 && r + a.hit >= defence(c));
     if (L) L(`    ${f.label} ${hit ? "mauls" : "misses"} the fallen ${c.build.name} (${a.name}, rolled ${r})`);
     if (!hit) return;
     if (!c.dying) {
@@ -1310,7 +1332,7 @@ export abstract class MonsterSide {
   /** Advantage for a monster's attack: above 0 yes, below 0 the opposite. */
   private edge(f: Foe, c: Character, ranged: boolean, first: boolean, rush: boolean): number {
     let up = c.reckless || (c.frenzy && !ranged) || (c.state & EXPOSED) !== 0 || (!ranged && (c.state & C.PRONE) !== 0) || f.cried > 0 || rush;
-    const down = (ranged && (c.state & C.PRONE) !== 0) || (f.state !== 0 && ((f.state & UNSTEADY) !== 0 || ((f.state & F.DUELLING) !== 0 && !f.grips.some((g) => g.state & F.DUELLING && g.by === c))));
+    const down = (c.wards !== 0 && ((c.wards & HARD_TO_HIT) !== 0 || ((c.wards & W.HOLY) !== 0 && UNNATURAL.includes(f.def.type)))) || (ranged && (c.state & C.PRONE) !== 0) || (f.state !== 0 && ((f.state & UNSTEADY) !== 0 || ((f.state & F.DUELLING) !== 0 && !f.grips.some((g) => g.state & F.DUELLING && g.by === c))));
     if (!up && !ranged) up = gazes(f) && f.def.name !== "Bodak";
     if (!up)
       for (const k of f.kit.edge) {
@@ -1340,12 +1362,40 @@ export abstract class MonsterSide {
   private rollToHit(f: Foe, c: Character, bonus: number, ranged: boolean, first: boolean, rush = false, warded = false): { hit: boolean; crit: boolean; r: number; edge: number } {
     const edge = this.edge(f, c, ranged, first, rush) - (warded ? 1 : 0);
     let r = this.dice.d(20);
+    const once = r;
     if (edge) r = edge > 0 ? Math.max(r, this.dice.d(20)) : Math.min(r, this.dice.d(20));
     const top = r >= (f.kit.crit ?? 20);
-    const ac = c.ac + c.parry - (c.state & C.SLOWED ? 2 : 0);
-    const hit = r === 20 || (r > 1 && r + bonus - (f.state & F.BANED ? this.dice.d(4) : 0) + (this.n > 1 ? this.boost(f) : 0) >= ac);
+    const plain = c.ac + c.parry - (c.state & C.SLOWED ? 2 : 0);
+    const guarded = c.wards !== 0 || c.shieldUp > 0;
+    const ac = guarded ? plain + defence(c) - c.ac : plain;
+    const total = r + bonus - (f.state & F.BANED ? this.dice.d(4) : 0) + (this.n > 1 ? this.boost(f) : 0) - (this.prayer > 0 ? 1 : 0);
+    let hit = r === 20 || (r > 1 && total >= ac);
+    if (guarded && !hit && r > 1) {
+      // For the totals: what stopped this one.
+      if (total >= plain) for (const w of armouring(c)) this.S.spell.landed[w.id]!++;
+      if (total >= plain && c.shieldUp) this.S.spell.landed[SHIELD]!++;
+      if (edge < 0 && once > r && total + once - r >= ac) for (const w of c.on) if (w.state & (HARD_TO_HIT | W.HOLY)) this.S.spell.landed[w.id]!++;
+    }
+    if (hit && c.images > 0) {
+      // A d20 for whether it goes for a copy: 6 or more with three, 8 with two, 11 with one.
+      if (this.dice.d(20) >= [99, 11, 8, 6][c.images]!) {
+        if (total >= 10 + c.bonuses.ac || r === 20) c.images--;
+        this.S.spell.landed[IMAGE]!++;
+        this.say(`${f.label} strikes at a mirror image of ${c.build.name}`);
+        if (!c.images) lapse(c, (w) => w.state === W.IMAGES);
+        hit = false;
+      }
+    }
+    if (hit && r < 20 && c.ready.length > 0 && !c.shieldUp && c.ready.includes(SHIELD) && total < Math.max(ac, plain + 5 + defence(c) - c.ac) && this.shields(c)) hit = false;
     return { hit, crit: hit && !c.solid && (top || (!ranged && (c.state & HELPLESS) !== 0)), r, edge };
   }
+
+  /** Rounds of Prayer left: -1 to the monsters' attacks, damage and saves. */
+  protected prayer = 0;
+  /** Shield, as a reaction to a hit it would stop. */
+  protected abstract shields(c: Character): boolean;
+  /** Fire Shield burns whoever hits in melee. */
+  protected abstract scorch(c: Character, f: Foe): void;
 
   /** One attack. Returns true if it hit. */
   protected maul(f: Foe, c: Character, a: Attack, first = false, bonusRound = false, k = 0): boolean {
@@ -1364,13 +1414,17 @@ export abstract class MonsterSide {
     const x = crit ? 2 : 1;
     let dmg = a.flat;
     if (kit.swarm && f.hp <= f.def.hp / 2) for (const d of kit.swarm) dmg += dice.roll(d[0] * x, d[1]);
-    else if (c.soak) {
-      const { soak } = c;
-      const physical = soak.slashing ?? 1; // the items that resist weapons resist all three kinds
+    else if (c.soak || c.wards & W.STONE) {
+      const soak = c.soak ?? {};
+      // The items that resist weapons resist all three kinds. Stoneskin does not add to them, and only works on nonmagical attacks.
+      const stone = (c.wards & W.STONE) !== 0 && !f.def.abilities.some((x) => /^Magic (Weapons|Attacks)/.test(x));
+      const physical = Math.min(soak.slashing ?? 1, stone ? 0.5 : 1);
+      if (stone) this.S.spell.landed[c.on.find((w) => w.state === W.STONE)!.id]!++;
       dmg = a.flat * physical;
       a.dice.forEach((d, i) => (dmg += dice.roll(d[0]! * x, d[1]!) * (a.other?.[i] ? (soak[a.other[i]!] ?? 1) : physical)));
       dmg = Math.floor(dmg);
     } else for (const d of a.dice) dmg += dice.roll(d[0]! * x, d[1]!);
+    if (this.prayer > 0) dmg--;
     if (dmg < 0) dmg = 0;
     if (unready && (first || unready.times)) {
       const more = unready.times ? dmg * (unready.times - 1) : unready.dmg ? dice.roll(unready.dmg[0] * x, unready.dmg[1]) : 0;
@@ -1399,6 +1453,7 @@ export abstract class MonsterSide {
     this.injure(f, c, dmg, -1, a.name);
     this.L = log;
     if (this.back) this.say(`${(this.back as Foe).label} returns`);
+    if (c.wards & W.FIRE && !a.ranged && f.hp > 0) this.scorch(c, f);
     if (c.hp <= 0) {
       if (L && !c.dead) L(`    ${c.build.name} falls`);
       if (L && c.dead) L(`    ${c.build.name} DIES`);
@@ -1539,7 +1594,7 @@ export abstract class MonsterSide {
     }
     const s = SPELLS[spellByName.get(name)!]!;
     if (s.special === "dispel") return this.spellbound(f) !== null;
-    if (s.use === "react") return false;
+    if (s.use === "react" || s.use === "guard") return false;
     if (s.use === "heal") {
       for (let i = 0; i < this.n; i++) if (this.foes[i]!.hp > 0 && this.foes[i]!.hp < this.foes[i]!.def.hp / 2) return true;
       return false;
@@ -1663,6 +1718,10 @@ export abstract class MonsterSide {
     const n = s.picks > 1 ? s.picks + s.upPicks * above : s.area ? 2 : 1;
     for (let ray = Math.max(1, s.rays + s.upRays * above); ray > 0; ray--)
       for (const c of this.someone(n)) {
+        if (s.name === "Magic Missile" && (c.shieldUp || (c.ready.includes(SHIELD) && this.shields(c)))) {
+          this.S.spell.landed[SHIELD]!++;
+          continue;
+        }
         if (s.special === "kill") {
           if (c.hp <= 100) this.suffer(f, c, { odd: "die" }, src);
           continue;

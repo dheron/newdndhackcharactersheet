@@ -8,7 +8,7 @@ import { MONSTERS, type Monster } from "../src/monsters";
 import { Dice } from "../src/rng";
 import { STYLES } from "../src/settings";
 import { COMBAT_SPELLS } from "../src/spellbook";
-import { NOT_MODELLED, SPELLS, spellByName } from "../src/spells";
+import { NOT_MODELLED, NOT_YET, SPELLS, spellByName } from "../src/spells";
 import { Stats } from "../src/stats";
 import groups from "../data/combat-spells.json";
 
@@ -20,11 +20,12 @@ const SAVE = { death: "Death/Paralyze save", petri: "Petrification/Polymorph sav
 test("every damage, healing and control spell is modelled or listed with a reason", () => {
   const all = [...groups.groups.damage, ...groups.groups.healing, ...groups.groups.control];
   for (const s of all) expect(spellByName.has(s) !== s in NOT_MODELLED, s).toBe(true);
-  expect(SPELLS.length).toBe(all.length - Object.keys(NOT_MODELLED).length);
+  for (const s of groups.groups.protection) expect(spellByName.has(s) !== s in NOT_YET, s).toBe(true);
+  expect(SPELLS.filter((s) => s.use !== "guard").length).toBe(all.length - Object.keys(NOT_MODELLED).length);
   for (const s of SPELLS) expect(COMBAT_SPELLS).toContain(s.name);
 });
 
-for (const s of SPELLS.filter((x) => x.use !== "control" && x.use !== "react"))
+for (const s of SPELLS.filter((x) => x.use !== "control" && x.use !== "react" && x.use !== "guard"))
   test(`${s.name} matches the Spell Compendium`, () => {
     const t = text.get(s.name)!;
     const [body, higher = ""] = t.split("*Higher:");
@@ -95,9 +96,17 @@ test("damage per cast matches the sum done by hand", () => {
   near(perCast("Cloudkill", [m]), 2 * 22.5); // start of each turn
   near(perCast("Wall of Fire", [m]), 2 * 22.5); // on appearing, then at the end of each turn it stays
   // Acid Storm: 9, 18, 27, then 36 a round, and the coat burns a clever monster once (9) before it can wash it off.
-  let storm = 0;
-  for (let seed = 1; seed <= 30; seed++) storm += perCast("Acid Storm", [{ ...m, int: 12 }], {}, seed) / 30;
-  near(storm, 9 + 18 / 2 + 27 / 4 + 36 / 4 + 9, 0.04);
+  // One storm to a fight: a second one while the first lasts only coats a monster that is coated already.
+  const acid = spellByName.get("Acid Storm")!;
+  const s = new Stats();
+  const dice = new Dice();
+  dice.seed(1);
+  for (let i = 0; i < 4000; i++) {
+    const c = mage(dice, "Acid Storm", { attacks: 0 });
+    c.slots[6] = 1;
+    new Fight(dice).run([c], [{ ...m, int: 12, hp: 1e7 }], reckless, s, null);
+  }
+  near(s.spell.damage[acid]! / s.spell.casts[acid]!, 9 + 18 / 2 + 27 / 4 + 36 / 4 + 9, 0.04);
 });
 
 test("resistance, vulnerability, immunity and magic traits change the damage", () => {
@@ -184,7 +193,7 @@ test("high slots only when they help, and slots never run below zero", () => {
     }
   }
   // Bringing back the dead and the petrified at high level, Life Transference, and a Wizard's 9th level Power Word Kill, are too rare to count on here. Each has a test of its own.
-  const unused = SPELLS.filter((s, i) => stats.spell.casts[i] === 0 && s.use !== "control" && s.use !== "react" && !["Resurrection", "Raise Dead", "Greater Restoration", "Life Transference", "Power Word Kill"].includes(s.name)).map((x) => x.name);
+  const unused = SPELLS.filter((s, i) => stats.spell.casts[i] === 0 && s.use !== "control" && s.use !== "react" && !["Resurrection", "Raise Dead", "Greater Restoration", "Life Transference", "Power Word Kill", "Foresight"].includes(s.name)).map((x) => x.name);
   expect(unused).toEqual([]);
 }, 60000);
 

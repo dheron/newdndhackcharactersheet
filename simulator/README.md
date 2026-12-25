@@ -2,7 +2,7 @@
 
 A separate app from the character sheet. It plays parties through dungeons from level 1, thousands of times, using the character sheet's own rules code. Plan and decisions: [`docs/simulator-plan.md`](../docs/simulator-plan.md). Base characters: [`docs/simulator-base-characters.md`](../docs/simulator-base-characters.md).
 
-**Built so far:** weapon attacks, damage, healing and control spells (165 of the 263 combat spells), and the monsters' abilities, spells, legendary actions and defences, and magic weapons and armour. Scrolls, potions and other magic items, and the party's protection, weapon and summoning spells, are not modelled yet, so results are not balance findings.
+**Built so far:** weapon attacks, damage, healing, control and the main protection spells (183 of the 263 combat spells), multiclass characters, and the monsters' abilities, spells, legendary actions and defences, and magic weapons and armour. Scrolls, potions and other magic items, and the party's weapon and summoning spells, are not modelled yet, so results are not balance findings.
 
 ## Use
 
@@ -19,7 +19,7 @@ npm run sim:check                                type check and tests
 
 The report is written to `simulator/results/report.html`, and every failed campaign to `failures.jsonl` beside it. A replay needs the same `--style`, `--party`, `--start-level` and `--retreat` as the run it came from. A change to the code or data can change what a seed does.
 
-Other options: `--seed` (first seed), `--cores`, `--out` (folder), `--retreat off` (fight to the death, to compare), and `--level-check` (parties that play up to each level for the level by level check, 2,000 unless set; 0 turns it off), `--item-check` (fights for each magic weapon, 1,000 unless set; 0 turns it off), `--items off`, `weapons` or `armour` (nobody uses magic items, or only one kind, to compare), and `--buy-armour off` (the party keeps its starting armour, to compare).
+Other options: `--seed` (first seed), `--cores`, `--out` (folder), `--retreat off` (fight to the death, to compare), `--protection off` (no protection spells, to compare), and `--level-check` (parties that play up to each level for the level by level check, 2,000 unless set; 0 turns it off), `--item-check` (fights for each magic weapon, 1,000 unless set; 0 turns it off), `--items off`, `weapons` or `armour` (nobody uses magic items, or only one kind, to compare), and `--buy-armour off` (the party keeps its starting armour, to compare).
 
 ## Data
 
@@ -29,6 +29,8 @@ Other options: `--seed` (first seed), `--cores`, `--out` (folder), `--retreat of
 - `data/combat-spells.json`: which spells count as combat spells, sorted by kind.
 - `src/abilities.ts`: what each monster ability does, or why it is left out. Numbers and names only. `node simulator/tools/check-abilities.mjs <monster-manual.md>` lists numbers that differ from the manual; run it after the manual changes. The tests fail if a monster has an ability that is in neither list.
 - `src/spells.ts`: what each modelled spell does, with what is left out. The tests check it against the Spell Compendium.
+- `src/protect.ts`: what protection spells do for characters.
+- `src/builds.ts`: the multiclass combinations, and which build a set of scores suits.
 - `src/control.ts`: the conditions that control spells put on monsters.
 - `src/magic.ts`: every magic weapon and suit of armour in the Magic Items sheet, with what is left out.
 - `src/settings.ts`: the choices that are not in the docs.

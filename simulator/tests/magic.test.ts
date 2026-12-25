@@ -241,7 +241,7 @@ test("everyone can use the weapons they buy", () => {
     for (const silver of [false, true]) {
       const w = nextWeapon(c, silver);
       if (!w) continue;
-      expect(mayWield(c.build.cls, c.elf, c.level, w.name), `${c.build.id}: ${w.name}`).toBe(true);
+      expect(c.classes.some((cls) => mayWield(cls, c.elf, c.level, w.name)), `${c.build.id}: ${w.name}`).toBe(true);
       buyWeapon(c, w);
       if (c.shield || c.build.offHand) expect(c.pack.at(-1)!.twoHanded, `${c.build.id}: ${w.name}`).toBe(false);
     }

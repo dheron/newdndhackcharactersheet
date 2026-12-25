@@ -1,7 +1,11 @@
 import { expect, test } from "vitest";
 import { STATS, spells, startingOptions, type ClassName } from "../../src/rules";
 import { OPTION_SLOTS, WEAPON_FILTERS, classAllowsWeapon, weaponByName } from "../../src/engine/equipment";
-import { BUILDS, CLASS_TABLES, levelFor, newCharacter } from "../src/character";
+import { CLASS_TABLES, levelFor, newCharacter, xpFor } from "../src/character";
+import { BUILDS, BY_RACE, COMBOS, LINES, fits, suits } from "../src/builds";
+import { multiclassOptions } from "../../src/engine/multiclass";
+import { restrictionsFor } from "../../src/engine/equipment";
+import { races } from "../../src/rules";
 import { Dice } from "../src/rng";
 import { COMBAT_SPELLS, combatSpellId } from "../src/spellbook";
 import { levelUp } from "../src/character";
@@ -76,21 +80,87 @@ test("prepared spells keep to the limit, the slots and the list, and every comba
   const seen = new Set<string>();
   for (let i = 0; i < 6000; i++) {
     const c = newCharacter(dice);
-    c.xp = CLASS_TABLES[c.build.cls].xp[i % 20]!;
+    c.xp = xpFor(c.classes, 1 + (i % 20));
     levelUp(c, dice);
-    const limit = spellsPrepared(c.build.cls, c.level);
-    if (limit === null) {
-      expect(c.prepared).toEqual([]);
-      continue;
+    if (c.two) for (const s of c.two.prepared) expect(c.prepared).not.toContain(s);
+    for (const b of c.two ? [c, c.two] : [c]) {
+      const cls = b.castAs;
+      const limit = spellsPrepared(cls, b.castLevel);
+      if (limit === null) {
+        expect(b.prepared).toEqual([]);
+        continue;
+      }
+      expect(b.prepared.length).toBeLessThanOrEqual(limit);
+      expect(new Set(b.prepared).size).toBe(b.prepared.length);
+      const top = spellSlots(cls, b.castLevel).length;
+      const lists = spells[cls]!.levels;
+      const castable = Array.from({ length: top }, (_, l) => lists[String(l + 1)]!).flat();
+      if (cls === "Bard" || cls === "Wizard") for (const s of b.prepared) expect(b.known).toContain(s);
+      if (cls !== "Bard") for (const s of b.prepared) expect(castable, `${cls} ${b.castLevel}`).toContain(s);
+      if (cls === "Wizard" && b.known.length > 1) for (const s of ["Shield", "Mage Armor", ...(b.castLevel >= 5 ? ["Counterspell"] : [])]) expect(b.prepared, `Wizard ${b.castLevel}`).toContain(s);
+      if (cls === "Druid" && b.castLevel >= 3) expect([...c.prepared, ...(c.two?.prepared ?? [])]).toContain("Barkskin");
+      for (const s of b.prepared) if (combatSpellId(s) >= 0) seen.add(s);
     }
-    expect(c.prepared.length).toBeLessThanOrEqual(limit);
-    expect(new Set(c.prepared).size).toBe(c.prepared.length);
-    const top = spellSlots(c.build.cls, c.level).length;
-    const lists = spells[c.build.cls]!.levels;
-    const castable = Array.from({ length: top }, (_, l) => lists[String(l + 1)]!).flat();
-    if (c.build.cls === "Bard" || c.build.cls === "Wizard") for (const s of c.prepared) expect(c.known).toContain(s);
-    if (c.build.cls !== "Bard") for (const s of c.prepared) expect(castable, `${c.build.cls} ${c.level}`).toContain(s);
-    for (const s of c.prepared) if (combatSpellId(s) >= 0) seen.add(s);
   }
   expect(COMBAT_SPELLS.filter((s) => !seen.has(s))).toEqual([]);
+});
+
+test("a quarter of characters are multiclass, in combinations their race allows, each as likely as the next (David)", () => {
+  const dice = new Dice();
+  dice.seed(8);
+  const n = 100000;
+  let multi = 0;
+  const human = new Map<string, number>();
+  for (let i = 0; i < n; i++) {
+    const c = newCharacter(dice);
+    if (c.classes.length === 1) continue;
+    multi++;
+    const label = c.classes.join("/");
+    expect(multiclassOptions(c.race.name).map((o) => o.join("/")), c.race.name).toContain(label);
+    if (c.race.name === "Human") human.set(label, (human.get(label) ?? 0) + 1);
+    if (c.armour) expect(restrictionsFor([...c.classes], c.armour)).toEqual([]);
+    if (c.classes.includes("Wizard")) expect([c.armour, c.shield]).toEqual([null, false]);
+  }
+  expect(multi / n).toBeGreaterThan(0.24);
+  expect(multi / n).toBeLessThan(0.26);
+  expect(COMBOS.length).toBe(20);
+  expect(BY_RACE.map((o) => o.length)).toEqual(races.map((r) => multiclassOptions(r.name).length));
+  expect(human.size).toBe(multiclassOptions("Human").length);
+  expect(Math.max(...human.values()) / Math.min(...human.values())).toBeLessThan(2);
+});
+
+test("multiclass characters follow the handbook: split XP, divided hit points, the best attack bonus and saves", () => {
+  const dice = new Dice();
+  dice.seed(9);
+  const line = LINES.findIndex((l) => l.id === "fighter-wizard");
+  for (let i = 0; i < 200; i++) {
+    const c = newCharacter(dice, line);
+    expect(c.pool.map((p) => p.die)).toEqual([10, 4]);
+    expect(c.maxHp).toBe(Math.max(2, Math.floor((14 + c.pool[0]!.con + c.pool[1]!.con) / 2)));
+    c.xp = 40000;
+    levelUp(c, dice);
+    expect(c.levels).toEqual([levelFor("Fighter", 20000), levelFor("Wizard", 20000)]);
+    expect(c.main.hit).toBe(CLASS_TABLES.Fighter.attack[c.levels[0]! - 1]! + (c.main.ranged ? c.bonuses.rangedHit : c.bonuses.meleeHit));
+    expect(c.slotsMax).toEqual(spellSlots("Wizard", c.levels[1]!));
+    expect(c.hitDiceMax).toBe(c.levels[0]! + c.levels[1]!);
+  }
+  const two = newCharacter(dice, LINES.findIndex((l) => l.id === "druid-wizard"));
+  expect([two.castAs, two.two!.castAs]).toEqual(["Druid", "Wizard"]);
+  expect(suits(["Fighter", "Thief"], "Plate")).toBe(false);
+  expect(suits(["Fighter", "Cleric"], "Plate")).toBe(true);
+  expect(suits(["Fighter", "Wizard"], "Shield")).toBe(false);
+});
+
+test("characters play what their scores support (David)", () => {
+  const dice = new Dice();
+  dice.seed(10);
+  let off = 0;
+  for (let i = 0; i < 20000; i++) {
+    const c = newCharacter(dice);
+    if (!fits(c.build, c.scores)) off++;
+    // Nobody strong hides behind a crossbow if the class can fight in front.
+    if (c.build.row === "back" && c.classes.length === 1 && ["Fighter", "Ranger", "Cleric", "Bard", "Thief"].includes(c.build.cls) && BUILDS.some((b) => b.cls === c.build.cls && b.row === "front" && fits(b, c.scores)))
+      expect(c.bonuses.meleeHit + c.bonuses.damage, JSON.stringify(c.scores)).toBeLessThanOrEqual(c.bonuses.rangedHit);
+  }
+  expect(off / 20000).toBeLessThan(0.02);
 });

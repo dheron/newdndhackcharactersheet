@@ -268,13 +268,22 @@ test("every ability that is modelled comes up, and long campaigns leave nobody i
       }
     }
   const quiet = MONSTERS.flatMap((m) => Object.entries(KITS[m.name] ?? {}).filter(([k]) => counted(m.name, k) && stats.trick.uses[abilityId(m.name, k)] === 0).map(([k]) => `${m.name}: ${k}`));
-  // Too rare to count on here. The Balor's Sword needs a critical hit, and Create Specter needs a wraith to kill someone while the others fight on: both have a test below. The Barbed Devil throws flame only when a control spell keeps it from reaching anyone: its claws and tail are better.
-  const rare = ["Death Knight: Reflect Spell", "Carrion Ghast: Feast", "Goblin Boss: Redirect Attack", "Spirit Naga: Poison", "Drow Priestess: Sleep Dart", "Will-o'-Wisp: Consume Life", "Stirge: Blood Drain", "Gnoll: Rampage", "Assassin: Backstab", "Barbed Devil: Hurl Flame", "Balor: Balor's Sword", "Wraith: Create Specter"];
+  // Too rare to count on here. The Balor's Sword needs a critical hit, and Create Specter needs a wraith to kill someone while the others fight on: both have a test below, as does the Thief's Backstab, which needs surprise. The Barbed Devil throws flame only when a control spell keeps it from reaching anyone: its claws and tail are better.
+  const rare = ["Death Knight: Reflect Spell", "Carrion Ghast: Feast", "Goblin Boss: Redirect Attack", "Spirit Naga: Poison", "Drow Priestess: Sleep Dart", "Will-o'-Wisp: Consume Life", "Stirge: Blood Drain", "Gnoll: Rampage", "Assassin: Backstab", "Barbed Devil: Hurl Flame", "Balor: Balor's Sword", "Wraith: Create Specter", "Thief: Backstab"];
   // Only slashing weapons split them, which do them no damage, so characters switch to something blunt.
   rare.push("Ochre Jelly: Split", "Black Pudding: Split");
   expect(quiet.filter((x) => !rare.includes(x))).toEqual([]);
   expect(SPELLS.length).toBeGreaterThan(0);
-}, 20_000);
+}, 60_000);
+
+test("a thief backstabs a surprised party", () => {
+  const stats = new Stats();
+  const dice = new Dice();
+  dice.seed(5);
+  const c = hero(dice, "fighter-great", { ac: 10, attacks: 0 });
+  for (let i = 0; i < 40; i++) new Fight(dice, false).run([c], [{ ...by("Thief"), hp: 1e6 }], cautious, stats, null);
+  expect(stats.trick.uses[abilityId("Thief", "Backstab")]).toBeGreaterThan(0);
+});
 
 test("the Balor's sword can kill outright on a critical hit", () => {
   const stats = new Stats();

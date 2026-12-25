@@ -2,6 +2,7 @@
 import { C, type Ail, type Effect, type Tag } from "./abilities";
 import type { Character } from "./character";
 import type { Foe } from "./foes";
+import { W, fends } from "./protect";
 import type { Dice } from "./rng";
 import type { SaveKind } from "./spells";
 
@@ -45,6 +46,7 @@ function settle(c: Character): void {
 }
 
 export function afflict(c: Character, ail: Ail, by: Foe | null, src: number, mod: number, tag: Tag | undefined, dice: Dice): boolean {
+  if (c.wards && fends(c, ail.state, by?.def.type)) return false;
   // The same condition twice does not add up, unless two monsters are both hurting the character.
   for (const a of c.ails) if (a.state === ail.state && (a.by === by || !ail.dot)) return false;
   const left = ail.rounds === undefined ? Infinity : typeof ail.rounds === "number" ? ail.rounds : dice.roll(ail.rounds[0], ail.rounds[1]);
@@ -76,6 +78,7 @@ export function check(c: Character, stat: "STR" | "CON" | "WIS" | "INT", dice: D
   if (stat === "STR" && c.state & LIMP && !o.evenLimp) return false;
   let r = dice.d(20);
   if (r === 20 && c.lucky) r = dice.d(20);
+  if (c.wards & W.SIGHT) r = Math.min(r, dice.d(20));
   if (o.hard || c.state & (C.POISONED | C.FRIGHTENED) || (stat === "STR" && c.state & C.RESTRAINED)) r = Math.max(r, dice.d(20));
   return r + (o.plus ?? 0) < c.scores[stat] - c.weak;
 }
@@ -90,8 +93,10 @@ export function save(c: Character, kind: SaveKind | "item", mod: number, x: Pick
     if (kind === "spell" && (x.tag === "mind" || x.tag === "charm" || x.tag === "fear" || x.tag === "sleep")) n += c.bonuses.mindSpellSave;
   }
   if (c.state & C.BANED) n -= dice.d(4);
+  if (c.wards & W.BLESS) n += dice.d(4);
+  if (c.wards & W.PRAYER) n++;
   if (kind === "blast" && c.state & C.SLOWED) n -= 2;
-  const edge = (x.edge === "all" || (x.edge === "elf" && c.elf) || (spell && (c.spellguard || c.blessed)) || (kind === "blast" && c.frenzy) ? 1 : 0) - ((kind === "blast" && c.state & C.RESTRAINED) || (x.metal && c.metal) ? 1 : 0);
+  const edge = (x.edge === "all" || (x.edge === "elf" && c.elf) || (spell && (c.spellguard || c.blessed)) || (kind === "blast" && (c.frenzy || c.wards & W.HASTE)) || c.wards & W.SIGHT ? 1 : 0) - ((kind === "blast" && c.state & C.RESTRAINED) || (x.metal && c.metal) ? 1 : 0);
   let r = dice.d(20);
   if (r === 1 && c.lucky) r = dice.d(20);
   if (edge) r = edge > 0 ? Math.max(r, dice.d(20)) : Math.min(r, dice.d(20));

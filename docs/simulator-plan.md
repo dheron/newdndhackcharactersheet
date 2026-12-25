@@ -1,6 +1,6 @@
 # Dungeon simulator: plan
 
-Status: the campaign loop, damage, healing and control spells, monster abilities, and magic weapons and armour are built (`simulator/README.md`). Next: protection, weapon and summoning spells. The base characters are waiting for David's review (`docs/simulator-base-characters.md`).
+Status: the campaign loop, damage, healing, control and the main protection spells, multiclass characters, monster abilities, and magic weapons and armour are built (`simulator/README.md`). Next: the missing class abilities, Turn Undead first. The base characters are waiting for David's review (`docs/simulator-base-characters.md`).
 
 ## Goal
 
@@ -182,12 +182,12 @@ A party that surprises the monsters gets a bonus round, and then initiative coun
 
 **Picking spells (built).** Half the picks follow the build's priority list. The other half are random combat spells from the class list, so every combat spell gets tested. There are 263 combat spells, sorted by Claude in `simulator/data/combat-spells.json`.
 
-**Casting spells (approved; damage, healing and control built; step 4 waits for protection spells).** Each turn a caster takes the first of these that fits:
+**Casting spells (approved; built).** Each turn a caster takes the first of these that fits:
 
 1. **Heal** an ally who is down, or below a quarter of their hit points.
 2. **Control an enemy that would survive the caster's best attack spell,** bosses included, if no control spell is on it yet (David, 2026-12-25). Area control comes first if two or more enemies are standing.
 3. **Area damage,** if two or more enemies are standing.
-4. **Protect or strengthen** an ally, in the first two rounds only.
+4. **Protect or strengthen** an ally, in the first two rounds only. One spell for each caster in a fight, and only against an enemy that would survive its best attack spell.
 5. **Single target damage.**
 6. Otherwise a weapon attack.
 
@@ -227,7 +227,14 @@ Claude's assumptions, waiting for David:
 - Monsters with Intelligence 6 or more shake sleeping friends awake. Monsters that know Counterspell and Dispel Magic use them whenever they can.
 - The rest are in every report, under "Choices that are not in the docs".
 
-**Order of work.** Damage, healing and control are done: 165 of 181. The other 16 are listed with a reason in `simulator/src/spells.ts`. Magic weapons and armour are done. Next come protection (45) and weapon spells (25), then summoning (12). Spells not modelled yet are listed in every report, and a caster never picks one until it is.
+**Protection spells (built, 2026-12-25).** 18 of 45. The rest are listed with a reason in `simulator/src/spells.ts`.
+
+- Every Wizard learns and prepares Shield, Mage Armor and Counterspell first (David). Druids get Barkskin the same way (David). Claude's additions: Barkskin for Rangers, Shield of Faith for Clerics and Paladins, Mirror Image for Bards.
+- Shield is a reaction, cast when it turns a hit into a miss or stops Magic Missile. Wizards keep their last slot for it.
+- Mage Armor, Barkskin, Aid, False Life, Stoneskin, Death Ward and Foresight are kept up between fights.
+- Monsters do not cast their own protection spells yet.
+
+**Order of work.** Damage, healing and control are done: 165 of 181. The other 16 are listed with a reason in `simulator/src/spells.ts`. Magic weapons and armour are done, and so are the main protection spells. Next come the class abilities, then the other protection spells (27), weapon spells (25) and summoning (12). Spells not modelled yet are listed in every report, and a caster never picks one until it is.
 
 ## Monster abilities (built)
 
@@ -277,7 +284,9 @@ Claude's assumptions, waiting for David:
 - Two builds of a class differ in how they fight, for example a Fighter in melee and a Fighter with a bow.
 - Race is random, and ability scores are rolled fresh each time with the handbook's dice. The same build therefore turns up strong, weak and in between.
 - Any mix of classes can come up, including a party with no healer. That is worth measuring.
-- Multiclass characters come later.
+- **The scores decide (David, 2026-12-25).** The build is an idea that sets the order the scores are picked in. If the scores do not suit it, the character plays another class or combination that they do suit. The weapon and the row follow the scores as well, so a strong Cleric fights in front. "Suit" means within 2 points of the character's best score, or within 6 for a build that needs two (Claude's numbers).
+- **Multiclass (David, 2026-12-25).** When the race allows it, 25% of characters are multiclass, with each of the race's combinations as likely as the next. Because the scores can change the choice, a Human's 17 combinations each come up 5% to 8% of the time. The handbook has 20 combinations in all. Each is put together from the base characters of its classes, so none had to be written by hand.
+- A multiclass character splits XP, averages hit points, and uses the best attack bonus and saves, as in the handbook. It wears nothing that switches off an ability of another class.
 - Weapons and armour are only the starting equipment. Once magic items are in, each character uses the best it has found.
 - David is reviewing the builds.
 
@@ -324,7 +333,7 @@ If most parties die early, few will reach the high levels. The report always sho
 
 ## Results so far
 
-10,000 campaigns each, run on 2026-12-24. No protection, weapon or summoning spells, scrolls, potions or miscellaneous magic items, so these are not balance findings.
+10,000 campaigns each, run on 2026-12-24 and 2026-12-25. No weapon or summoning spells, scrolls, potions or miscellaneous magic items, so these are not balance findings.
 
 | Rules | Reached level 2 | Level 5 | Level 8 | Level 10 |
 |---|---|---|---|---|
@@ -339,12 +348,15 @@ If most parties die early, few will reach the high levels. The report always sho
 | The same, controlling whoever would survive an attack spell, and no Sleep on undead or constructs | 57% | 14% | 0.9% | 0.05% |
 | The same, with smaller groups of strong monsters | 74% | 35% | 4% | 0.1% |
 | The same, with the new rules for running, and the items of the dead recovered | 94% | 72% | 22% | 1.5% |
+| The same, with scores that decide the build, multiclass characters and protection spells | 95% | 75% | 27% | 2.1% |
 
 No party reached level 20. Groups are still the main cause of failure. A party at full hit points loses 0% of its fights with a group at dungeon level 1, 5% at level 10 and 20% at level 15. With the old rules for running it was 1%, 18% and 47%, and with the worksheet's group sizes before that 4%, 27% and 58%.
 
 Whole parties that are paralyzed, asleep or stunned cannot run. That is about 19% of wipes, most often to a Priest's Hold Person.
 
-Parties that start with a Fighter do best: 76% reach level 5, against 69% without one. Parties with a Wizard do worst: 66% against 75%. Turn Undead, Wild Shape, Bardic Inspiration and Aura of Protection are not in yet, so Clerics, Druids, Bards and Paladins are weaker than they should be.
+Protection spells are most of the last gain. Over 5,000 campaigns each, 75% reached level 5 with them and 70% without, and 28% against 19% reached level 8. Multiclassing makes little difference: 75% with it and 76% without.
+
+Parties that start with a Barbarian, Ranger or Paladin do best: 76% to 77% reach level 5, against 72% to 73% without one. Parties with a Thief do worst: 68% against 76%. Protection spells took Wizards from 3.1 deaths in 100 fights to 2.4, and parties with one from 62% to 71%. Turn Undead, Wild Shape, Bardic Inspiration and Aura of Protection are not in yet, so Clerics, Druids, Bards and Paladins are weaker than they should be.
 
 What gear is worth, 10,000 campaigns each, before control spells:
 

@@ -1,40 +1,21 @@
 // Party members: built with the character sheet's own rules, then boiled down to the numbers a fight needs.
-import buildData from "../data/builds.json";
 import { finalScores, racialModifiers, rollForPick } from "../../src/engine/abilities";
 import { armourClass, conHp, hpForClassLevel, level1Hp, saves, statBonuses, type StatBonuses } from "../../src/engine/derive";
-import { armourByName, canWear, isRangedWeapon, optionAvailable } from "../../src/engine/equipment";
+import { armourByName, isRangedWeapon, optionAvailable } from "../../src/engine/equipment";
 import { hpStep, type HpStep } from "../../src/engine/levels";
 import { CLASS_NAMES, armour, attackBonus, classes, decisions, races, spellSlots, weapons, type ClassName, type RaceRules, type Stat } from "../../src/rules";
 import type { Tag } from "./abilities";
+import { BUILDS, COMBOS, casts, idea, lineOf, settle, suits, type Build } from "./builds";
 import type { Ailment } from "./conditions";
 import type { Foe } from "./foes";
-import { mayWield, type Found } from "./magic";
+import { mayWield, type Found, type Gear } from "./magic";
 import { MONSTERS } from "./monsters";
+import { type Ward } from "./protect";
 import type { Dice } from "./rng";
-import { learn, prepare } from "./spellbook";
-import type { Damage, SaveKind } from "./spells";
+import { learn, prepare, type Book } from "./spellbook";
+import type { Damage, SaveKind, Spell } from "./spells";
 
-export interface Build {
-  id: string;
-  cls: ClassName;
-  name: string;
-  row: "front" | "back";
-  style: string;
-  stats: Stat[];
-  choiceOne: string;
-  /** In order of preference: the first the character is strong enough for. */
-  choiceTwo: string[];
-  weapon: string;
-  meleeWeapon: string | null;
-  offHand: string | null;
-  armour: string[];
-  shield: boolean;
-  specialization?: "melee" | "ranged";
-  small?: { choiceOne: string; choiceTwo: string[]; weapon: string };
-  spells?: Record<string, string[]>;
-  secrets?: string[];
-}
-export const BUILDS = buildData.builds as unknown as Build[];
+export { BUILDS, LINES, type Build } from "./builds";
 export const RACES: RaceRules[] = races;
 /** Gnomes and Halflings: disadvantage with Heavy weapons (Player's Handbook v3). */
 export const isSmall = (race: string) => /^(Gnome|Halfling)/.test(race);
@@ -110,12 +91,16 @@ export interface Running { id: number; slot: number; uses: number; target: Foe |
 
 export class Character {
   build!: Build;
+  /** Its line in the totals: one for each base character, then one for each multiclass combination. */
   buildId = 0;
-  classId = 0;
+  classes: ClassName[] = [];
+  /** The level in each class. */
+  levels: number[] = [];
   race!: RaceRules;
   raceId = 0;
   scores!: Record<Stat, number>;
   bonuses!: StatBonuses;
+  /** The highest of its class levels. */
   level = 1;
   xp = 0;
   maxHp = 1;
@@ -123,6 +108,8 @@ export class Character {
   /** Hit points a spent Hit Die adds, and its size. */
   hitDie = 8;
   conPerDie = 0;
+  /** Hit Dice by class: size, Constitution bonus, all and left. */
+  pool: { die: number; con: number; max: number; left: number }[] = [];
   hitDiceMax = 1;
   hitDice = 1;
   armour: string | null = null;
@@ -153,6 +140,19 @@ export class Character {
   /** AC from a Defender this round, and temporary hit points. */
   parry = 0;
   temp = 0;
+  /** Protection spells on it, and all of them together as bits of W. */
+  on: Ward[] = [];
+  wards = 0;
+  /** +5 AC from Shield until its next turn. */
+  shieldUp = 0;
+  /** Copies from Mirror Image, temporary hit points left from False Life, and hit points from Aid. */
+  images = 0;
+  life = 0;
+  aid = 0;
+  /** Dice of damage from Fire Shield. */
+  flames = 0;
+  /** Has cast a protection spell in this fight. */
+  guarded = false;
   /** Its Bone Sword is full, so attacks by it and on it have advantage. */
   frenzy = false;
   attacks = 1;
@@ -176,6 +176,13 @@ export class Character {
   slotsMax: number[] = [];
   spellAttack = 0;
   potency = 0;
+  /** The class those spells and slots belong to, its level, and the priorities it follows. */
+  castAs: ClassName = "Fighter";
+  castLevel = 1;
+  castStyle!: Build;
+  /** A second spellcasting class, with its own spells and slots. */
+  two: Book | null = null;
+  own: Spell[] = [];
   /** Penalty after being raised from the dead: 4, less 1 for each long rest. */
   weak = 0;
   saves!: Record<SaveKind | "item", { base: number; bonus: number }>;
@@ -245,6 +252,8 @@ const WEAPONS = new Map(weapons.map((x) => [x.name, {
   cost: x.cost!, one: dieOf(x.damage!, false), two: dieOf(x.damage!, true), ranged: isRangedWeapon(x), slashing: x.type === "S",
   types: x.type!.split("/").reduce((t, b) => t + TYPE_BITS[b]!, 0), loading: x.traits.includes("Loading"), heavy: x.traits.includes("Heavy"), twoHanded: x.traits.includes("Two-Handed"),
 }]));
+/** A magic weapon's bonus in this character's hands: some are better for a Dwarf. */
+const plusOf = (c: Character, gear: Gear | undefined) => (!gear ? 0 : gear.dwarf && c.race.name.startsWith("Dwarf") ? gear.dwarf : gear.plus);
 /** item: the magic weapon to use in place of the named one. */
 function setWeapon(w: Weapon, ordinary: string, c: Character, twoHands: boolean, item: Found | null = null): Weapon {
   const name = item ? item.base : ordinary;
@@ -255,9 +264,9 @@ function setWeapon(w: Weapon, ordinary: string, c: Character, twoHands: boolean,
   w.ranged = rule.ranged;
   w.dice = n;
   w.sides = s;
-  w.hit = CLASS_TABLES[c.build.cls].attack[c.level - 1]! + (w.ranged ? c.bonuses.rangedHit : c.bonuses.meleeHit);
+  w.hit = most(c, "attack") + (w.ranged ? c.bonuses.rangedHit : c.bonuses.meleeHit);
   w.bonus = (w.ranged ? 0 : c.bonuses.damage) + (c.build.specialization === (w.ranged ? "ranged" : "melee") ? 2 : 0);
-  const plus = !gear ? 0 : gear.dwarf && c.race.name.startsWith("Dwarf") ? gear.dwarf : gear.plus;
+  const plus = plusOf(c, gear);
   w.hit += plus;
   if (!gear?.hitOnly) w.bonus += plus;
   if (gear?.con) w.bonus += c.conPerDie;
@@ -298,13 +307,23 @@ function protect(c: Character): void {
   }
 }
 
+/** Its level in a class, or 0. */
+export function levelIn(c: Character, cls: ClassName): number {
+  const i = c.classes.indexOf(cls);
+  return i < 0 ? 0 : c.levels[i]!;
+}
+/** The best of its classes in one column. Extra Attack and Cleave from two classes do not add up. */
+function most(c: Character, column: "attack" | "attacks" | "cleaveDl" | "backstab"): number {
+  let top = CLASS_TABLES[c.classes[0]!][column][c.levels[0]! - 1]!;
+  for (let i = 1; i < c.classes.length; i++) top = Math.max(top, CLASS_TABLES[c.classes[i]!][column][c.levels[i]! - 1]!);
+  return top;
+}
+
 /** Weapons and armour. */
 function arms(c: Character): void {
   const { worn } = c;
-  const cls = c.build.cls;
-  const t = CLASS_TABLES[cls];
-  c.attacks = t.attacks[c.level - 1]!;
-  c.cleaveDl = t.cleaveDl[c.level - 1]!;
+  c.attacks = most(c, "attacks");
+  c.cleaveDl = most(c, "cleaveDl");
   const small = isSmall(c.race.name) && c.build.small;
   const twoHands = !(c.shield && !worn.shield?.gear.handsFree) && !c.build.offHand;
   setWeapon(c.main, small ? small.weapon : c.build.weapon, c, twoHands, worn.main);
@@ -323,7 +342,7 @@ function arms(c: Character): void {
   if (worn.main) c.pack.push(setWeapon(new Weapon(), small ? small.weapon : c.build.weapon, c, twoHands));
   c.armourPlus = worn.armour?.gear.plus ?? 0;
   c.shieldPlus = worn.shield?.gear.plus ?? 0;
-  c.ac = armourClass([cls], c.armour, c.shield, c.bonuses.ac).total - c.armourWorn + c.armourPlus + c.shieldPlus;
+  c.ac = armourClass(c.classes, c.armour, c.shield, c.bonuses.ac).total - c.armourWorn + c.armourPlus + c.shieldPlus;
   c.metal = c.armour !== null && !/Padded|Leather|Hide/.test(c.armour);
   protect(c);
 }
@@ -331,50 +350,74 @@ function arms(c: Character): void {
 export function refresh(c: Character): void {
   arms(c);
   const { worn } = c;
-  const cls = c.build.cls;
-  const t = CLASS_TABLES[cls];
-  const s = saves(c.race.name, [{ cls, level: c.level }], c.bonuses);
+  const barbarian = levelIn(c, "Barbarian");
+  const s = saves(c.race.name, c.classes.map((cls, i) => ({ cls, level: c.levels[i]! })), c.bonuses);
   // Danger Sense doubles the Dexterity bonus.
-  const danger = cls === "Barbarian" && c.level >= 3 ? c.bonuses.blastSave : 0;
+  const danger = barbarian >= 3 ? c.bonuses.blastSave : 0;
   c.saves = { death: s.deathParalyze, item: s.magicItem, petri: s.petrificationPolymorph, blast: { base: s.blastBarrage.base, bonus: s.blastBarrage.bonus + danger }, spell: s.spell };
   const luck = Math.max(0, ...HANDS.map((h) => worn[h]?.gear.saves ?? 0));
   if (luck) for (const k in c.saves) {
     const x = c.saves[k as SaveKind];
     c.saves[k as SaveKind] = { base: x.base, bonus: x.bonus + luck };
   }
-  c.evasion = cls === "Thief" && c.level >= 7;
-  c.backstab = cls === "Thief" ? t.backstab[c.level - 1]! : 1;
-  c.barbarian = cls === "Barbarian";
-  c.explode = c.barbarian && c.level >= 9;
-  c.slotsMax = spellSlots(cls, c.level);
-  const casting = decisions.spellcasting[cls];
-  if (casting) {
-    c.spellAttack = (cls === "Wizard" ? classes.Wizard.spellAttack![c.level - 1]! : t.attack[c.level - 1]!) + (casting.spellAttackStat === "INT" ? c.bonuses.spellAttack : 0);
-    c.potency = casting.potency === "arcane" ? c.bonuses.arcanePotency : c.bonuses.divinePotency;
+  c.evasion = levelIn(c, "Thief") >= 7;
+  c.backstab = most(c, "backstab");
+  c.barbarian = barbarian > 0;
+  c.explode = barbarian >= 9;
+  c.castLevel = levelIn(c, c.castAs);
+  power(c, c);
+  if (c.two) {
+    c.two.castLevel = levelIn(c, c.two.castAs);
+    power(c, c.two);
   }
-  if (HANDS.some((h) => worn[h]?.gear.caster) && (cls === "Druid" || cls === "Ranger")) {
-    c.spellAttack += 3;
-    c.potency -= 3; // lower is harder to save against
-  }
-  c.critDice = c.barbarian ? (c.level >= 17 ? 3 : c.level >= 13 ? 2 : 0) : 0;
+  c.critDice = barbarian >= 17 ? 3 : barbarian >= 13 ? 2 : 0;
 }
 
-const BY_CLASS = CLASS_NAMES.map((cls) => BUILDS.flatMap((b, i) => (b.cls === cls ? [i] : [])));
+/** Slots, spell attack and potency of one spellcasting class. */
+function power(c: Character, b: Book): void {
+  const cls = b.castAs;
+  b.slotsMax = spellSlots(cls, b.castLevel);
+  const casting = decisions.spellcasting[cls];
+  if (!casting) return;
+  b.spellAttack = (cls === "Wizard" ? classes.Wizard.spellAttack![b.castLevel - 1]! : CLASS_TABLES[cls].attack[b.castLevel - 1]!) + (casting.spellAttackStat === "INT" ? c.bonuses.spellAttack : 0);
+  b.potency = casting.potency === "arcane" ? c.bonuses.arcanePotency : c.bonuses.divinePotency;
+  if ((cls === "Druid" || cls === "Ranger") && HANDS.some((h) => c.worn[h]?.gear.caster)) {
+    b.spellAttack += 3;
+    b.potency -= 3; // lower is harder to save against
+  }
+}
+/** Whose spell this is, and whose slots it uses. Each class keeps its own. */
+export const bookFor = (c: Character, s: Spell): Book => (c.two && c.two.own.includes(s) ? c.two : c);
+/** All slots back. */
+export function fillSlots(c: Character): void {
+  c.slots = [...c.slotsMax];
+  if (c.two) c.two.slots = [...c.two.slotsMax];
+}
+const WARRIORS: ClassName[] = ["Fighter", "Ranger", "Barbarian", "Paladin", "Thief"];
 
-/** A random class, then a random build of that class. */
-export function newCharacter(dice: Dice, buildId = dice.pick(dice.pick(BY_CLASS))): Character {
+/**
+ * Race, then scores, then class, as in the handbook. The player starts with an idea, which sets the order the scores are rolled in,
+ * and changes it if the scores turn out to suit something else (David). With a line of the totals given, that is what it will be.
+ */
+export function newCharacter(dice: Dice, line?: number): Character {
   const c = new Character();
-  const build = BUILDS[buildId]!;
-  c.build = build;
-  c.buildId = buildId;
-  c.classId = CLASS_NAMES.indexOf(build.cls);
   c.raceId = (dice.next() * RACES.length) | 0;
   c.race = RACES[c.raceId]!;
   const rolled = {} as Record<Stat, number>;
-  build.stats.forEach((stat, pick) => (rolled[stat] = rollForPick(stat, pick, dice.fn).total));
-  c.scores = finalScores(rolled, racialModifiers(c.race, c.race.chooseTwo ? build.stats.slice(0, 2) : []));
+  const meant = line === undefined ? idea(c.raceId, dice) : line < BUILDS.length ? BUILDS[line]! : dice.pick(COMBOS[line - BUILDS.length]!);
+  meant.stats.forEach((stat, pick) => (rolled[stat] = rollForPick(stat, pick, dice.fn).total));
+  c.scores = finalScores(rolled, racialModifiers(c.race, c.race.chooseTwo ? meant.stats.slice(0, 2) : []));
+  const build = line === undefined ? settle(meant, c.raceId, c.scores, dice) : meant;
+  c.build = build;
+  c.buildId = lineOf(build);
+  c.classes = build.classes;
+  c.levels = build.classes.map(() => 1);
+  const casters = build.classes.flatMap((cls, i) => (casts(cls) ? [i] : []));
+  c.castAs = build.classes[casters[0] ?? 0]!;
+  c.castStyle = build.parts[casters[0] ?? 0]!;
+  if (casters.length > 1) c.two = { castAs: build.classes[casters[1]!]!, castLevel: 1, castStyle: build.parts[casters[1]!]!, known: [], prepared: [], own: [], slots: [], slotsMax: [], spellAttack: 0, potency: 0 };
   c.bonuses = statBonuses(c.scores);
-  c.caster = ["Wizard", "Cleric", "Druid", "Bard"].includes(build.cls);
+  c.caster = !build.classes.some((cls) => WARRIORS.includes(cls));
   c.lucky = c.race.name.startsWith("Halfling");
   c.front = build.row === "front";
   c.small = isSmall(c.race.name);
@@ -383,9 +426,11 @@ export function newCharacter(dice: Dice, buildId = dice.pick(dice.pick(BY_CLASS)
     const m = /^\+(\d+) vs (.+)$/.exec(x.text);
     if (m) for (const w of m[2]!.split(" and ")) c.ward[w as Tag] = Number(m[1]);
   }
-  c.hitDie = Number(/d(\d+)/.exec(classes[build.cls].hp[0]!)![1]);
+  c.pool = build.classes.map((cls) => ({ die: Number(/d(\d+)/.exec(classes[cls].hp[0]!)![1]), con: conHp(cls, c.bonuses), max: 1, left: 1 }));
+  c.hitDie = c.pool[0]!.die;
   c.conPerDie = conHp(build.cls, c.bonuses);
-  c.maxHp = level1Hp([build.cls], c.bonuses);
+  c.hitDice = c.hitDiceMax = c.pool.length;
+  c.maxHp = level1Hp([...build.classes], c.bonuses);
   c.hp = c.maxHp;
   const kit = isSmall(c.race.name) && build.small ? build.small : build;
   // Armour from the first starting option the character is strong enough to take.
@@ -393,37 +438,49 @@ export function newCharacter(dice: Dice, buildId = dice.pick(dice.pick(BY_CLASS)
   const strong = (a: string) => (armourByName(a).strReq ?? 0) <= c.scores.STR;
   c.armour = build.armour.find((a) => (kit.choiceOne + two).includes(a) && strong(a)) ?? build.armour.find(strong) ?? null;
   c.shield = build.shield;
-  c.armourDone = build.cls === "Barbarian" || build.cls === "Wizard";
-  if (build.cls === "Ranger") c.favoured = capital(dice.pick(FAVOURED.favouredEnemyTypes!));
+  c.armourDone = build.classes.some((cls) => cls === "Barbarian" || cls === "Wizard");
+  if (build.classes.includes("Ranger")) c.favoured = capital(dice.pick(FAVOURED.favouredEnemyTypes!));
   if (build.cls === "Paladin") c.layOnHands = 5;
   refresh(c);
-  learn(c, 1, dice);
+  learn(c, c, 1, dice);
+  if (c.two) learn(c, c.two, 1, dice);
   prepare(c, dice);
-  c.slots = [...c.slotsMax];
+  fillSlots(c);
   return c;
 }
 const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 
-/** Raises the character to the level its XP allows. Returns the levels gained. */
+/** The XP that gives every one of a character's classes this level. */
+export const xpFor = (classes: readonly ClassName[], level: number) => classes.length * Math.max(...classes.map((cls) => CLASS_TABLES[cls].xp[level - 1]!));
+/** Would this much more XP raise a class? */
+export const nearlyUp = (c: Character, more: number) => c.classes.some((cls, i) => c.levels[i]! < LEVELS && Math.floor((c.xp + more) / c.classes.length) >= CLASS_TABLES[cls].xp[c.levels[i]!]!);
+
+/** Raises the character to the levels its XP allows, each class with an equal share. Returns the levels gained. */
 export function levelUp(c: Character, dice: Dice): number {
-  const target = levelFor(c.build.cls, c.xp);
-  const gained = target - c.level;
-  while (c.level < target) {
-    c.level++;
-    const step = CLASS_TABLES[c.build.cls].hp[c.level - 1]!;
-    let gain: number;
-    if (step.kind === "flat") gain = step.amount;
-    else {
-      let r = dice.d(step.die);
-      if (r === 1) r = dice.d(step.die);
-      gain = hpForClassLevel(c.build.cls, r, 1, c.bonuses);
-      c.hitDiceMax++;
-      c.hitDice++;
+  const n = c.classes.length;
+  let gained = 0;
+  c.classes.forEach((cls, i) => {
+    for (const target = levelFor(cls, Math.floor(c.xp / n)); c.levels[i]! < target; gained++) {
+      const level = ++c.levels[i]!;
+      const step = CLASS_TABLES[cls].hp[level - 1]!;
+      let gain: number;
+      if (step.kind === "flat") gain = n === 1 ? step.amount : Math.max(1, Math.floor(step.amount / n));
+      else {
+        let r = dice.d(step.die);
+        if (r === 1) r = dice.d(step.die);
+        gain = hpForClassLevel(cls, r, n, c.bonuses);
+        c.pool[i]!.max++;
+        c.pool[i]!.left++;
+        c.hitDiceMax++;
+        c.hitDice++;
+      }
+      c.maxHp += gain;
+      c.hp += gain;
+      if (cls === c.castAs) learn(c, c, level, dice);
+      else if (cls === c.two?.castAs) learn(c, c.two, level, dice);
     }
-    c.maxHp += gain;
-    c.hp += gain;
-    learn(c, c.level, dice);
-  }
+  });
+  c.level = Math.max(...c.levels);
   if (gained > 0) {
     refresh(c);
     prepare(c, dice);
@@ -431,19 +488,38 @@ export function levelUp(c: Character, dice: Dice): number {
   return gained;
 }
 
+/** The next Hit Die to spend: the largest left. A multiclass character divides what it regains by its number of classes, as it did when it gained the die. */
+const nextDie = (c: Character) => c.pool.reduce((a, b) => (b.left > 0 && (a.left <= 0 || b.die + 2 * b.con > a.die + 2 * a.con) ? b : a));
+export const dieWorth = (c: Character) => { const d = nextDie(c); return ((d.die + 1) / 2 + d.con) / c.pool.length; };
+export function spendDie(c: Character, dice: Dice): number {
+  const d = nextDie(c);
+  d.left--;
+  c.hitDice--;
+  return Math.max(0, Math.floor((dice.d(d.die) + d.con) / c.pool.length));
+}
+/** Half of all Hit Dice back after a long rest. */
+export function regainDice(c: Character): void {
+  for (let n = Math.min(c.hitDiceMax - c.hitDice, Math.max(1, c.hitDiceMax >> 1)); n > 0; n--) {
+    const d = c.pool.reduce((a, b) => (b.max - b.left > a.max - a.left ? b : a));
+    d.left++;
+    c.hitDice++;
+  }
+}
+
 const ARMOUR = armour.filter((a) => a.baseAC !== null);
 
 /** A silvered weapon costs 50 gp and twice its ordinary price (David). */
 export const silverCost = (name: string) => 50 + 2 * WEAPONS.get(name)!.cost;
+/** May use this weapon: whatever any of its classes allows. */
+const wields = (c: Character, name: string) => c.classes.some((cls, i) => mayWield(cls, c.elf, c.levels[i]!, name));
 /** The next weapon worth buying to have at hand, or null: something blunt for skeletons and the like, then a silvered one. */
 export function nextWeapon(c: Character, silver: boolean): { name: string; silver: boolean; cost: number } | null {
-  const cls = c.build.cls;
   const small = isSmall(c.race.name) && c.build.small;
   const close = c.melee ?? c.main;
   const oneHand = c.shield || !!c.build.offHand;
   if (!silver) {
     if (close.types & 1 || c.bought.some((b) => !b.silver)) return null;
-    const name = BLUNT.find((n) => mayWield(cls, c.elf, c.level, n) && !(oneHand && twoHanded(n)) && (n !== "Maul" || (close.twoHanded && !small)));
+    const name = BLUNT.find((n) => wields(c, n) && !(oneHand && twoHanded(n)) && (n !== "Maul" || (close.twoHanded && !small)));
     return name ? { name, silver, cost: WEAPONS.get(name)!.cost } : null;
   }
   // Casters stay with their spells.
@@ -461,8 +537,8 @@ export function bestArmour(c: Character, gold: number): { name: string; cost: nu
   let best: { name: string; cost: number; ac: number } | null = null;
   let top = 0;
   for (const a of ARMOUR) {
-    if (!canWear([c.build.cls], a.name) || (a.strReq !== null && c.scores.STR < a.strReq)) continue;
-    const ac = armourClass([c.build.cls], a.name, c.shield, c.bonuses.ac).total + c.shieldPlus;
+    if (!suits(c.classes, a.name) || (a.strReq !== null && c.scores.STR < a.strReq)) continue;
+    const ac = armourClass(c.classes, a.name, c.shield, c.bonuses.ac).total + c.shieldPlus;
     if (ac > top) top = ac;
     if (ac > c.ac && a.cost! <= gold && (!best || ac > best.ac || (ac === best.ac && a.cost! < best.cost))) best = { name: a.name, cost: a.cost!, ac };
   }
@@ -551,31 +627,32 @@ export function worth(c: Character, w: Weapon, far: boolean): number {
   if (g?.foe) dmg += 0.5;
   let t = p * dmg * swings(c, w);
   if (g?.crit) t += 0.05 * CRIT_WORTH[g.crit]! * swings(c, w);
-  if (g?.caster && (c.build.cls === "Druid" || c.build.cls === "Ranger")) t += 5;
+  if (g?.caster && c.classes.some((cls) => cls === "Druid" || cls === "Ranger")) t += 5;
   if (g?.aura || g?.saves) t += 2;
   return t;
 }
 
 const trial = new Weapon();
-const canUse = (c: Character, item: Found) => mayWield(c.build.cls, c.elf, c.level, item.base) && (!item.gear.only || item.gear.only === c.build.cls || (c.build.cls === "Thief" && c.level >= 10)) && c.scores.STR >= (item.gear.str ?? 0);
+const canUse = (c: Character, item: Found) => wields(c, item.base) && (!item.gear.only || c.classes.includes(item.gear.only as ClassName) || levelIn(c, "Thief") >= 10) && c.scores.STR >= (item.gear.str ?? 0);
 const twoHanded = (name: string) => WEAPONS.get(name)!.twoHanded;
 
 /** How much better off this character would be with the item in this place. 0 or less: no use. */
 export function gain(c: Character, item: Found, slot: Slot): number {
   const { gear, base } = item;
-  const thief = c.build.cls === "Thief" && c.level >= 10;
+  // A multiclass Thief still needs armour that leaves its other abilities alone.
+  const thief = c.classes.length === 1 && levelIn(c, "Thief") >= 10;
   if (gear.kind === "Armour") {
     if (gear.shield) {
-      if (slot !== "shield" || !(canWear([c.build.cls], "Shield") || thief)) return 0;
+      if (slot !== "shield" || !(suits(c.classes, "Shield") || thief)) return 0;
       if (!gear.handsFree && (!c.build.shield || c.main.twoHanded || !!c.off?.twoHanded)) return 0;
       const now = c.shield ? 2 + c.shieldPlus : 0;
       return (2 + gear.plus - now + (gear.spellguard ? 1 : 0) - (c.spellguard ? 1 : 0) + (gear.handsFree && !c.shield ? 0.01 : 0)) * (c.front ? 1.5 : 1);
     }
     if (slot !== "armour") return 0;
     const rule = armourByName(base);
-    if (!(canWear([c.build.cls], base) || thief || (gear.elven && ["Wizard", "Bard", "Thief"].includes(c.build.cls)))) return 0;
+    if (!(suits(c.classes, base) || thief || (gear.elven && c.classes.every((cls) => ["Wizard", "Bard", "Thief"].includes(cls) || suits([cls], base))))) return 0;
     if (!gear.elven && rule.strReq !== null && c.scores.STR < rule.strReq) return 0;
-    const ac = armourClass([c.build.cls], base, c.shield, c.bonuses.ac).total + gear.plus - item.eaten + c.shieldPlus;
+    const ac = armourClass(c.classes, base, c.shield, c.bonuses.ac).total + gear.plus - item.eaten + c.shieldPlus;
     const good = (g: Found["gear"] | undefined) => (!g ? 0 : g.tough ? 6 : (g.solid ? 0.5 : 0) + (g.resistsOne ? 0.5 : 0) + (g.immune ? 1 : 0) + (g.coat ? 0.5 : 0));
     return (ac + good(gear) - c.ac - good(c.worn.armour?.gear)) * (c.front ? 1.5 : 1);
   }
@@ -603,7 +680,7 @@ export function gain(c: Character, item: Found, slot: Slot): number {
   if (slot === "off") return c.off ? (worth(c, trial, false) - worth(c, c.off, false)) / c.attacks : 0;
   // A spare for monsters that ordinary weapons do not hurt.
   const best = c.melee ?? c.main;
-  return trial.plus > Math.max(best.plus, c.worn.spare?.gear.plus ?? 0) ? 0.01 * trial.plus : 0;
+  return trial.plus > Math.max(best.plus, plusOf(c, c.worn.spare?.gear)) ? 0.01 * trial.plus : 0;
 }
 
 /** Puts a magic item in its place. Returns what it replaces. */
