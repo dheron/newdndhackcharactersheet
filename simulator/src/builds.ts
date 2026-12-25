@@ -49,7 +49,7 @@ function want(cls: ClassName, weapon: Stat): { needs: [Stat, number][]; homes: S
     case "Cleric": case "Druid": return { needs: [["WIS", good]], homes: ["WIS"] };
     case "Thief": return { needs: [["DEX", good]], homes: ["DEX"] };
     case "Barbarian": return { needs: [["STR", good], ["DEX", SETTINGS.barbarianDex], ["CON", good]], homes: ["STR", "DEX"] };
-    case "Paladin": return { needs: [["STR", good], ["WIS", good], ["CHA", SETTINGS.paladinCha]], homes: ["STR"] };
+    case "Paladin": return { needs: [["STR", good], ["WIS", good], ["CHA", SETTINGS.paladinCha]], homes: ["STR", "WIS"] };
     case "Ranger": return { needs: [[weapon, good], ["WIS", good]], homes: [weapon] };
     case "Bard": return { needs: [[weapon, good], ["INT", good]], homes: [weapon] };
     default: return { needs: [[weapon, good]], homes: [weapon] };
@@ -161,6 +161,17 @@ function best(from: Build[], s: Scores, meant: Build | null, dice: Dice): Build 
 /** How many races allow each combination. */
 const allowed = new Map(COMBOS.map((c, i) => [c[0]!.id, BY_RACE.filter((r) => r.includes(i)).length]));
 const share = (p: Path) => 1 / allowed.get(p.ways[0]!.id)!;
+/** The idea a player starts with: each single class as often as the settings say, or a combination. */
+function wish(list: Path[], dice: Dice): Path {
+  const idea = pickPath(list, SETTINGS.multiclass, dice);
+  if (idea.kind === "multi") return idea;
+  const one = list.filter((p) => p.kind !== "multi");
+  const weight = (p: Path) => SETTINGS.wanted[p.ways[0]!.cls] ?? 1;
+  let left = dice.next() * one.reduce((n, p) => n + weight(p), 0);
+  return one.find((p) => (left -= weight(p)) < 0) ?? one.at(-1)!;
+}
+/** Where the scores lead: a Paladin whenever they allow it and the player is open to one (David). */
+const turn = (list: Path[], dice: Dice): Path => list.find((p) => p.ways[0]!.cls === "Paladin") ?? pickPath(list, SETTINGS.multiclassTurn, dice);
 const pickPath = (list: Path[], multi: number, dice: Dice): Path => {
   const many = list.filter((p) => p.kind === "multi");
   const one = list.filter((p) => p.kind !== "multi");
@@ -181,7 +192,7 @@ export function order(b: Build, dice: Dice): Stat[] {
 
 /** Rolls six scores one at a time. roll gives a score with its racial modifier. */
 export function follow(raceId: number, dice: Dice, place: (order: Stat[]) => void, roll: (s: Stat, round: number) => number): { build: Build; scores: Scores; meant: Build } {
-  const first = pickPath(PATHS[raceId]!, SETTINGS.multiclass, dice);
+  const first = wish(PATHS[raceId]!, dice);
   const paths = offered(PATHS[raceId]!, first);
   let path = first;
   const way = dice.pick(path.ways);
@@ -203,7 +214,7 @@ export function follow(raceId: number, dice: Dice, place: (order: Stat[]) => voi
     if (!lost && !tempted) continue;
     const to = paths.filter((p) => tempting(p, first, known).some(uses) || (lost && highs.length < 2 && p.kind === "simple" && p.ways.some(uses)));
     if (!to.length) continue;
-    path = pickPath(to, highs.length > 1 ? SETTINGS.multiclassTurn : SETTINGS.multiclass, dice);
+    path = highs.length > 1 ? turn(to, dice) : (to.find((p) => p.ways[0]!.cls === "Paladin") ?? pickPath(to, SETTINGS.multiclass, dice));
     const ok = path.kind === "simple" ? path.ways.filter(uses) : tempting(path, first, known).filter(uses);
     queue = order(dice.pick(ok), dice).filter((k) => known[k] === undefined);
   }
@@ -218,12 +229,12 @@ function settle(path: Path, first: Path, way: Build, paths: Path[], scores: Scor
   if (high(scores.STR) && high(scores.WIS) && Math.min(scores.STR, scores.WIS) >= Math.max(scores.DEX, scores.INT)) {
     if (first.kind !== "simple" && first.ways.some((b) => both(b) && fits(b, scores))) return best(first.ways.filter(both), scores, way, dice);
     const holy = paths.map((p) => ({ ...p, ways: p.ways.filter((b) => both(b) && (b.classes.includes("Cleric") || b.cls === "Paladin")) })).filter((p) => ways(p).length);
-    if (holy.length) return best(pickPath(holy, SETTINGS.multiclassTurn, dice).ways, scores, null, dice);
+    if (holy.length) return best(turn(holy, dice).ways, scores, null, dice);
   }
   const kept = path === first ? path.ways : tempting(path, first, scores);
   if (path.kind !== "simple" && kept.some((b) => fits(b, scores))) return best(kept, scores, way, dice);
   const rich = paths.filter((p) => tempting(p, first, scores).some((b) => fits(b, scores)));
-  if (rich.length) return best(tempting(pickPath(rich, SETTINGS.multiclassTurn, dice), first, scores), scores, null, dice);
+  if (rich.length) return best(tempting(turn(rich, dice), first, scores), scores, null, dice);
   if (ways(first).length) return best(first.ways, scores, way, dice);
   const peak = top(scores);
   let list = paths.filter((p) => p.ways.some((b) => lone(b) && scores[b.needs[0]![0]] === peak) && (p.kind === "simple" || p === first));

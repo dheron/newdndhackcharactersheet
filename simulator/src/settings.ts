@@ -19,7 +19,9 @@ export const SETTINGS = {
   /** The first Dexterity that adds to AC, which a Barbarian doubles (David). */
   barbarianDex: 14,
   /** A Paladin's Charisma must be this good (David). */
-  paladinCha: 15,
+  paladinCha: 13,
+  /** How often a player sets out for a class, where 1 is the usual (David: more Paladins, and fewer of the other fighting classes). The numbers are Claude's. */
+  wanted: { Paladin: 1.6, Fighter: 0.15, Ranger: 0.25, Barbarian: 0.75 } as Record<string, number>,
   /** Characters buy silvered weapons from this level. The first monsters that silver matters to are DL 4. */
   silverFrom: 3,
   /** No artifact from a monster or room row below this (David), as in Loot Tables v10. */

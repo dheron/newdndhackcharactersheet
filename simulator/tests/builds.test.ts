@@ -166,7 +166,7 @@ test("the class follows the best score, and has every score it needs (David)", (
     const peak = Math.max(s.STR, s.DEX, s.INT, s.WIS);
     const weapon = build.row === "front" ? s.STR : s.DEX;
     const has = (x: ClassName) => classes.includes(x);
-    const leads = [(weapon === peak || (has("Wizard") && s.STR === peak)) && classes.some((x) => ["Fighter", "Paladin", "Ranger", "Bard"].includes(x)), has("Barbarian") && (s.STR === peak || s.DEX === peak), has("Thief") && s.DEX === peak, has("Wizard") && s.INT === peak, (has("Cleric") || has("Druid")) && s.WIS === peak];
+    const leads = [(weapon === peak || (has("Wizard") && s.STR === peak)) && classes.some((x) => ["Fighter", "Paladin", "Ranger", "Bard"].includes(x)), has("Barbarian") && (s.STR === peak || s.DEX === peak), has("Thief") && s.DEX === peak, has("Wizard") && s.INT === peak, (has("Cleric") || has("Druid") || has("Paladin")) && s.WIS === peak];
     expect(leads.some(Boolean), why).toBe(true);
     if (has("Wizard") || classes.join() === "Thief") expect(build.row, why).toBe("back");
     if (peak < 15) { expect(classes.length === 1 || classes.join() === "Fighter,Thief", why).toBe(true); continue; }
@@ -176,7 +176,7 @@ test("the class follows the best score, and has every score it needs (David)", (
     if (has("Cleric") || has("Druid") || has("Ranger") || has("Paladin")) expect(s.WIS, why).toBeGreaterThanOrEqual(15);
     // A Fighter/Wizard in the back may live by its sword arm.
     if (has("Fighter") || has("Ranger") || has("Bard") || has("Paladin")) expect(has("Wizard") ? Math.max(s.STR, s.DEX) : weapon, why).toBeGreaterThanOrEqual(15);
-    if (has("Paladin")) expect(s.CHA, why).toBeGreaterThanOrEqual(15);
+    if (has("Paladin")) expect(s.CHA, why).toBeGreaterThanOrEqual(13);
     if (has("Barbarian")) expect(s.STR >= 15 && s.DEX >= 14 && s.CON >= 15, why).toBe(true);
     // Strength and Wisdom make a Fighter/Cleric where the race allows it, unless the idea already used both.
     if (Math.min(s.STR, s.WIS) >= Math.max(15, s.DEX, s.INT) && multiclassOptions(c.race.name).some((o) => o.join() === "Fighter,Cleric"))
@@ -188,6 +188,23 @@ test("the class follows the best score, and has every score it needs (David)", (
     if (c.meant.classes.join() === classes.join()) kept++;
   }
   expect(kept / good).toBeGreaterThan(0.2);
+});
+
+test("Paladins are 4 to 5%, and Fighters, Paladins, Rangers and Barbarians no more than half (David)", () => {
+  const dice = new Dice();
+  dice.seed(13);
+  const n = 60000;
+  let paladins = 0;
+  let four = 0;
+  for (let i = 0; i < n; i++) {
+    const c = newCharacter(dice);
+    if (c.classes.includes("Paladin")) paladins++;
+    if (c.classes.some((x) => ["Fighter", "Paladin", "Ranger", "Barbarian"].includes(x))) four++;
+  }
+  expect(paladins / n).toBeGreaterThan(0.04);
+  expect(paladins / n).toBeLessThan(0.05);
+  // Half, give or take the luck of the dice.
+  expect(four / n).toBeLessThan(0.505);
 });
 
 /** What a player of this race makes of these scores, whatever the idea was. */
@@ -217,6 +234,11 @@ test("David's own examples come out as he said", () => {
   expect([...both].every((x) => x === "Fighter/Wizard" || x === "Bard")).toBe(true);
   expect([...becomes("Human", six(10, 12, 12, 17, 17, 10))].every((x) => x === "Cleric/Wizard" || x === "Druid/Wizard")).toBe(true);
   expect(becomes("Dragonborn", six(15, 12, 12, 16, 10, 10))).toContain("Wizard");
+  // Good enough for a Paladin, with Wisdom best: whoever is open to one takes it, and the rest are Clerics.
+  const holy = becomes("Dragonborn", six(15, 10, 12, 8, 17, 13));
+  expect(holy).toContain("Paladin");
+  expect([...holy].every((x) => x === "Paladin" || x.includes("Cleric"))).toBe(true);
+  expect(becomes("Dragonborn", six(15, 10, 12, 8, 17, 12))).not.toContain("Paladin");
   // An archer, not a Cleric: Dexterity is best.
   for (const x of becomes("Elf (Drow)", six(12, 18, 10, 11, 15, 7))) expect(x).toMatch(/Ranger|Thief|Fighter/);
 });
@@ -227,7 +249,7 @@ test("scores are rolled in David's order", () => {
   const says: Record<string, string> = {
     "fighter-great": "STR CON DEX ?", "fighter-shield": "STR CON DEX ?", "fighter-archer": "DEX CON STR ?", "thief-sniper": "DEX INT WIS STR ?", "wizard-blaster": "INT CON DEX WIS STR CHA", "wizard-control": "INT DEX CON WIS STR CHA",
     "cleric-healer": "WIS ? CHA", "cleric-war": "WIS STR CON ?", "druid-caster": "WIS CON DEX ?", "druid-shield": "WIS STR CON ?", "barbarian-great": "STR DEX CON ?", "barbarian-shield": "STR DEX CON ?",
-    "paladin-shield": "STR WIS CON CHA ?", "paladin-great": "STR WIS CON CHA ?", "ranger-two": "STR CON WIS DEX ?", "ranger-archer": "DEX WIS CON STR ?", "bard-blade": "STR INT CHA ?", "bard-caster": "DEX INT CHA ?",
+    "paladin-shield": "STR WIS CHA CON ?", "paladin-great": "STR WIS CHA CON ?", "ranger-two": "STR CON WIS DEX ?", "ranger-archer": "DEX WIS CON STR ?", "bard-blade": "STR INT CHA ?", "bard-caster": "DEX INT CHA ?",
   };
   for (const b of BUILDS) {
     const [start, end] = says[b.id]!.split("?").map((x) => x.trim());

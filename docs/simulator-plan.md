@@ -286,12 +286,12 @@ Claude's assumptions, waiting for David:
 - Any mix of classes can come up, including a party with no healer. That is worth measuring.
 - **The scores decide (David, 2026-12-25).** In this order:
   1. Random race.
-  2. Random class as an idea, a combination 25% of the time. It sets the order of the rolls.
+  2. Random class as an idea, a combination 25% of the time. It sets the order of the rolls. Among single classes, a Paladin is wanted 1.6 times as often as most, a Barbarian 0.75 times, a Ranger 0.25 and a Fighter 0.15. David asked for 4 to 5% Paladins, more Barbarians and slightly fewer Fighters, and no more than half of all characters with any of these four classes; the numbers are Claude's. Most Fighters come from players whose best score is STR.
   3. Each class has its own order of rolls, with some of it left to chance (David; see `docs/simulator-base-characters.md`). A combination rolls every score it needs first. Humans and Half-Elves put their two +1s on the second and third scores rolled. Saving the first roll for a score with no racial bonus was tried and dropped: total scores averaged 74.8 with it and without it.
   4. After each roll, check that the idea still holds. If not, turn to a class the rolls so far suit. A player who set out for a combination rolls for it. Anyone else keeps their own order, and changes when a second great score turns up unasked (David).
-  5. The best score of STR, DEX, INT and WIS decides the class: STR a Fighter, DEX a Thief or an archer, INT a Wizard, WIS a Cleric or Druid. A Paladin, Ranger or Bard answers to its weapon score, and a combination to any of its classes.
-  6. Paladin, Ranger, Bard, Barbarian and the combinations are classes of opportunity. A Ranger needs WIS and DEX or STR. A Bard needs INT and DEX or STR. A Paladin needs STR, WIS and CHA. A Barbarian needs STR, CON and a DEX that adds to AC. A Thief always needs DEX. Rangers, Paladins and Barbarians, alone or in a combination, are only open to players who wanted one of the three or a Fighter. Bards are only open to players who wanted a Bard or a Thief (David).
-  7. STR and WIS as the two best scores make a Fighter/Cleric where the race allows it, or another combination with a Cleric, or a Paladin.
+  5. The best score of STR, DEX, INT and WIS decides the class: STR a Fighter, DEX a Thief or an archer, INT a Wizard, WIS a Cleric or Druid. A Ranger or Bard answers to its weapon score, a Paladin to STR or WIS, and a combination to any of its classes.
+  6. Paladin, Ranger, Bard, Barbarian and the combinations are classes of opportunity. A Ranger needs WIS and DEX or STR. A Bard needs INT and DEX or STR. A Paladin needs STR, WIS and CHA 13, and is always taken when the scores allow it and the player is open to one. A Barbarian needs STR, CON and a DEX that adds to AC. A Thief always needs DEX. Rangers, Paladins and Barbarians, alone or in a combination, are only open to players who wanted one of the three or a Fighter. Bards are only open to players who wanted a Bard or a Thief (David).
+  7. STR and WIS as the two best scores make a Fighter/Cleric where the race allows it, or another combination with a Cleric. A Paladin comes first if CHA allows it and the player is open to one.
   8. With good STR or CON, a character who turns to WIS is a Cleric and not a Druid. A Wizard of any combination stands in the back, and a Fighter/Wizard or Ranger/Wizard may live by STR or DEX.
   9. A player who did not set out for a combination takes one only when every STR, DEX, INT or WIS it needs is 17 or more, as in David's examples. Rule 7 needs only 15.
 
@@ -368,6 +368,7 @@ If most parties die early, few will reach the high levels. The report always sho
 | The same, with 23% multiclass characters: those who set out for it, or roll two scores of 17 | 94% | 82% | 47% | 14% |
 | The same, with Rangers, Paladins, Barbarians and Bards only for the players in rule 6 | 94% | 82% | 47% | 14% |
 | The same, with David's orders of rolls | 93% | 82% | 47% | 13% |
+| The same, with 4 to 5% Paladins and no more than half fighting classes | 93% | 81% | 45% | 12% |
 
 No party reached level 20. Even with these rules, 39% of the parties that reach level 8 end there, 53% at level 9 and 66% at level 10. A drop is one level at most. In a trial of 1,500 campaigns where parties could keep dropping, 58% reached level 8 and 34% level 10, but by level 10 they were playing at dungeon level 3 or 4 on average and took 174 rooms to gain a level.
 

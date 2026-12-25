@@ -248,8 +248,9 @@ test("every ability that is modelled comes up, and long campaigns leave nobody i
   // Rust and acid need ordinary gear, and hurting some monsters needs magic weapons: half the rounds each.
   const plain = new Campaign(new Stats(), { startLevel: 12, noItems: true });
   const magic = new Campaign(new Stats(), { startLevel: 12 });
-  for (let round = 0; round < 32; round++)
-    for (const m of MONSTERS) {
+  const rounds = (from: number, to: number, monsters: Monster[]) => {
+  for (let round = from; round < to; round++)
+    for (const m of monsters) {
       const level = round % 4 < 2 ? plain : magic;
       level.run(round * 1000 + m.id, STYLES[round % 2]!);
       if (level.party.length < 4) continue;
@@ -270,12 +271,17 @@ test("every ability that is modelled comes up, and long campaigns leave nobody i
         expect(c.stone && c.dead).toBe(false);
       }
     }
-  const quiet = MONSTERS.flatMap((m) => Object.entries(KITS[m.name] ?? {}).filter(([k]) => counted(m.name, k) && stats.trick.uses[abilityId(m.name, k)] === 0).map(([k]) => `${m.name}: ${k}`));
+  };
+  rounds(0, 32, MONSTERS);
+  const unused = () => MONSTERS.flatMap((m) => Object.entries(KITS[m.name] ?? {}).filter(([k]) => counted(m.name, k) && stats.trick.uses[abilityId(m.name, k)] === 0).map(([k]) => `${m.name}: ${k}`));
   // Too rare to count on here. The Balor's Sword needs a critical hit, and Create Specter needs a wraith to kill someone while the others fight on: both have a test below, as does the Thief's Backstab, which needs surprise, and the Goblin Boss's Opportunist, which needs advantage and comes up in about 1 fight in 16. The Barbed Devil throws flame only when a control spell keeps it from reaching anyone: its claws and tail are better.
   const rare = ["Death Knight: Reflect Spell", "Carrion Ghast: Feast", "Goblin Boss: Redirect Attack", "Goblin Boss: Opportunist", "Spirit Naga: Poison", "Drow Priestess: Sleep Dart", "Will-o'-Wisp: Consume Life", "Stirge: Blood Drain", "Gnoll: Rampage", "Assassin: Backstab", "Barbed Devil: Hurl Flame", "Balor: Balor's Sword", "Wraith: Create Specter", "Thief: Backstab"];
   // Only slashing weapons split them, which do them no damage, so characters switch to something blunt.
   rare.push("Ochre Jelly: Split", "Black Pudding: Split");
-  expect(quiet.filter((x) => !rare.includes(x))).toEqual([]);
+  const quiet = () => unused().filter((x) => !rare.includes(x));
+  // Some abilities come up in only one fight in twenty or so: those monsters fight on, so that luck does not decide.
+  for (let from = 32; from < 232 && quiet().length; from += 40) rounds(from, from + 40, MONSTERS.filter((m) => quiet().some((x) => x.startsWith(`${m.name}: `))));
+  expect(quiet()).toEqual([]);
   expect(SPELLS.length).toBeGreaterThan(0);
 }, 60_000);
 
