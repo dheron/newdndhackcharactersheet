@@ -217,6 +217,8 @@ export class Character {
   crowded = false;
   /** The spell announced this turn, or -1. */
   casting = -1;
+  /** Enemies its attack spells would not finish, with no control spell on them yet. */
+  tough: Foe[] = [];
   /** The last round it used its reaction to counter a spell. */
   countered = 0;
   castSlot = 0;

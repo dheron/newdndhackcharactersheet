@@ -646,12 +646,16 @@ export class Fight extends MonsterSide {
         if (c.running.some((r) => SPELLS[r.id]!.again!.action && !SPELLS[r.id]!.heal && !(SPELLS[r.id]!.control && !this.carriesOn(c, r)) && !(SPELLS[r.id]!.stays && this.inside(r.id, c)))) continue; // already busy with a spell
         const left = c.slots.reduce((a, b) => a + b, 0);
         if (style.savesLastSlot && left === 1 && c.ready.some((id) => SPELLS[id]!.heal && SPELLS[id]!.use === "heal")) continue;
-        // Area damage or area control, then control of one dangerous enemy, then damage to one (approved by David).
-        if (foes >= 2) list = [...this.attackChoices(c, true, high), ...this.controlChoices(c, true, high, 0)];
-        if (!list.length && foes > 0) list = this.controlChoices(c, foes === 1 ? null : false, high, (SETTINGS.dangerous * hp) / Math.max(1, standing));
-        if (!list.length) list = this.attackChoices(c, false, high);
+        // Whoever would survive the caster's best attack spell is controlled first, bosses too (David). Then damage: areas against two or more, then one target.
+        const wide = this.attackChoices(c, true, high);
+        const narrow = this.attackChoices(c, false, high);
+        this.size(c, [...wide, ...narrow], high);
+        if (foes >= 2) list = this.controlChoices(c, true, high);
+        if (!list.length && foes > 0) list = this.controlChoices(c, foes === 1 ? null : false, high);
+        if (!list.length && foes >= 2) list = wide;
+        if (!list.length) list = narrow;
         // A last enemy is still worth an area spell when nothing else is ready.
-        if (!list.length && foes <= 1) list = this.attackChoices(c, true, high);
+        if (!list.length && foes <= 1) list = wide;
       }
       if (!list.length) continue;
       c.casting = this.dice.pick(list);
@@ -694,8 +698,8 @@ export class Fight extends MonsterSide {
     });
   }
 
-  /** Control spells that would do something. many: for several enemies, or one, or either (null). danger: least worth spending one on. */
-  private controlChoices(c: Character, many: boolean | null, high: boolean, danger: number): number[] {
+  /** Control spells that would do something. many: for several enemies, or one, or either (null). */
+  private controlChoices(c: Character, many: boolean | null, high: boolean): number[] {
     return c.ready.filter((id) => {
       const s = SPELLS[id]!;
       if (s.use !== "control" || c.running.some((r) => r.id === id)) return false;
@@ -705,8 +709,17 @@ export class Fight extends MonsterSide {
       if (!s.control || (many !== null && (s.area || s.picks > 1 || !!s.control.all) !== many)) return false;
       if (s.stays && this.inside(id, null)) return false;
       const f = this.controlTarget(c, s, slot);
-      return f !== null && f.def.danger >= danger;
+      return f !== null && c.tough.includes(f);
     });
+  }
+  /** Notes which enemies would, on average, survive the best of these attack spells. */
+  private size(c: Character, attacks: number[], high: boolean): void {
+    c.tough.length = 0;
+    for (let i = 0; i < this.n; i++) {
+      const f = this.foes[i]!;
+      if (f.hp <= 0 || f.held || f.grips.length > 0) continue;
+      if (!attacks.some((id) => this.spellValue(SPELLS[id]!, slotFor(c, SPELLS[id]!, high), f) >= f.hp)) c.tough.push(f);
+    }
   }
   /** Wind and water spoil arrows for both sides, so only if the monsters shoot more. A shell keeps living melee attackers from the back line. */
   private worthwhile(c: Character, s: Spell): boolean {
@@ -746,12 +759,13 @@ export class Fight extends MonsterSide {
     if ((k.state & F.GONE && k.rounds !== Infinity && !(k.home && OUTSIDERS.includes(d.type))) || k.maintain) return this.activeFoes(false) > 1;
     return true;
   }
-  /** The most dangerous enemy the spell could take hold of. */
+  /** The most dangerous enemy the spell could take hold of, those that would survive an attack spell first. */
   private controlTarget(c: Character, s: Spell, slot: number, not: Foe[] = []): Foe | null {
     let best: Foe | null = null;
     for (let i = 0; i < this.n; i++) {
       const f = this.foes[i]!;
-      if ((!best || f.def.danger > best.def.danger) && !not.includes(f) && this.fits(c, s, slot, f)) best = f;
+      if (best && c.tough.includes(best) && !c.tough.includes(f)) continue;
+      if ((!best || f.def.danger > best.def.danger || (c.tough.includes(f) && !c.tough.includes(best))) && !not.includes(f) && this.fits(c, s, slot, f)) best = f;
     }
     return best;
   }
@@ -890,7 +904,11 @@ export class Fight extends MonsterSide {
   protected countered(name: string, slot: number): boolean {
     for (const c of this.party) {
       if (c.hp <= 0 || c.countered === this.rounds || !c.ready.includes(COUNTER) || c.state & (OUT | C.SWALLOWED | C.BLINDED | C.DOMINATED | C.CONFUSED | C.SLOWED)) continue;
+      // The slot for the spell it is already casting is taken.
+      const taken = c.casting >= 0 ? c.castSlot - 1 : -1;
+      if (taken >= 0) c.slots[taken]!--;
       const own = counterSlot(c.slots, slot);
+      if (taken >= 0) c.slots[taken]!++;
       if (!own) continue;
       c.countered = this.rounds;
       this.spend(c, COUNTER, own, this.S);

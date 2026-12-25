@@ -132,6 +132,25 @@ test("an enemy sent away for good ends the fight, and one sent away for a minute
   expect(back.filter((r) => r.log.includes("returns")).length).toBeGreaterThan(1);
 });
 
+test("Sleep never works on undead or constructs", () => {
+  for (const m of MONSTERS) if (m.type === "Undead" || m.type === "Construct") expect(m.immune, m.name).toContain("sleep");
+  const zombie = MONSTERS.find((m) => m.name === "Zombie")!;
+  expect(of(cast("Sleep", [{ ...zombie, hp: 5 }]), "Sleep", "casts")).toBe(0);
+  expect(of(cast("Sleep", [dummy({ hp: 5 })]), "Sleep", "casts")).toBe(1);
+});
+
+test("control is for enemies that would survive the best attack spell, bosses too", () => {
+  const first = (hps: number[], control: string) => {
+    const ready = [spellByName.get(control)!, spellByName.get("Fireball")!];
+    const r = cast(control, hps.map((hp, i) => dummy({ hp, danger: i ? 1 : 1e6, melee: null })), { over: { ready, slots: [0, 9, 9, 9, 9, 0, 0, 0, 0] } });
+    return /casts (.+?)( with|$)/m.exec(r.log)![1];
+  };
+  // Fireball does 28 on average.
+  expect(first([20, 20], "Hold Monster")).toBe("Fireball");
+  expect(first([200, 10, 10], "Hold Monster")).toBe("Hold Monster");
+  expect(first([200, 200], "Slow")).toBe("Slow");
+});
+
 test("Sleep and Color Spray work on hit points, lowest first", () => {
   const asleep = (hp: number[], seed: number) => { const r = cast("Sleep", hp.map((n) => dummy({ hp: n, melee: null })), { seed, over: { attacks: 0 } }); return of(r, "Sleep", "landed"); };
   for (let i = 0; i < 40; i++) {

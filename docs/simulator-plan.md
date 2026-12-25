@@ -178,8 +178,8 @@ A party that surprises the monsters gets a bonus round, and then initiative coun
 **Casting spells (approved; damage, healing and control built; step 4 waits for protection spells).** Each turn a caster takes the first of these that fits:
 
 1. **Heal** an ally who is down, or below a quarter of their hit points.
-2. **Area damage or area control,** if two or more enemies are standing.
-3. **Control one enemy** (Hold Person, Banishment and so on), if a dangerous enemy is standing that no control spell is already on.
+2. **Control an enemy that would survive the caster's best attack spell,** bosses included, if no control spell is on it yet (David, 2026-12-25). Area control comes first if two or more enemies are standing.
+3. **Area damage,** if two or more enemies are standing.
 4. **Protect or strengthen** an ally, in the first two rounds only.
 5. **Single target damage.**
 6. Otherwise a weapon attack.
@@ -204,14 +204,18 @@ David's rules:
 - A long rest restores all hit points, half the Hit Dice and all spell slots.
 - When the party runs, each character with free hands can carry out one dead ally, so that Raise Dead can be used later.
 
+Decided by David (2026-12-25):
+
+- Sleep does not work on undead or constructs.
+- An enemy put out of the way for an hour or more, or turned to stone or into a beast, counts as beaten and gives full XP.
+
 Claude's assumptions, waiting for David:
 
 - A monster held by a spell spends its actions trying to get free. One with Intelligence 6 or more spends an action to put out a fire or wash off acid.
 - The party spends its Hit Dice between fights before it spends healing spells.
-- A dangerous enemy, worth a control spell of its own, is one whose attacks do 25% of an average character's hit points if they all hit.
-- An enemy put out of the way for an hour or more, or turned to stone or into a beast, counts as beaten and gives full XP. Suggestion tells its target to leave.
+- An enemy would survive an attack spell if the spell's average damage, with no save made, is less than the hit points it has left.
+- Suggestion tells its target to leave.
 - Celestials, elementals and fiends are the creatures from another plane for Banishment and Divine Word.
-- Immunities to control spells come from the Monster Manual's lists as written. Most undead and constructs do not list sleep, so Sleep works on them.
 - The party leaves alone anyone asleep, spellbound or in a duel until the others are beaten.
 - Monsters with Intelligence 6 or more shake sleeping friends awake. Monsters that know Counterspell and Dispel Magic use them whenever they can.
 - The rest are in every report, under "Choices that are not in the docs".
@@ -289,6 +293,9 @@ If most parties die early, few will reach the high levels. The report always sho
 
 ## Gaps in the docs that affect results
 
+- **Sleep:** only 3 of 23 undead and none of the 11 constructs in the Monster Manual list sleep as an immunity. David wants all of them immune, so the manual needs changing.
+- **Magic weapons and armour:** the baseline in Loot and Magic Item Economy goes with that document's own tables, not with Loot Tables v10. A Common item is a weapon 24% of the time there and 12% in v10, and armour 12% and 4.5%. In v10 Common items also stop at DL 8 or 9 for monsters, while the document keeps them to DL 11.
+- **Wands:** no wand has a rarity or a price, so none can be found. Two staffs do: Staff of Striking and Staff of Thunder & Lightning.
 - The Monster Manual gives less XP for DL 21 (9,400) and DL 22 (11,000) than for DL 20 (11,200). They can appear at dungeon level 19.
 - High DLs have few monsters: 26 in total at DL 13 and up. High level results will rest on a handful of stat blocks.
 - Six magic items have no rarity or price, so they cannot drop: Mace of Disruption, Sun Blade, Sword of Quickness, Trident of Fish Command, Armor of Etherealness and Armor of Invulnerability.
@@ -320,8 +327,9 @@ If most parties die early, few will reach the high levels. The report always sho
 | The same, with magic weapons and armour, and David's rulings on holds and statues | 56% | 13% | 0.7% | 0.01% |
 | The same, with silvered and blunt weapons bought | 56% | 13% | 0.7% | 0.01% |
 | The same, with control spells, and monsters' Counterspell and Dispel Magic | 57% | 15% | 0.9% | 0.02% |
+| The same, controlling whoever would survive an attack spell, and no Sleep on undead or constructs | 57% | 14% | 0.9% | 0.05% |
 
-No party reached level 20. Groups of 3 to 5 monsters are still the main cause of failure. A party at full hit points loses 3% of those fights at dungeon level 1, 27% at level 10 and 60% at level 15. Before monster abilities it was 3%, 16% and 39%.
+No party reached level 20. Groups of 3 to 5 monsters are still the main cause of failure. A party at full hit points loses 3% of those fights at dungeon level 1, 26% at level 10 and 59% at level 15. Before monster abilities it was 3%, 16% and 39%.
 
 What gear is worth, 10,000 campaigns each, before control spells:
 
@@ -338,9 +346,9 @@ Magic weapons and armour found, against the baseline in Loot and Magic Item Econ
 
 | Reaching level | Parties | Enough weapons | Enough armour | Met every column |
 |---|---|---|---|---|
-| 3 | 4,202 | 91% | 100% | 75% |
-| 5 | 1,506 | 82% | 84% | 29% |
-| 7 | 317 | 67% | 76% | 8% |
+| 3 | 4,159 | 91% | 100% | 75% |
+| 5 | 1,435 | 82% | 80% | 27% |
+| 7 | 287 | 63% | 68% | 7% |
 | 10, if nobody ever died | 1,000 | 41% | 14% | 0% |
 | 15, if nobody ever died | 1,000 | 50% | 19% | 0% |
 | 20, if nobody ever died | 1,000 | 86% | 54% | 0% |

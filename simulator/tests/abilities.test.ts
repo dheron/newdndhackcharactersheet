@@ -216,6 +216,28 @@ test("monsters cast from their slots until they run out", () => {
   expect(stats.trick.uses[abilityId("Archmage", "Spells")]).toBe(3);
 });
 
+test("an Assassin backstabs when the party is surprised", () => {
+  const dice = new Dice();
+  dice.seed(1);
+  const run = new Campaign(new Stats(), { startLevel: 12 });
+  let surprised = 0;
+  const stats = new Stats();
+  for (let i = 0; i < 200; i++) {
+    run.run(i, STYLES[i % 2]!);
+    if (run.party.length < 4) continue;
+    for (const c of run.party) {
+      c.hp = c.maxHp = 300;
+      c.dead = c.stone = c.dying = false;
+      c.ac = 10;
+    }
+    const fight = new Fight(dice, true);
+    fight.run(run.party, [by("Assassin")], STYLES[1]!, stats, null);
+    if (fight.surprised && String(fight.surprised) !== "none") surprised++;
+  }
+  expect(surprised).toBeGreaterThan(15);
+  expect(stats.trick.uses[abilityId("Assassin", "Backstab")]).toBeGreaterThan(15);
+});
+
 test("every ability that is modelled comes up, and long campaigns leave nobody in an impossible state", () => {
   const stats = new Stats();
   const dice = new Dice();
@@ -247,7 +269,7 @@ test("every ability that is modelled comes up, and long campaigns leave nobody i
     }
   const quiet = MONSTERS.flatMap((m) => Object.entries(KITS[m.name] ?? {}).filter(([k]) => counted(m.name, k) && stats.trick.uses[abilityId(m.name, k)] === 0).map(([k]) => `${m.name}: ${k}`));
   // Two claws and a tail are always better than one thrown flame. The others are too rare to count on here.
-  const rare = ["Death Knight: Reflect Spell", "Carrion Ghast: Feast", "Goblin Boss: Redirect Attack", "Spirit Naga: Poison", "Drow Priestess: Sleep Dart", "Will-o'-Wisp: Consume Life", "Stirge: Blood Drain", "Gnoll: Rampage"];
+  const rare = ["Death Knight: Reflect Spell", "Carrion Ghast: Feast", "Goblin Boss: Redirect Attack", "Spirit Naga: Poison", "Drow Priestess: Sleep Dart", "Will-o'-Wisp: Consume Life", "Stirge: Blood Drain", "Gnoll: Rampage", "Assassin: Backstab"];
   // Only slashing weapons split them, which do them no damage, so characters switch to something blunt.
   rare.push("Ochre Jelly: Split", "Black Pudding: Split");
   expect(quiet.filter((x) => !rare.includes(x))).toEqual(["Barbed Devil: Hurl Flame"]);
