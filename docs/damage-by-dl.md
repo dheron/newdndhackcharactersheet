@@ -100,7 +100,7 @@ David approved it on 2026-12-25: from dungeon level 10, with one group in five s
 | Dungeon level 9 (not built) | 85 | 73 | 60 | 49 | 39 | 29 | 9 | 2 |
 | Dungeon level 8 (not built) | 85 | 76 | 70 | 62 | 50 | 37 | 12 | 2 |
 
-10,000 campaigns for the first two rows and 5,000 for the others. In every row about half of the parties that reach level 14 end there.
+10,000 campaigns for the first two rows and 5,000 for the others. With any of the three, about half of the parties that reach level 14 end there (before: 71%).
 
 ## Limits
 
