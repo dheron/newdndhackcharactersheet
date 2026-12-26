@@ -22,6 +22,49 @@ These two lines are from 5,000 campaigns each.
 - **Priest** at caster level 4: 0.8% (x4.5) at DL 2, against 7.3% before.
 - **Basilisk**: the suggested DL 9 is withdrawn. 95% of its wipes come when the party is surprised and cannot look away. Otherwise it is fair at DL 6.
 
+## Monsters of outsized danger (2026-12-26)
+
+30,000 campaigns, three times the usual, with surprise only from wandering monsters and with holding monsters never in numbers from dungeon level 8. x2 is twice as often as others met in the same situation. The new DLs are Claude's suggestions, tried together in another 30,000 (`simulator/changes/danger-2026-12-26.json`). Nothing is changed in the Monster Manual.
+
+| Monster | DL | Suggested DL | Parties wiped: now | At the suggested DL |
+|---|---|---|---|---|
+| Harpy | 4 | 6 | 2.2% (x6.4) | 0.9% (x2.5) |
+| Archpriest | 11 | 13 | 2.5% (x5.7) | 1.5% (x1.8) |
+| Templar | 4 | 6 | 3.7% (x9.1) | 0.3% (x1.3) |
+| Owlbear | 6 | 7 | 1.4% (x2.8) | 0.7% (x1.8) |
+| Cave Bear | 5 | 6 | 0.7% (x2.9) | 0.5% (x1.3) |
+| Triceratops | 9 | 10 | 2.3% (x2.0) | 2.2% (x1.8) |
+| Ghast | 3 | 4 | 0.3% (x3.4) | 0.1% (x1.3) |
+| Gorgon | 8 | 10 | 0.9% (x4.6) | 0.3% (x1.8) |
+| Intellect Devourer | 3 | 5 | 0.3% (x5.4) | 0.1% (x1.2) |
+| Legendary Mage | 10 | 11 | 0.8% (x3.5) | 0.6% (x2.9) |
+| Mind Flayer | 9 | 11 | 0.9% (x3.0) | 0.5% (x2.5) |
+| Banshee | 4 | 5 | 0.8% (x5.2) | 0.3% (x3.4) |
+| Elephant | 7 | 8 | 0.7% (x1.9) | 0.5% (x0.8) |
+| Giant Scorpion | 6 | 7 | 1.0% (x2.0) | 0.5% (x1.2) |
+| Rhinoceros | 5 | 6 | 0.5% (x2.2) | 0.3% (x0.9) |
+| Fog Giant | 10 | 11 | 1.8% (x1.6) | 1.0% (x1.9) |
+| Minotaur | 6 | 7 | 1.0% (x1.9) | 0.5% (x1.2) |
+| War Priest | 6 | 7 | 1.4% (x2.7) | 0.6% (x4.7) |
+| Fire Giant Dreadnought | 13 | 14 | 2.2% (x1.5) | 1.6% (x0.8) |
+
+Also moved in the same trial, for a smaller problem (groups, followers, or killing single characters): Cockatrice (to 3), Bullywug (to 0.5), Svirfneblin (to 1), Grell (to 5), Mummy (to 6), Deinonychus (to 5), Priest (to 3). The Treant was in it too, at DL 14, but see below. Because everything moved at once, a monster's "against others" also changes when its neighbours leave: the Ankheg, Carrion Crawler and High Priest stand out more at their DLs in the trial only for that reason.
+
+- **Treant:** no new DL needed. Animate Trees needs trees within 60 ft, and the simulator always supplies two. Without them it wipes out 1.0% (x0.9) at DL 12, against 5.7% (x2.3) with them (15,000 campaigns).
+- **Harpy:** the only one that is also deadly alone: 2.3% (x16.7).
+- **Templar:** 20.1% (x12.0) in groups, 0.2% alone. As followers 15.6% (x12.9). This is below dungeon level 8, where it may still come in numbers.
+- **Before the party's first turn:** 58% of all wipes. The most by number: Triceratops 6.1%, Fire Giant Dreadnought 5.1%, Fog Giant 4.8%, Champion 3.9%, Elephant 3.0%, Cave Bear 2.8%.
+- **Damage far above the middle of the DL** (step two, not tried here): Owlbear 32.5 against 22.75, Cave Bear 25 against 15.5, Triceratops 60.5 against 46, Fire Giant Dreadnought 75 against 51.
+- **Court Wizard** and **Hedge Wizard** do not stand out in any of the lists.
+
+| Parties that reach | Level 10 | Level 13 | Level 15 | Level 20 |
+|---|---|---|---|---|
+| Before the holding rule | 74% | 45% | 20% | 0.4% |
+| With the holding rule | 75% | 59% | 36% | 1.3% |
+| And all 27 suggested DLs | 86% | 73% | 52% | 2.9% |
+
+From 10,000 campaigns each.
+
 ## New clerics
 
 | Monster | DL | Parties wiped | If Hold Person always takes one target |
