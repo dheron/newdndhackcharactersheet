@@ -140,6 +140,9 @@ test("a party that runs and has someone to replace goes to town: no monsters, al
   };
   for (let i = 0; i < 150; i++) run.run(i, STYLES[i % 2]!);
   expect(trips).toBeGreaterThan(50);
-  expect(stats.towns).toBeGreaterThanOrEqual(trips);
+  // After running, when someone levels up, and for potions.
+  expect(stats.towns).toBeGreaterThan(50);
+  const planned = [...stats.level.townLevel, ...stats.level.townPotions].reduce((a, b) => a + b, 0);
+  expect(stats.towns + planned).toBeGreaterThanOrEqual(trips);
   expect(fights).toBeGreaterThan(1000);
 });

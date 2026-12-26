@@ -1528,6 +1528,43 @@ A spell that needs an attack roll uses the Attack Bonus shown below. A creature 
 
 Each class's spell attack bonus and potency are in its entry in the Classes chapter.
 
+## **Crafting scrolls and potions**
+
+A scroll is made by a character who can cast its spell, at a spell level they have slots for. There is no minimum character level beyond that.
+
+**Scrolls.** A scroll holds one spell. Making a scroll takes 1 workday per spell level and costs the amount in the table below.
+
+**Potions.** A potion gives its spell to whoever drinks it. Making a potion takes 2 workdays per spell level and costs the amount in the table below. Anyone with an alchemist's kit can brew a potion if a character who can cast the spell, at a spell level they have slots for, works with them.
+
+|  |  |  |
+| :-: | :-: | :-: |
+| \*\*Spell level\*\* | \*\*Scroll (days, gp)\*\* | \*\*Potion (days, gp)\*\* |
+| 1 | 1, 15 | 2, 30 |
+| 2 | 2, 40 | 4, 80 |
+| 3 | 3, 100 | 6, 200 |
+| 4 | 4, 250 | 8, 500 |
+| 5 | 5, 700 | 10, 1,400 |
+| 6 | 6, 2,000 | 12, 4,000 |
+| 7 | 7, 5,000 | 14, 10,000 |
+| 8 | 8, 14,000 | 16, 28,000 |
+| 9 | 9, 40,000 | 18, 80,000 |
+
+**Workdays.** A workday is 8 hours of work. A day spent adventuring is not a workday. The days of one item do not have to run in a row.
+
+**Cost.** The cost covers parchment, ink and reagents, not spell components. The spell must be cast as part of the work, with all of its components. There is no roll to make an item and no chance of failure.
+
+**Strength.** A scroll or potion has no potency. It works as the spell cast from a slot of its spell level, whoever made it.
+
+**Experience.** Making a scroll or potion gives no XP. Only treasure recovered counts as XP.
+
+## **Using scrolls, wands and potions**
+
+Using a scroll, wand or potion takes an action.
+
+**Scrolls and wands.** A character can use a spell scroll or a magic wand only if they have at least one level in a class that has the spell on its spell list. The spell level does not matter. A scroll is used up when its spell is cast.
+
+**Potions.** Anyone can use a potion. A potion is used up when it is drunk.
+
 # **Combat**
 
 ## **Surprise**

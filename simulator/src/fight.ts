@@ -10,6 +10,7 @@ import { MONSTERS, type Monster } from "./monsters";
 import { ENERGIES, OUTLANDISH, TAINTS, UNNATURAL, VEILS, W, defence, lapse, mageGain, reveal, shelter, type Ward } from "./protect";
 import { disarm, disguise, honedBy, settleArms, type Arm, type Boon } from "./arms";
 import { SUMMONS, conjure, leavesBody } from "./summons";
+import { potionHeals } from "./crafting";
 import { threatOf, type Threat } from "./threats";
 import type { Dice } from "./rng";
 import { SETTINGS, type Style } from "./settings";
@@ -52,6 +53,10 @@ export class Fight extends MonsterSide {
   /** Has the party had a turn? */
   /** Is surprise checked for? Only with wandering monsters (David). The campaign sets it. */
   canSurprise = true;
+  /** The party has crept into place: it surprises the monsters 5 times in 6 (David). The campaign sets it. */
+  sprung = false;
+  /** A scout has seen how dangerous the room is, so everyone gets one spell or potion ready before going in (David). The campaign sets it. */
+  forewarned = false;
   /** This is the party's first turn against surprised monsters, so Backstab works. */
   private unaware = false;
 
@@ -159,7 +164,8 @@ export class Fight extends MonsterSide {
     this.stumped = false;
     this.fresh = true;
     this.acted = false;
-    const luck = this.canSurprise ? dice.d(SETTINGS.surpriseDie) : 0;
+    if (this.forewarned) this.brace(party);
+    const luck = this.sprung ? (dice.d(SETTINGS.ambushDie) > 1 ? 1 : 0) : this.canSurprise ? dice.d(SETTINGS.surpriseDie) : 0;
     this.ambush = luck === 1;
     this.surprised = luck === SETTINGS.surpriseDie;
     this.unaware = this.ambush;
@@ -854,9 +860,8 @@ export class Fight extends MonsterSide {
       }
       this.wound(c, f, id, n, S, this.L, type);
       if (arm.burst) {
-        for (let i = 0; i < this.n; i++) {
-          const g = this.foes[i]!;
-          if (g.hp <= 0 || (g === f ? !arm.burst.all : !this.near(g, f) || dice.next() >= 0.5)) continue;
+        for (const g of this.caught(f, (x) => this.near(x, f))) {
+          if (g.hp <= 0 || (g === f && !arm.burst.all)) continue;
           const saved = arm.burst.save !== null && this.saves(b.by, g, SPELLS[id]!, arm.burst.save);
           this.harm(b.by, g, id, arm.burst.parts, above, saved ? 0.5 : 1, false, S, this.L);
         }
@@ -920,7 +925,7 @@ export class Fight extends MonsterSide {
       if (!f) continue;
       const p = this.odds(t, t.main, f);
       const hit = Math.max(0, this.dent(t, this.arm(t, t.main, f), f));
-      const dice = a.parts.reduce((n, x) => n + averagePart(x, slot - s.level) * (a.own ? 1 : multiplier(f, x.type)), 0) + (a.burst ? averagePart(a.burst.parts[0]!, slot - s.level) * (a.burst.all ? 0.7 : 0.5) : 0);
+      const dice = a.parts.reduce((n, x) => n + averagePart(x, slot - s.level) * (a.own ? 1 : multiplier(f, x.type)), 0) + (a.burst ? averagePart(a.burst.parts[0]!, slot - s.level) * 0.7 * (alsoHit(this.foes.filter((g, i) => i < this.n && g !== f && this.near(g, f)).length) + (a.burst.all ? 1 : 0)) : 0);
       const swings = Math.max(a.attacks, this.swings(t)) + (t.main.ranged ? a.shots : 0);
       if (a.strike) total += p * (hit + dice) * (a.edge ? 1.2 : 1);
       if (a.mode === "hits" || a.mode === "mark" || a.mode === "quiver") total += LATER_ROUNDS * (swings * p * (hit + dice) * (a.edge ? 1.3 : 1) - this.swings(t) * p * hit);
@@ -1128,7 +1133,7 @@ export class Fight extends MonsterSide {
     if (this.L) this.L(`    The Arrow of Slaying does ${n} to ${f.label}`);
     return n;
   }
-  /** A Dragon's Wrath Weapon breathes once a day: 8d6 to the most dangerous enemy and perhaps to each other one. */
+  /** A Dragon's Wrath Weapon breathes once a day: 8d6 to everyone the area takes in, the most dangerous enemy first. */
   private dragonfire(c: Character, item: Found): void {
     item.used = true;
     const type = item.foe as Damage;
@@ -1136,10 +1141,7 @@ export class Fight extends MonsterSide {
     if (!main) return;
     const dmg = this.dice.roll(8, 6);
     let n = 0;
-    for (let i = 0; i < this.n; i++) {
-      const f = this.foes[i]!;
-      if (f.hp > 0 && (f === main || (this.near(f, main) && this.dice.next() < 0.5))) n += this.burn(c, f, dmg >> (this.resists(f, "item") ? 1 : 0), type, item.gear);
-    }
+    for (const f of this.caught(main, (x) => this.near(x, main))) if (f.hp > 0) n += this.burn(c, f, dmg >> (this.resists(f, "item") ? 1 : 0), type, item.gear);
     this.S.build.damage[c.buildId]! += n;
     this.S.gear.damage[item.gear.id]! += n;
     this.S.gear.procs[item.gear.id]!++;
@@ -1338,6 +1340,8 @@ export class Fight extends MonsterSide {
     const main = this.spellTarget(s, slot);
     if (!main) return 0;
     let n = 0;
+    let others = 0;
+    if (s.area) for (let i = 0; i < this.n; i++) if (this.foes[i] !== main && this.near(this.foes[i]!, main)) others++;
     for (let i = 0; i < this.n; i++) {
       const f = this.foes[i]!;
       if (f !== main && !(s.area && this.near(f, main))) continue;
@@ -1345,7 +1349,7 @@ export class Fight extends MonsterSide {
       if (v <= 0) continue;
       const bad = s.save ? Math.min(0.95, Math.max(0.05, (f.def.saves[s.save] - 1) / 20)) : 1;
       const p = s.attack ? Math.min(0.95, Math.max(0.05, (21 + (!s.item ? bookFor(c, s).spellAttack || ownAttack(c) : s.item.attack === "own" ? ownAttack(c) : s.item.attack) - this.acOf(f)) / 20)) : s.half ? (1 + bad) / 2 : bad;
-      n += Math.min(f.hp, v * p) * (f === main ? 1 : 0.5);
+      n += Math.min(f.hp, v * p) * (f === main ? 1 : alsoHit(others) / others);
     }
     return n;
   }
@@ -1560,7 +1564,7 @@ export class Fight extends MonsterSide {
       for (const p of this.bag) {
         const h = SPELLS[p.cast]!.heal;
         // Not worth a turn if it hardly shows.
-        if (h && (h.n * (h.s + 1)) / 2 + h.flat >= c.maxHp * 0.15 && (!best || p.level > best.level)) best = p;
+        if (h && potionHeals(p) >= c.maxHp * SETTINGS.potionShows && (!best || p.level > best.level)) best = p;
       }
       if (best) {
         this.swallow(c, c, best);
@@ -1568,7 +1572,11 @@ export class Fight extends MonsterSide {
         return true;
       }
     }
-    if (this.rounds > 2 || c.guarded || this.unprotected) return false;
+    return this.rounds <= 2 && this.drinkWard(c, false);
+  }
+  /** A protective potion for a serious fight. early: before it starts, when anyone without armour may want Mage Armor. */
+  private drinkWard(c: Character, early: boolean): boolean {
+    if (!this.bag.length || c.shape || c.guarded || this.unprotected) return false;
     let foes = 0;
     let up = 0;
     let odd = false;
@@ -1583,7 +1591,8 @@ export class Fight extends MonsterSide {
       const k = SPELLS[p.cast]!.shelter;
       if (!k || c.wards & k.state || (best && best.level >= p.level)) continue;
       const near = c.front || c.crowded;
-      if (k.state === W.HASTE || k.state === W.UNSEEN || k.state === W.SIGHT ? !c.front && c.caster : !near) continue;
+      if (k.state === W.HASTE || k.state === W.UNSEEN || k.state === W.SIGHT ? !c.front && c.caster : !near && k.state !== W.ENERGY && k.state !== W.FREE && !(early && k.state === W.MAGE)) continue;
+      if (!this.apt(c, SPELLS[p.cast]!, p.level)) continue;
       if ((k.state === W.MAGE && mageGain(c) < 2) || (k.state === W.BARK && defence(c) > 14) || (k.state === W.HOLY && !odd)) continue;
       best = p;
     }
@@ -1603,6 +1612,26 @@ export class Fight extends MonsterSide {
     return true;
   }
 
+  /** One protection spell or potion each before the fight, the front line first. A spell against what these monsters do comes before any other. */
+  private brace(party: Character[]): void {
+    for (const front of [true, false]) for (const c of party) {
+      if (c.front !== front || c.pet || c.hp <= 0 || c.shape) continue;
+      const all = this.guardChoices(c).filter((id) => SPELLS[id]!.name !== "Time Stop");
+      const apt = all.filter((id) => ANSWERS.has(SPELLS[id]!.name));
+      if (!all.length) {
+        this.drinkWard(c, true);
+        continue;
+      }
+      const id = this.dice.pick(apt.length ? apt : all);
+      const slot = slotFor(c, SPELLS[id]!, false);
+      this.spend(c, id, slot, this.S);
+      this.scrolled = false;
+      if (this.L) this.L(`    ${c.build.name} casts ${SPELLS[id]!.name} before going in`);
+      this.S.braced++;
+      this.protect(c, id, slot);
+    }
+  }
+
   // ---- Scrolls ----
 
   /** Would casting this now use up a scroll? */
@@ -1613,7 +1642,7 @@ export class Fight extends MonsterSide {
   cost(c: Character, s: Spell, gold: number): number {
     return this.byScroll(c, s) ? 0 : gold;
   }
-  /** The spell being cast comes from a scroll. */
+  /** The spell being cast comes from a scroll, which has no potency (Player's Handbook v3), or from an item. */
   private scrolled = false;
   /** Who can use the scrolls: the campaign's party. */
   readers: Character[] = [];
@@ -2077,10 +2106,7 @@ export class Fight extends MonsterSide {
     if (k.gold && !this.scrolled) this.gold -= k.gold;
     let targets = [main];
     if (s.area || k.all) {
-      for (let i = 0; i < this.n; i++) {
-        const f = this.foes[i]!;
-        if (f !== main && (k.all || this.dice.next() < 0.5) && this.fits(c, s, slot, f)) targets.push(f);
-      }
+      targets = this.caught(main, (f) => this.fits(c, s, slot, f), k.all);
       if (k.most) targets.length = Math.min(targets.length, k.most);
       if (k.pool) {
         let hp = this.dice.roll(k.pool.n + k.pool.up * above, k.pool.s);
@@ -2161,6 +2187,16 @@ export class Fight extends MonsterSide {
       const o = this.foes[i]!;
       if (o !== f && o.state & F.DUELLING) this.free(o, (g) => g.state === F.DUELLING && g.by === c);
     }
+  }
+  /** Whom an area takes in: its target, one other for certain, and each of the rest half the time (David). ok: who can be in it at all. */
+  private caught(main: Foe, ok: (f: Foe) => boolean, everyone = false): Foe[] {
+    const out = [main];
+    const others: Foe[] = [];
+    for (let i = 0; i < this.n; i++) if (this.foes[i] !== main && ok(this.foes[i]!)) others.push(this.foes[i]!);
+    if (!others.length) return out;
+    const sure = this.dice.pick(others);
+    for (const f of others) if (everyone || f === sure || this.dice.next() < SETTINGS.areaHits) out.push(f);
+    return out;
   }
   /** Would an area aimed at main take in this enemy too? The caster keeps clear of anyone it would wake. */
   private near(f: Foe, main: Foe): boolean {
@@ -2265,6 +2301,7 @@ export class Fight extends MonsterSide {
     this.sweep();
     const casters = party.filter((c) => c.casting >= 0);
     this.resolveSpells(party, stats, log);
+    this.scrolled = false;
     // Their turn ends once the spell has gone off.
     for (const c of casters) this.vanishes(c);
   }
@@ -2411,14 +2448,11 @@ export class Fight extends MonsterSide {
       const main = this.spellTarget(s, slot);
       if (!main) return;
       // Extra meteors come from more volleys, not from more in each volley.
-      const targets = [main];
+      let targets = [main];
       if (s.picks > 1) {
         for (let next = this.spellTarget(s, slot, targets); next && targets.length < s.picks + s.upPicks * above && this.near(next, main); next = this.spellTarget(s, slot, targets)) targets.push(next);
       } else if (s.area && !(again && s.burst)) {
-        for (let i = 0; i < this.n; i++) {
-          const f = this.foes[i]!;
-          if (f !== main && this.near(f, main) && this.dice.next() < 0.5) targets.push(f);
-        }
+        targets = this.caught(main, (f) => this.near(f, main));
       }
       for (const f of targets) {
         if (s.burst) {
@@ -2522,7 +2556,7 @@ export class Fight extends MonsterSide {
     const down = s.weakTo.includes(f.def.type) || (kind === "blast" && (f.held || f.state & (F.RESTRAINED | F.DANCING))) || (kind !== "death" && f.state & F.PAINED);
     const up = s.control && (s.control.wary || (f.def.steady.length > 0 && s.control.tags.some((t) => f.def.steady.includes(t))));
     if (!down !== !up) r = down ? Math.min(r, this.dice.d(20)) : Math.max(r, this.dice.d(20));
-    const n = r + extra - (f.state & F.BANED ? this.dice.d(4) : 0) + (s.item ? 0 : bookFor(c, s).potency) + (f.def.magic.bonus ?? 0) + (this.n > 1 || f.kit.leads ? this.boost(f, true) : 0) - (kind === "blast" && f.slowed > 0 ? 2 : 0) - (this.prayer > 0 ? 1 : 0);
+    const n = r + extra - (f.state & F.BANED ? this.dice.d(4) : 0) + (s.item || this.scrolled ? 0 : bookFor(c, s).potency) + (f.def.magic.bonus ?? 0) + (this.n > 1 || f.kit.leads ? this.boost(f, true) : 0) - (kind === "blast" && f.slowed > 0 ? 2 : 0) - (this.prayer > 0 ? 1 : 0);
     this.margin = n - f.def.saves[kind];
     return this.margin >= 0;
   }
@@ -2533,7 +2567,7 @@ export class Fight extends MonsterSide {
     const src = f.kit.owner.reflects!;
     stats.trick.uses[src]!++;
     if (this.L) this.L(`    ${f.label} turns ${s.name} back on ${c.build.name}`);
-    const share = save(c, s.save!, s.item ? 0 : -bookFor(c, s).potency, {}, this.dice) < 0 ? 1 : s.half ? 0.5 : 0;
+    const share = save(c, s.save!, s.item || this.scrolled ? 0 : -bookFor(c, s).potency, {}, this.dice) < 0 ? 1 : s.half ? 0.5 : 0;
     let dmg = 0;
     for (const p of s.parts) dmg += Math.floor(rollPart(this.dice, p, above, false) * share);
     this.injure(f, c, dmg, src, s.name);
@@ -2789,6 +2823,11 @@ export function slotFor(c: Character, s: Spell, high: boolean): number {
   } else for (let l = s.level; l <= slots.length; l++) if (slots[l - 1]! > 0) return l;
   return c.copies.includes(s) ? s.level : 0;
 }
+
+/** Protection against something in particular, which a scout can see coming. */
+const ANSWERS = new Set(["Protection from Evil and Good", "Protection from Poison", "Intellect Fortress", "Protection from Energy", "Primordial Ward", "Protection from Normal Missiles", "Aura of Purity", "Freedom of Movement", "Circle of Power", "Dispel Evil and Good"]);
+/** How many of the others an area takes in, on average. */
+const alsoHit = (others: number) => (others > 0 ? 1 + SETTINGS.areaHits * (others - 1) : 0);
 
 /** The share of spell damage taken. Avoidance turns half into none, and full into half. */
 function shareTaken(f: Foe, s: Spell, saved: boolean): number {

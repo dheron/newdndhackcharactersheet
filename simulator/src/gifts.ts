@@ -8,7 +8,7 @@ import { W } from "./protect";
 import type { Dice } from "./rng";
 import type { Damage } from "./spells";
 
-export const GIFTS = ["aura", "inspiration", "wildshape", "divine", "scrolls"] as const;
+export const GIFTS = ["aura", "inspiration", "wildshape", "divine", "scrolls", "scouting", "crafting"] as const;
 export type Gift = (typeof GIFTS)[number];
 
 // ---- Bardic Inspiration ----

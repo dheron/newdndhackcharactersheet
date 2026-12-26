@@ -84,7 +84,7 @@ export const release = (party: Character[], f: Foe) => {
 };
 
 /** An ability check: roll under the score. */
-export function check(c: Character, stat: "STR" | "CON" | "WIS" | "INT", dice: Dice, o: { evenLimp?: boolean; hard?: boolean; plus?: number } = {}): boolean {
+export function check(c: Character, stat: "STR" | "DEX" | "CON" | "WIS" | "INT", dice: Dice, o: { evenLimp?: boolean; hard?: boolean; plus?: number } = {}): boolean {
   if (stat === "STR" && c.state & LIMP && !o.evenLimp) return false;
   let r = dice.d(20);
   if (r === 20 && c.lucky) r = dice.d(20);

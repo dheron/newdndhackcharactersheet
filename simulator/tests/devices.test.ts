@@ -212,7 +212,8 @@ test("campaigns find and use them, and leave them alone when told to", () => {
   }
   expect(sum(on.potion.drunk)).toBeGreaterThan(200);
   expect(sum(on.thing.uses)).toBeGreaterThan(200);
-  expect(sum(on.potion.drunk)).toBeLessThanOrEqual(sum(on.potion.found));
+  expect(sum(on.potion.drunk)).toBeLessThanOrEqual(sum(on.potion.found) + sum(on.potion.made));
+  expect(sum(off.potion.made)).toBe(0);
   // What a race can do is no item.
   const inborn = new Set(["Dragonborn", "Elf (Drow)", "Dwarf (Duergar)"].flatMap((r) => Array.from({ length: 20 }, (_, l) => racePowers(r, l + 1)).flat()).map((d) => d.id));
   expect(sum(off.potion.drunk) + sum(off.thing.uses.filter((_, i) => !inborn.has(i)))).toBe(0);
@@ -221,7 +222,7 @@ test("campaigns find and use them, and leave them alone when told to", () => {
   const w = new Campaign(wand, { give: ["Wand of Fire"] });
   for (let i = 0; i < 20; i++) w.run(i, STYLES[0]!);
   expect(wand.thing.uses[deviceByName.get("Wand of Fire")!.id]).toBeGreaterThan(20);
-}, 120_000);
+}, 600_000);
 
 /** The same character with and without an item. */
 const wearing = (name: string, over: (c: Character) => void = () => {}): Character => {

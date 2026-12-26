@@ -9,6 +9,8 @@ import { CASTS as SPELLS, spellByName, type Spell } from "./spells";
 import { W, defence, lapse, mageGain, shelter } from "./protect";
 import { DEVICES, STAFFS, baseWand, build, deviceByName, powersOf, miscItem, potion, recharge, type Device, type Potion, type Power, type Thing } from "./devices";
 import { canCopy, canRead, ownList, scroll, unroll, type Scroll } from "./scrolls";
+import { CURE, HEAL, MAGE, POTION_COST, SCROLL_COST, SHIELDS, canMake, materials, potionHeals, shields } from "./crafting";
+import { clumsiest, onslaught, scoutOf, stealth } from "./scouting";
 import type { Gift } from "./gifts";
 import { disarm } from "./arms";
 import { SUMMONS } from "./summons";
@@ -61,6 +63,9 @@ export interface Options {
   /** Build ids for a fixed party; random when missing. */
   party?: number[];
 }
+
+/** What scouting a room led to. ready: everyone gets something ready first. sprung: they are in place for an ambush. */
+interface Plan { ready: boolean; sprung: boolean }
 
 const PRICES = tables.prices as Record<string, number>;
 const priceOfThing = (d: Device) => (d.tier ? PRICES[d.tier]! : 1);
@@ -127,7 +132,7 @@ export class Campaign {
   run(seed: number, style: Style, log: Log = null): Result {
     const { dice, stats } = this;
     dice.seed(seed);
-    Object.assign(this, { party: [], gold: 0, spent: 0, hoard: 0, hours: 0, restedAt: -999, wary: false, toTown: false, flights: 0, missing: 0, bodies: [], stash: [], pile: [], bag: [], scrolls: [], roomsSince: 0, failure: null, seed, rooms: 0, style, log });
+    Object.assign(this, { party: [], gold: 0, spent: 0, hoard: 0, hours: 0, restedAt: -999, wary: false, toTown: false, flights: 0, missing: 0, bodies: [], stash: [], pile: [], bag: [], scrolls: [], roomsSince: 0, potionTrip: 0, townAt: 0, stocked: 0, failure: null, seed, rooms: 0, style, log });
     this.spareArmour.clear();
     this.fight.pets = [];
     this.fight.hour = 0;
@@ -289,7 +294,7 @@ export class Campaign {
     dice.seed(seed * GEAR.length + g.id);
     const level = GEAR_LEVEL[g.rarity]!;
     for (let tries = 0; ; tries++) {
-      Object.assign(this, { party: [], gold: 0, spent: 0, hoard: 0, hours: 0, restedAt: -999, wary: false, toTown: false, flights: 0, missing: 0, bodies: [], stash: [], pile: [], bag: [], scrolls: [], roomsSince: 0, failure: null, seed, rooms: 0, style: STYLES[seed % 2]!, log: null });
+      Object.assign(this, { party: [], gold: 0, spent: 0, hoard: 0, hours: 0, restedAt: -999, wary: false, toTown: false, flights: 0, missing: 0, bodies: [], stash: [], pile: [], bag: [], scrolls: [], roomsSince: 0, potionTrip: 0, townAt: 0, stocked: 0, failure: null, seed, rooms: 0, style: STYLES[seed % 2]!, log: null });
       for (let i = 0; i < SETTINGS.partySize; i++) this.join();
       this.raise(level);
       const item = make(g, dice);
@@ -355,9 +360,51 @@ export class Campaign {
     const k = (kind.startsWith("single") ? 0 : kind.startsWith("group") ? 1 : 2) as FightKind;
     const e = rollEncounter(level, k, treasure, false, this.dice);
     if (log) log(`Room ${this.rooms} (dungeon level ${level}): ${list(e)}${treasure ? ", with treasure" : ""}`);
-    if (!this.battle(level, e)) return false;
+    const plan = this.scout(level, e);
+    if (plan === "avoid") return true;
+    if (!this.battle(level, e, plan)) return false;
     if (treasure && !this.fled) this.loot(k, e.dl, e.dl);
     return true;
+  }
+
+  /** From which DL up a group is too much: the first DL for three, the second for four. Judged by the party, not the depth: one that has dropped back does not run from small monsters. */
+  private limits(level: number): [number, number] {
+    const strength = Math.max(level, this.lowestLevel());
+    return [topDl(strength), primaryDl(strength)];
+  }
+  /** Someone looks into the room first (David). Then the party walks away, or gets ready, or tries to creep up. Failing costs nothing. */
+  private scout(level: number, e: Encounter): Plan | "avoid" {
+    const plan: Plan = { ready: false, sprung: false };
+    const { party, stats, log } = this;
+    const who = this.climbing || this.options.charmed || this.options.without?.includes("scouting") ? null : scoutOf(party);
+    if (!who) return plan;
+    const at = this.averageLevel();
+    stats.level.scouted[at]!++;
+    if (!check(who, "DEX", this.dice, { plus: -stealth(who) })) return plan;
+    stats.level.seen[at]!++;
+    if (log) log(`  ${who.build.name} scouts the room unseen`);
+    const [top, strong] = this.limits(level);
+    let tops = 0;
+    let strongs = 0;
+    for (const m of e.monsters) {
+      if (m.dl >= top) tops++;
+      if (m.dl >= strong) strongs++;
+    }
+    const standing = party.filter((c) => c.hp > 0);
+    const left = standing.reduce((n, c) => n + c.hp, 0);
+    const dread = onslaught(e.monsters, party) >= left * SETTINGS.dreads;
+    if (tops >= 3 || strongs >= 4 || (dread && this.dice.next() < SETTINGS.avoids)) {
+      stats.level.avoided[at]!++;
+      if (log) log("  The party leaves the room alone.");
+      return "avoid";
+    }
+    plan.ready = dread || strongs > 0 || e.monsters.length >= standing.length;
+    if (check(clumsiest(party)!, "DEX", this.dice)) {
+      plan.sprung = true;
+      stats.level.crept[at]!++;
+      if (log) log("  The party creeps up on them.");
+    }
+    return plan;
   }
 
   /** Rolls for wandering monsters. False if the party is wiped out. */
@@ -375,7 +422,7 @@ export class Campaign {
   /** Told about every fight. */
   watch: ((s: Seen) => void) | null = null;
 
-  private battle(level: number, e: Encounter): boolean {
+  private battle(level: number, e: Encounter, plan: Plan = { ready: false, sprung: false }): boolean {
     const { stats, party, fight } = this;
     const S = stats.level;
     // Campaign totals go by the party's level, and monster totals by the dungeon level.
@@ -412,15 +459,15 @@ export class Campaign {
     }
     fight.hour = this.hours;
     fight.canSurprise = e.wandering;
+    fight.sprung = plan.sprung;
+    fight.forewarned = plan.ready;
     fight.gold = this.gold;
     fight.bag = this.bag;
     fight.scrolls = this.scrolls;
     for (const c of party) {
       for (const t of fight.things(c)) stats.thing.held[t.device.id]!++;
     }
-    // Judged by the party, not the depth: a party that has dropped back does not run from small monsters.
-    const strength = Math.max(level, this.lowestLevel());
-    fight.tooStrong = [topDl(strength), primaryDl(strength)];
+    fight.tooStrong = this.limits(level);
     const outcome = this.options.charmed || this.climbing ? fight.skip() : fight.run(party, e.monsters, this.style, stats, this.log);
     // A summoned creature may win alone. With everyone else dead or turned to stone, that is still the end.
     const won = outcome !== "lost" && party.some((c) => !c.dead && !c.stone);
@@ -580,7 +627,7 @@ export class Campaign {
       for (const x of [...this.scrolls].sort((p, q) => +ownList(b, q) - +ownList(b, p) || q.level - p.level)) {
         const s = SPELLS[x.cast]!;
         // Healing and raising the dead are worth more as scrolls to someone who can read them.
-        const kept = (s.use === "heal" || s.revive !== null || s.cure !== null) && this.party.some((t) => canRead(t, x));
+        const kept = x.made || (s.use === "heal" || s.revive !== null || s.cure !== null) && this.party.some((t) => canRead(t, x));
         const cost = SETTINGS.copyCost * x.level;
         if (kept || !canCopy(b, x) || cost > this.gold) continue;
         this.scrolls.splice(this.scrolls.indexOf(x), 1);
@@ -868,6 +915,17 @@ export class Campaign {
     const hurt = () => this.party.some((c) => mends(c) && c.hp < c.maxHp * SETTINGS.healsBetween);
     this.castHealing(hurt, SETTINGS.healerKeeps);
     if (!(this.party.length < SETTINGS.partySize || this.slotsUsed() >= style.longRestAtSlotsUsed || this.levelWaiting())) this.drinkBetween();
+    if (!this.toTown && this.crafts) {
+      // Back to town whenever someone levels up, and once a level for potions (David).
+      const up = this.levelWaiting();
+      if (up || this.potionsLow()) {
+        this.toTown = true;
+        this.stats.level[up ? "townLevel" : "townPotions"][this.averageLevel()]!++;
+        if (!up) this.potionTrip = this.averageLevel();
+        if (this.log) this.log(`  The party goes back to town ${up ? "to train" : "for potions"}.`);
+        return this.longRest();
+      }
+    }
     for (;;) {
       if (this.party.length < SETTINGS.partySize || this.below(style.longRestBelow, true) || this.slotsUsed() >= style.longRestAtSlotsUsed || this.levelWaiting()) return this.longRest();
       if (!this.below(style.shortRestBelow, false)) return true;
@@ -1214,6 +1272,154 @@ export class Campaign {
     }
   }
 
+  /** A day's charges for magic items. */
+  private refill(c: Character): void {
+    for (const t of c.things) recharge(t, this.dice);
+    for (const item of Object.values(c.worn)) {
+      if (!item) continue;
+      // A Staff of Striking whose last charge went badly is a plain quarterstaff now.
+      if (item.gear.strikes) {
+        if (item.used) {
+          for (const k in c.worn) if (c.worn[k as keyof typeof c.worn] === item) c.worn[k as keyof typeof c.worn] = null;
+          refresh(c);
+          continue;
+        }
+        item.charges = Math.min(10, item.charges + this.dice.d(6) + 4);
+      }
+      item.used = false;
+      for (const t of item.things) recharge(t, this.dice);
+      if (item.gear.coat) item.charges = Math.min(3, item.charges + this.dice.d(3));
+    }
+  }
+
+  // ---- Scrolls and potions made in town (Player's Handbook v3; what to make is David's) ----
+
+  private get crafts(): boolean {
+    return !this.options.charmed && !this.options.without?.includes("crafting");
+  }
+  /** The level at which the party last went to town for potions, the one at which it was last there, and the healing potions it left with. */
+  private potionTrip = 0;
+  private townAt = 0;
+  private stocked = 0;
+  /** Healing potions that are worth a turn to these characters. */
+  private healing(): number {
+    const least = this.goodHeal();
+    return this.bag.filter((p) => potionHeals(p) >= least).length;
+  }
+  private goodHeal(): number {
+    return (SETTINGS.potionShows * this.party.reduce((n, c) => n + c.maxHp, 0)) / this.party.length;
+  }
+  /** The lowest slot that makes a Cure Wounds potion worth having for this party, and that someone here has: 0 if nobody can make one. */
+  private cureSlot(): number {
+    const least = this.goodHeal();
+    for (let slot = 1; slot <= 5; slot++) if (potionHeals({ ...CURE, level: slot }) >= least && this.party.some((c) => canMake(c, CURE.name, slot))) return slot;
+    return 0;
+  }
+  /** Fewer than one healing potion each, and the skill and gold to make more. Once a level. */
+  private potionsLow(): boolean {
+    const level = this.averageLevel();
+    if (this.options.noCharges || this.potionTrip === level || this.party.length < SETTINGS.partySize) return false;
+    const n = this.healing();
+    // Straight after a visit there is nothing new to do about it.
+    if (n >= this.party.length || (this.townAt === level && n >= this.stocked)) return false;
+    const purse = this.gold * SETTINGS.craftShare;
+    const slot = this.cureSlot();
+    return (slot > 0 && POTION_COST[slot]! <= purse) || (POTION_COST[6]! <= purse && this.party.some((c) => canMake(c, HEAL.name, 6)));
+  }
+  /** Up to 14 workdays in town, every caster on one thing at a time: a healing potion for each character, a protective one for each, then scrolls. */
+  private craft(level: number): void {
+    const { stats, dice, party } = this;
+    let purse = Math.floor(this.gold * SETTINGS.craftShare);
+    const workers = party.filter((c) => c.hp > 0 && (c.slotsMax.length > 0 || c.two !== null)).map((c) => ({ c, days: SETTINGS.craftDays }));
+    type Worker = (typeof workers)[number];
+    const pay = (w: Worker, days: number, cost: number, what: string) => {
+      w.days -= days;
+      purse -= cost;
+      this.gold -= cost;
+      this.spent += cost;
+      stats.level.craftSpend[level]! += cost;
+      if (this.log) this.log(`  ${w.c.build.name} makes a ${what} in ${days} days for ${cost} gp`);
+    };
+    const priceOf = (p: Potion) => POTION_COST[p.level]! + materials(SPELLS[p.cast]!);
+    const brew = (w: Worker, p: Potion) => {
+      pay(w, 2 * p.level, priceOf(p), `level ${p.level} potion of ${p.name}`);
+      this.bag.push(p);
+      stats.potion.made[p.id]!++;
+      stats.level[potionHeals(p) ? "madeHeals" : "madeShields"][level]!++;
+    };
+    /** The potion of the highest level that leaves days and gold for the others still wanted. lower: how weak it may be if not. */
+    const next = (list: readonly Potion[], want: number, lower: number): [Worker, Potion] | null => {
+      const able = workers.flatMap((w) => list.filter((p) => 2 * p.level <= w.days && priceOf(p) <= purse && canMake(w.c, p.name, p.level)).map((p) => [w, p] as [Worker, Potion]));
+      if (!able.length) return null;
+      const days = [...new Set(able.map(([w]) => w))].reduce((n, w) => n + w.days, 0) / want;
+      const fair = able.filter(([, p]) => p.level <= lower || (2 * p.level <= days && priceOf(p) <= purse / want));
+      const from = fair.length ? fair : able;
+      const best = fair.length ? Math.max(...from.map(([, p]) => p.level)) : Math.min(...from.map(([, p]) => p.level));
+      return dice.pick(from.filter(([, p]) => p.level === best));
+    };
+    if (!this.options.noCharges) {
+      const least = Math.max(1, this.cureSlot());
+      const cures = [1, 2, 3, 4, 5].filter((slot) => slot >= least).map((slot) => ({ ...CURE, level: slot }));
+      for (let want = party.length - this.healing(); want > 0; want--) {
+        // Heal gives back 70 hit points, far more than anything else for the days it takes.
+        const x = next([HEAL], 1, 6) ?? next(cures, want, least);
+        if (!x) break;
+        brew(...x);
+      }
+      let want = party.length - this.bag.filter(shields).length;
+      for (let bare = party.filter((c) => mageGain(c) >= 2).length - this.bag.filter((p) => p.id === MAGE.id).length; bare > 0 && want > 0; bare--, want--) {
+        const x = next([MAGE], 1, 1);
+        if (!x) break;
+        brew(...x);
+      }
+      for (; want > 0; want--) {
+        const x = next(SHIELDS, want, 1);
+        if (!x) break;
+        brew(...x);
+      }
+    }
+    if (!this.options.without?.includes("scrolls")) {
+      const write = (w: Worker, id: number) => {
+        const s = SPELLS[id]!;
+        pay(w, s.level, SCROLL_COST[s.level]! + materials(s), `scroll of ${s.name}`);
+        this.scrolls.push({ name: s.name, level: s.level, cast: id, made: true });
+        stats.scrollsMade[id]!++;
+        stats.level.madeScrolls[level]!++;
+      };
+      const fits = (w: Worker, id: number, gold: number) => {
+        const s = SPELLS[id]!;
+        return s.level > 0 && s.level <= w.days && SCROLL_COST[s.level]! + materials(s) <= gold && canMake(w.c, s.name, s.level);
+      };
+      const raise = spellByName.get("Revivify")!;
+      const raiser = this.scrolls.some((x) => x.cast === raise) ? undefined : workers.find((w) => fits(w, raise, purse));
+      if (raiser) write(raiser, raise);
+      workers.forEach((w, i) => {
+        // An even share of what is left for each caster.
+        let share = purse / (workers.length - i);
+        for (;;) {
+          const list = w.c.ready.filter((id) => ["attack", "control", "guard", "heal"].includes(SPELLS[id]!.use) && SPELLS[id]!.shelter?.when !== "react" && !SPELLS[id]!.revive && fits(w, id, share));
+          if (!list.length) break;
+          const top = Math.max(...list.map((id) => SPELLS[id]!.level));
+          const before = purse;
+          write(w, dice.pick(list.filter((id) => SPELLS[id]!.level === top)));
+          share -= before - purse;
+        }
+      });
+    }
+    const days = SETTINGS.craftDays - Math.min(SETTINGS.craftDays, ...workers.map((w) => w.days));
+    stats.level.craftDays[level]! += days;
+    this.townAt = level;
+    this.stocked = this.healing();
+    if (!days) return;
+    // Time in town is not time in the dungeon: it is counted apart.
+    this.hours += 24 * days;
+    this.restedAt = this.hours;
+    for (const c of party) {
+      c.weak = Math.max(0, c.weak - days);
+      for (let i = 0; i < days; i++) this.refill(c);
+    }
+  }
+
   private longRest(): boolean {
     // Only one long rest in 24 hours, so the party may have to wait.
     let wait = this.restedAt + SETTINGS.waitAfterLongRest - this.hours;
@@ -1256,22 +1462,7 @@ export class Campaign {
       c.layOnHands = 5 * levelIn(c, "Paladin");
       fillSlots(c);
       if (c.weak > 0) c.weak--;
-      for (const t of c.things) recharge(t, this.dice);
-      for (const item of Object.values(c.worn)) {
-        if (!item) continue;
-        // A Staff of Striking whose last charge went badly is a plain quarterstaff now.
-        if (item.gear.strikes) {
-          if (item.used) {
-            for (const k in c.worn) if (c.worn[k as keyof typeof c.worn] === item) c.worn[k as keyof typeof c.worn] = null;
-            refresh(c);
-            continue;
-          }
-          item.charges = Math.min(10, item.charges + this.dice.d(6) + 4);
-        }
-        item.used = false;
-        for (const t of item.things) recharge(t, this.dice);
-        if (item.gear.coat) item.charges = Math.min(3, item.charges + this.dice.d(3));
-      }
+      this.refill(c);
     }
     this.sicken();
     if (this.party.length === 0) {
@@ -1285,6 +1476,7 @@ export class Campaign {
     const changed = this.missing > 0;
     this.replace();
     if (changed) this.shareOut(this.stash.splice(0));
+    if (town && this.crafts) this.craft(Math.min(this.averageLevel(), 20));
     this.shop(Math.min(level, 20));
     // Town is a full reset, also for anyone just raised or hired. A curse still has to be lifted.
     if (town) for (const c of this.party) {

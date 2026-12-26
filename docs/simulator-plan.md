@@ -92,7 +92,7 @@ The full loop comes first so that speed and the 1 to 20 run are proven early. Re
 - **The town is abstracted.** Armour upgrades can be bought at any time.
 - **Parties are random,** built from a set of base characters.
 - **Resting and wandering monsters:** the rules below. David approved the wandering monster odds.
-- **Gold earned is tracked.** Players cannot buy magic items or potions. Crafting rules will come later.
+- **Gold earned is tracked.** Players cannot buy magic items or potions, but they make potions and scrolls in town (see 2026-12-26 below).
 - **Any monster of the right DL can appear,** including horses and other animals.
 - **Backstab** works only on surprise.
 - **Spell picks are partly random,** so that every combat spell is tested.
@@ -148,7 +148,7 @@ Filled in by Claude, to be confirmed:
 
 David's rule: in 1 fight in 6 the party surprises the monsters, and in 1 fight in 6 the party is surprised. Light and scouting do not matter. This is simpler than the handbook, which gives each side 2 in 6 and says a light ruins any chance of surprising the other side.
 
-**Changed by David, 2026-12-26: surprise is checked for only with wandering monsters.** Nobody is surprised in a room, so Backstab in a room needs an invisible Thief or a blinded enemy.
+**Changed by David, 2026-12-26: surprise is checked for only with wandering monsters.** Nobody is surprised in a room, so Backstab in a room needs an invisible Thief, a blinded enemy, or an ambush after scouting (David, later that day, see below).
 
 The simulator rolls one d6 for each fight with wandering monsters: 1 surprises the monsters, 6 surprises the party.
 
@@ -178,7 +178,7 @@ A party that surprises the monsters gets a bonus round, and then initiative coun
 **Area attacks** (David, used once spells and monster abilities are in):
 
 - A monster's area attack hits two random characters.
-- A character's area attack hits the most dangerous enemy, and has a 50% chance to hit each other enemy.
+- A character's area attack hits the most dangerous enemy and one other for certain, and has a 50% chance to hit each of the rest (changed by David, 2026-12-26: it was 50% for every other enemy).
 
 ## Spells
 

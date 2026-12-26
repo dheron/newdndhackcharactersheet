@@ -18,8 +18,9 @@ export const everyAbility = (part: number) => test(`every ability that is modell
   const dice = new Dice();
   dice.seed(11);
   // Rust and acid need ordinary gear, and hurting some monsters needs magic weapons: half the rounds each.
-  const plain = new Campaign(new Stats(), { startLevel: 12, noItems: true });
-  const magic = new Campaign(new Stats(), { startLevel: 12 });
+  // These campaigns only supply the parties. Without scouting and crafting they are over sooner.
+  const plain = new Campaign(new Stats(), { startLevel: 12, noItems: true, without: ["scouting", "crafting"] });
+  const magic = new Campaign(new Stats(), { startLevel: 12, without: ["scouting", "crafting"] });
   const rounds = (from: number, to: number, monsters: Monster[]) => {
   for (let round = from; round < to; round++)
     for (const m of monsters) {

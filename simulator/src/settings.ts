@@ -74,6 +74,18 @@ export const SETTINGS = {
   heldByEachFront: 2,
   /** One d6 for each fight with wandering monsters, none for rooms (David): 1 the monsters are surprised, 6 the party is (David: 1 in 6 each). */
   surpriseDie: 6,
+  /** A party that has crept up on a room surprises the monsters unless this die shows 1 (David: 5 times in 6). */
+  ambushDie: 6,
+  /** A scouted room would cost the party this share of the hit points it has now: then it walks away this often, and tries an ambush the rest of the time (David). */
+  dreads: 0.5,
+  avoids: 0.5,
+  /** An area takes in its target, one other enemy, and each of the rest this often (David). */
+  areaHits: 0.5,
+  /** Workdays in town each time, and the share of its gold a party spends on scrolls and potions (David). */
+  craftDays: 14,
+  craftShare: 0.5,
+  /** A healing potion that gives back less than this share of someone's hit points is not worth a turn in a fight. */
+  potionShows: 0.15,
   /** Share of spell picks that are random combat spells instead of the build's next priority. */
   randomSpells: 0.5,
   /** Glyphs are only drawn by a party with this many times their price. Not in the docs. */

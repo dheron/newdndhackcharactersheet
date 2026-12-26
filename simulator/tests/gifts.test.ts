@@ -316,11 +316,11 @@ test("scrolls hold spells of the levels in Loot and Magic Item Economy", () => {
 });
 
 const paper = (name: string): Scroll => ({ name, level: SPELLS[spellByName.get(name)!]!.level, cast: spellByName.get(name)! });
-test("only someone who can cast the spell reads the scroll, or a Thief of 10th level", () => {
+test("only a class with the spell on its list reads the scroll, whatever its level, or a Thief of 10th level", () => {
   const dice = seeded(13);
   const fire = paper("Fireball");
   expect(canRead(at(dice, "wizard-blaster", 5), fire)).toBe(true);
-  expect(canRead(at(dice, "wizard-blaster", 4), fire)).toBe(false); // no 3rd level slots yet
+  expect(canRead(at(dice, "wizard-blaster", 1), fire)).toBe(true); // the spell level does not matter (Player's Handbook v3)
   expect(canRead(at(dice, "cleric-war", 9), fire)).toBe(false);
   expect(canRead(at(dice, "fighter-great", 20), fire)).toBe(false);
   expect(canRead(at(dice, "thief-sniper", 9), fire)).toBe(false);

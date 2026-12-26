@@ -312,7 +312,7 @@ export interface Potion { id: number; name: string; level: number; cast: number 
 /** Spells for one creature (Potion Making) that do something for whoever drinks them in a fight. */
 export const POTIONS: Potion[] = [
   "Cure Wounds", "False Life", "Heroism", "Mage Armor", "Protection from Evil and Good", "Shield of Faith",
-  "Barkskin", "Blur", "Lesser Restoration", "Mirror Image", "Haste", "Death Ward", "Fire Shield", "Greater Invisibility", "Stoneskin", "Heal", "Regenerate", "Foresight",
+  "Barkskin", "Blur", "Lesser Restoration", "Mirror Image", "Haste", "Death Ward", "Fire Shield", "Greater Invisibility", "Stoneskin", "Heal", "Regenerate", "Foresight", "Protection from Energy", "Freedom of Movement",
 ].map((name, id) => {
   const over: Partial<Spell> = name === "Regenerate" ? { heal: { n: 4, s: 8, flat: 15, up: 0, upFlat: 0, all: false, full: false } } : {};
   return { id, name, level: SPELLS[spellByName.get(name)!]!.level, cast: from(name, over, { potion: true }) };

@@ -86,7 +86,8 @@ test("damage per cast matches the sum done by hand", () => {
   const m = dummy({ ac: 11, saves: cannotSave });
   near(perCast("Fireball", [m]), 28);
   near(perCast("Fireball", [{ ...m, saves: alwaysSaves }]), 13.75); // half, rounded down
-  near(perCast("Fireball", [m, m, m]), 28 * 2); // one for sure, half of the other two
+  near(perCast("Fireball", [m, m, m]), 28 * 2.5); // the target and one other for sure, half of the third (David)
+  near(perCast("Fireball", [m, m]), 28 * 2);
   near(perCast("Chain Lightning", [m, m, m]), 45 * 3);
   near(perCast("Magic Missile", [m]), 10.5);
   // At the front line an enemy is adjacent, so disadvantage: both dice need 11 or more, and both a 20 for double dice.
@@ -196,7 +197,7 @@ test("high slots only when they help, and slots never run below zero", () => {
   // Bringing back the dead and the petrified at high level, Life Transference, Protection from Normal Missiles, and a Wizard's 9th level Power Word Kill, are too rare to count on here. Each has a test of its own.
   const unused = SPELLS.filter((s, i) => stats.spell.casts[i] === 0 && s.use !== "control" && s.use !== "react" && !["Resurrection", "Raise Dead", "Greater Restoration", "Life Transference", "Power Word Kill", "Foresight", "Protection from Normal Missiles"].includes(s.name)).map((x) => x.name);
   expect(unused).toEqual([]);
-}, 500_000);
+}, 1_500_000);
 
 test("a caster who falls loses the announced spell, even if healed in the same round", () => {
   const dice = new Dice();

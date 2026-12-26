@@ -10,7 +10,8 @@ import { CASTS, SPELLS } from "./spells";
 
 export const LEVEL_FIELDS = [
   "reached", "ended", "rooms", "hours", "shortRests", "longRests", "roomFights", "wanderFights", "fled", "rounds",
-  "downs", "deaths", "wipes", "monsterXp", "treasureXp", "coins", "itemValue", "armourSpend", "weaponSpend", "armourBought", "raiseSpend", "restDice", "restHp", "items", "unspent", "depth", "shallow",
+  "downs", "deaths", "wipes", "monsterXp", "treasureXp", "coins", "itemValue", "armourSpend", "weaponSpend", "armourBought", "raiseSpend", "restDice", "restHp", "items", "unspent", "depth", "shallow", "townLevel", "townPotions", "craftDays", "craftSpend", "madeHeals", "madeShields", "madeScrolls",
+  "scouted", "seen", "avoided", "crept",
 ] as const;
 export type LevelField = (typeof LEVEL_FIELDS)[number];
 export const MONSTER_FIELDS = ["fights", "count", "killed", "damage", "downs", "deaths", "wipes",
@@ -32,7 +33,7 @@ export type GearField = (typeof GEAR_FIELDS)[number];
 export const THING_FIELDS = ["found", "held", "uses", "gone"] as const;
 export type ThingField = (typeof THING_FIELDS)[number];
 /** woke: characters brought back up from 0 hit points. */
-export const POTION_FIELDS = ["found", "drunk", "woke"] as const;
+export const POTION_FIELDS = ["found", "made", "drunk", "woke"] as const;
 export type PotionField = (typeof POTION_FIELDS)[number];
 
 /** Wild Shape, by form. taken: times. broken: times it fell to 0 hit points. soaked: damage it took. */
@@ -132,6 +133,10 @@ export class Stats {
   dullScrolls = 0;
   scrollsRead = new Array<number>(SPELLS.length).fill(0);
   scrollsCopied = 0;
+  /** Scrolls the party wrote, by spell. */
+  scrollsMade = new Array<number>(SPELLS.length).fill(0);
+  /** Spells cast before going into a scouted room. */
+  braced = 0;
   copyFailed = 0;
   /** Turned to stone or left mindless, and how many never came back. Cursed, and cured. */
   stoned = 0;
