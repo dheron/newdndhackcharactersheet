@@ -34,7 +34,7 @@ export interface Failure {
 }
 export interface Result { outcome: "finished" | "wiped" | "stalled"; level: number; failure: Failure | null }
 /** One fight, for the outlier check. */
-export interface Seen { level: number; e: Encounter; hp: number; outcome: string; deaths: number; party: Character[] }
+export interface Seen { level: number; e: Encounter; hp: number; outcome: string; /** Has the party had a turn? */ acted: boolean; deaths: number; party: Character[] }
 export interface Options {
   /** The party plays up from level 1 to this level, winning every fight untouched, and only then fights for real. For testing high levels. */
   startLevel?: number;
@@ -419,7 +419,7 @@ export class Campaign {
     const outcome = this.options.charmed || this.climbing ? fight.skip() : fight.run(party, e.monsters, this.style, stats, this.log);
     // A summoned creature may win alone. With everyone else dead or turned to stone, that is still the end.
     const won = outcome !== "lost" && party.some((c) => !c.dead && !c.stone);
-    this.watch?.({ level, e, hp: hp / max, outcome, deaths: fight.deaths, party });
+    this.watch?.({ level, e, hp: hp / max, outcome: won ? outcome : "lost", acted: fight.acted, deaths: fight.deaths, party });
     S.raiseSpend[at]! += this.gold - fight.gold;
     this.spent += this.gold - fight.gold;
     this.gold = fight.gold;

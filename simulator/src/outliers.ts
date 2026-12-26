@@ -10,8 +10,9 @@ import { SPELLS, spellByName } from "./spells";
 /** Fights, parties wiped out, parties that ran, and characters lost by parties that were not wiped out. */
 type Count = [fights: number, wiped: number, fled: number, deaths: number];
 type Table = Map<string, Count>;
-export interface Tables { monster: Table; fighter: Table; party: Table; spell: Table }
-export const tables = (): Tables => ({ monster: new Map(), fighter: new Map(), party: new Map(), spell: new Map() });
+/** follower: by the followers of a boss. first: wiped here means before the party's first turn. */
+export interface Tables { monster: Table; follower: Table; first: Table; fighter: Table; party: Table; spell: Table }
+export const tables = (): Tables => ({ monster: new Map(), follower: new Map(), first: new Map(), fighter: new Map(), party: new Map(), spell: new Map() });
 
 function bump(t: Table, key: string, v: Count): void {
   const a = t.get(key);
@@ -19,17 +20,19 @@ function bump(t: Table, key: string, v: Count): void {
   else for (let i = 0; i < 4; i++) a[i]! += v[i]!;
 }
 export function merge(to: Tables, from: Tables): Tables {
-  for (const k of ["monster", "fighter", "party", "spell"] as const) for (const [key, v] of from[k]) bump(to[k], key, v);
+  for (const k of ["monster", "follower", "first", "fighter", "party", "spell"] as const) for (const [key, v] of from[k]) bump(to[k], key, v);
   return to;
 }
 const CLASSES = ["Fighter", "Barbarian", "Paladin", "Ranger", "Cleric", "Druid", "Wizard", "Bard", "Thief"];
 
 /** Writes down one fight. The last part of each key is the thing, and the rest is the situation. */
-export function note(t: Tables, { level, e, hp, outcome, deaths, party }: Seen): void {
+export function note(t: Tables, { level, e, hp, outcome, acted, deaths, party }: Seen): void {
   const lost = outcome === "lost";
   const v: Count = [1, lost ? 1 : 0, outcome === "fled" ? 1 : 0, lost ? 0 : deaths];
   const place = `${level}|${e.kind}|${e.slot}|${hp < 0.5 ? 0 : hp < 0.8 ? 1 : 2}|${party.length}`;
   bump(t.monster, `${place}|${e.monsters[0]!.name}`, v);
+  bump(t.first, `${place}|${e.monsters[0]!.name}`, [1, lost && !acted ? 1 : 0, 0, 0]);
+  if (e.kind === 2) bump(t.follower, `${place}|${e.monsters.at(-1)!.name}`, v);
   if (party.length === 4) for (const k of CLASSES) bump(t.party, `${place}|${k}|${party.some((c) => c.classes.includes(k as never)) ? "with" : "without"}`, v);
   for (const c of party) {
     bump(t.fighter, `${place}|${c.classes.join("/")}`, [1, lost ? 1 : 0, 0, !lost && c.dead ? 1 : 0]);
@@ -118,6 +121,11 @@ export function describe(t: Tables, total: number): string {
     out.push(`## Changed for this run`, table(["Monster", "DL", "Fights", "Wiped", "Against others", "Ran", "Against others", "Dead per 100 fights", "Against others"], monsters.filter((f) => CHANGES[f.name]).map((f) => [f.name, dl.get(f.name)!, f.seen[0], share(f, 1), x(times(f, 1)), share(f, 2), x(times(f, 2)), ((100 * f.seen[3]) / f.seen[0]).toFixed(0), x(times(f, 3))])));
   }
   out.push("## Monsters that wipe out parties", table(["Monster", "DL", "Fights", "Wiped", "Against others", "Of all wipes"], top(1, 20).map((f) => [...row(f, 1), `${((100 * f.seen[1]) / all[1]).toFixed(1)}%`])));
+  const pick = (list: Found[], n: number) => list.filter((f) => f.seen[0] >= 200 && f.seen[1] >= 20 && sure(f, 1) > 4 && times(f, 1) > 1.3).sort((a, b) => sure(b, 1) - sure(a, 1)).slice(0, n);
+  const first = compare(t.first);
+  const early = first.reduce((n, f) => n + f.seen[1], 0);
+  out.push("## Monsters that wipe out parties before their first turn", `${early} parties, ${((100 * early) / all[1]).toFixed(0)}% of all wipes, never had a turn.`, table(["Monster", "DL", "Fights", "Wiped before a turn", "Against others", "Of these wipes"], pick(first, 20).map((f) => [f.name, dl.get(f.name)!, f.seen[0], share(f, 1), x(times(f, 1)), `${((100 * f.seen[1]) / early).toFixed(1)}%`])));
+  out.push("## Followers that wipe out parties", "Against other followers of a boss in the same place.", table(["Monster", "DL", "Fights", "Wiped", "Against others"], pick(compare(t.follower), 15).map((f) => row(f, 1))));
   out.push("## Monsters that kill characters without wiping out the party", table(["Monster", "DL", "Fights", "Dead per 100 fights", "Against others"], top(3, 15).map((f) => row(f, 3))));
   out.push("## Monsters that parties run from", table(["Monster", "DL", "Fights", "Ran", "Against others"], top(2, 15).map((f) => row(f, 2))));
   const per = (f: Found) => [share(f, 1), x(times(f, 1)), share(f, 2), x(times(f, 2)), ((100 * f.seen[3]) / f.seen[0]).toFixed(0), x(times(f, 3))];

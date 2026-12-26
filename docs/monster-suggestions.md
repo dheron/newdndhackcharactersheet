@@ -17,7 +17,7 @@ These two lines are from 5,000 campaigns each.
 
 - **Gelatinous Cube** is DL 6 and **Ankheg** DL 4. The simulator uses these from `simulator/data/rulings.json` until the Monster Manual has them. At DL 6 the Cube wipes out 3.4% of parties (x1.8), and at DL 4 the Ankheg 0.7% (x0.7).
 - **Archmage** is DL 9, also in `rulings.json`.
-- **Court Wizard** and **Hedge Wizard**: David is changing them. The figures here are for the versions in the manual now.
+- **Court Wizard** and **Hedge Wizard**: still as they are in the manual. An earlier version of this page wrongly said that David was changing them.
 - **Hold Person** from a higher slot takes more targets, as its Higher line says. Monsters keep casting it that way.
 - **Priest** at caster level 4: 0.8% (x4.5) at DL 2, against 7.3% before.
 - **Basilisk**: the suggested DL 9 is withdrawn. 95% of its wipes come when the party is surprised and cannot look away. Otherwise it is fair at DL 6.

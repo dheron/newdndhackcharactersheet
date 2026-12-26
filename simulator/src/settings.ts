@@ -7,6 +7,8 @@ export const SETTINGS = {
   fleesBeforeDropping: 2,
   /** The monsters in data/groups.json come in numbers only this many steps of DL below the Primary DL or lower. (David) */
   rareBelow: 2,
+  /** From this dungeon level those of them that hold, paralyze or petrify never come in numbers: one alone, or as a boss, still does. (David) */
+  rareAloneFrom: 8,
   /** From this dungeon level most groups are many weaker monsters, and every boss has weaker followers (approved by David). */
   hordesFrom: 8,
   /** Share of groups from that level that stay strong (approved by David). */

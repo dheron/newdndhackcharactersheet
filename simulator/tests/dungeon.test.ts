@@ -112,24 +112,30 @@ test("from dungeon level 8 most groups are many weaker monsters, and bosses have
   }
 });
 
-test("monsters that hold or petrify come in numbers only two steps below the Primary DL", () => {
+test("monsters that hold or petrify come in numbers only two steps below the Primary DL, and never from dungeon level 8", () => {
   dice.seed(4);
   const steps = [...new Set(MONSTERS.map((m) => m.dl))].sort((a, b) => a - b);
   for (const n of groups.rare) expect(MONSTERS.some((m) => m.name === n), n).toBe(true);
   const near = { alone: 0, many: 0 };
   let far = 0;
+  let deep = 0;
   for (let level = 1; level <= 12; level++) for (let i = 0; i < 6000; i++) {
     const e = rollEncounter(level, (i % 3) as FightKind, false, false, dice);
     const count = new Map<string, number>();
     for (const m of e.monsters) count.set(m.name, (count.get(m.name) ?? 0) + 1);
     for (const m of new Set(e.monsters)) if (groups.rare.includes(m.name)) {
       const below = steps.indexOf(primaryDl(level)) - steps.indexOf(m.dl);
-      if (count.get(m.name) === 1) near.alone += below < 2 ? 1 : 0;
+      if (level >= 8) {
+        // Alone, or the boss.
+        expect(count.get(m.name), `${m.name} at ${level}`).toBe(1);
+        deep++;
+      } else if (count.get(m.name) === 1) near.alone += below < 2 ? 1 : 0;
       else if (below < 2) near.many++;
       else far++;
     }
   }
   expect(near.many).toBe(0);
+  expect(deep).toBeGreaterThan(100);
   expect(near.alone).toBeGreaterThan(500);
   expect(far).toBeGreaterThan(500);
 });

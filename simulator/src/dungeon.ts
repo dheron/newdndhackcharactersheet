@@ -39,7 +39,7 @@ const listAt = (dl: number): Monster[] => {
 };
 /** Monsters of this DL that may come in numbers at this dungeon level. Can be none. */
 const crowdAt = (level: number, dl: number): Monster[] =>
-  (STEPS.indexOf(grid[level]![PRIMARY]!) - STEPS.indexOf(dl) < SETTINGS.rareBelow ? COMMON : MANY).get(dl) ?? [];
+  (level >= SETTINGS.rareAloneFrom || STEPS.indexOf(grid[level]![PRIMARY]!) - STEPS.indexOf(dl) < SETTINGS.rareBelow ? COMMON : MANY).get(dl) ?? [];
 /** Followers for a boss: of this DL, or of the nearest DL below that has any (the step down is Claude's). */
 function followers(level: number, dl: number): Monster[] {
   for (let i = STEPS.indexOf(dl); i >= 0; i--) {

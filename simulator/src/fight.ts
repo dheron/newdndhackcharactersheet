@@ -49,6 +49,8 @@ export class Fight extends MonsterSide {
   private readonly turning: Character[] = [];
   /** Left behind inside a monster or on another plane, so nobody can reach what they carry. */
   readonly beyond: Character[] = [];
+  /** Has the party had a turn? */
+  acted = false;
   /** Is surprise checked for? Only with wandering monsters (David). The campaign sets it. */
   canSurprise = true;
   /** This is the party's first turn against surprised monsters, so Backstab works. */
@@ -62,7 +64,7 @@ export class Fight extends MonsterSide {
   skip(): Outcome {
     this.rounds = this.downs = this.deaths = 0;
     this.left.length = this.beyond.length = 0;
-    this.surprised = this.ambush = false;
+    this.surprised = this.ambush = this.acted = false;
     return "won";
   }
 
@@ -156,6 +158,7 @@ export class Fight extends MonsterSide {
     this.picky = monsters.some((m) => m.guard !== null);
     this.stumped = false;
     this.fresh = true;
+    this.acted = false;
     const luck = this.canSurprise ? dice.d(SETTINGS.surpriseDie) : 0;
     this.ambush = luck === 1;
     this.surprised = luck === SETTINGS.surpriseDie;
@@ -234,6 +237,7 @@ export class Fight extends MonsterSide {
   }
 
   private partySide(party: Character[], style: Style, stats: Stats, log: Log): Outcome | null {
+    this.acted = true;
     this.sweep();
     for (const c of party) {
       c.shieldUp = 0;
