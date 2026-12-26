@@ -1,0 +1,83 @@
+{
+ "Harpy": {
+  "dl": 6
+ },
+ "Archpriest": {
+  "dl": 13
+ },
+ "Templar": {
+  "dl": 6
+ },
+ "Treant": {
+  "dl": 14
+ },
+ "Owlbear": {
+  "dl": 7
+ },
+ "Cave Bear": {
+  "dl": 6
+ },
+ "Triceratops": {
+  "dl": 10
+ },
+ "Elephant": {
+  "dl": 8
+ },
+ "Rhinoceros": {
+  "dl": 6
+ },
+ "Giant Scorpion": {
+  "dl": 7
+ },
+ "Minotaur": {
+  "dl": 7
+ },
+ "Ghast": {
+  "dl": 4
+ },
+ "Intellect Devourer": {
+  "dl": 5
+ },
+ "Gorgon": {
+  "dl": 10
+ },
+ "Banshee": {
+  "dl": 5
+ },
+ "War Priest": {
+  "dl": 7
+ },
+ "Legendary Mage": {
+  "dl": 11
+ },
+ "Mind Flayer": {
+  "dl": 11
+ },
+ "Cockatrice": {
+  "dl": 3
+ },
+ "Fog Giant": {
+  "dl": 11
+ },
+ "Fire Giant Dreadnought": {
+  "dl": 14
+ },
+ "Bullywug": {
+  "dl": 0.5
+ },
+ "Svirfneblin": {
+  "dl": 1
+ },
+ "Grell": {
+  "dl": 5
+ },
+ "Mummy": {
+  "dl": 6
+ },
+ "Deinonychus": {
+  "dl": 5
+ },
+ "Priest": {
+  "dl": 3
+ }
+}
