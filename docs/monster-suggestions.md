@@ -48,7 +48,7 @@ These two lines are from 5,000 campaigns each.
 | War Priest | 6 | 7 | 1.4% (x2.7) | 0.6% (x4.7) |
 | Fire Giant Dreadnought | 13 | 14 | 2.2% (x1.5) | 1.6% (x0.8) |
 
-Also moved in the same trial, for a smaller problem (groups, followers, or killing single characters): Cockatrice (to 3), Bullywug (to 0.5), Svirfneblin (to 1), Grell (to 5), Mummy (to 6), Deinonychus (to 5), Priest (to 3). The Treant was in it too, at DL 14, but see below. Because everything moved at once, a monster's "against others" also changes when its neighbours leave: the Ankheg, Carrion Crawler and High Priest stand out more at their DLs in the trial only for that reason.
+Also moved in the same trial, for a smaller problem (groups, followers, or killing single characters): Cockatrice (to 3), Bullywug (to 0.5), Svirfneblin (to 1), Grell (to 5), Mummy (to 6), Deinonychus (to 5), Priest (to 3). The Treant was in it too, at DL 14, but see below. Because everything moved at once, a monster's "against others" also changes when its neighbours leave: the Ankheg, Carrion Crawler and High Priest stand out more at their DLs in the trial, probably for that reason (not tested).
 
 - **Treant:** no new DL needed. Animate Trees needs trees within 60 ft, and the simulator always supplies two. Without them it wipes out 1.0% (x0.9) at DL 12, against 5.7% (x2.3) with them (15,000 campaigns).
 - **Harpy:** the only one that is also deadly alone: 2.3% (x16.7).
