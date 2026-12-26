@@ -1,0 +1,185 @@
+{
+ "Black Bear": {
+  "options": [
+   [
+    {
+     "count": 2,
+     "name": "rend",
+     "hit": 3,
+     "ranged": false,
+     "dice": [
+      [
+       1,
+       6
+      ]
+     ],
+     "flat": 0
+    }
+   ]
+  ],
+  "str": 14
+ },
+ "Brown Bear": {
+  "options": [
+   [
+    {
+     "count": 1,
+     "name": "bite",
+     "hit": 4,
+     "ranged": false,
+     "dice": [
+      [
+       1,
+       6
+      ]
+     ],
+     "flat": 2
+    },
+    {
+     "count": 1,
+     "name": "claw",
+     "hit": 4,
+     "ranged": false,
+     "dice": [
+      [
+       1,
+       6
+      ]
+     ],
+     "flat": 2
+    }
+   ]
+  ],
+  "str": 16
+ },
+ "Cave Bear": {
+  "options": [
+   [
+    {
+     "count": 2,
+     "name": "rend",
+     "hit": 7,
+     "ranged": false,
+     "dice": [
+      [
+       1,
+       8
+      ]
+     ],
+     "flat": 5
+    }
+   ]
+  ],
+  "str": 18
+ },
+ "Owlbear": {
+  "hp": 43,
+  "options": [
+   [
+    {
+     "count": 2,
+     "name": "claw",
+     "hit": 8,
+     "ranged": false,
+     "dice": [
+      [
+       1,
+       6
+      ]
+     ],
+     "flat": 5
+    },
+    {
+     "count": 1,
+     "name": "beak",
+     "hit": 8,
+     "ranged": false,
+     "dice": [
+      [
+       1,
+       8
+      ]
+     ],
+     "flat": 5
+    }
+   ]
+  ],
+  "str": 18
+ },
+ "Ghast": {
+  "options": [
+   [
+    {
+     "count": 1,
+     "name": "bite",
+     "hit": 4,
+     "ranged": false,
+     "dice": [
+      [
+       2,
+       6
+      ]
+     ],
+     "flat": 0
+    },
+    {
+     "count": 1,
+     "name": "claw",
+     "hit": 4,
+     "ranged": false,
+     "dice": [
+      [
+       1,
+       6
+      ]
+     ],
+     "flat": 0
+    }
+   ]
+  ],
+  "str": 14
+ },
+ "Triceratops": {
+  "options": [
+   [
+    {
+     "count": 2,
+     "name": "gore",
+     "hit": 11,
+     "ranged": false,
+     "dice": [
+      [
+       2,
+       12
+      ]
+     ],
+     "flat": 8
+    },
+    {
+     "count": 1,
+     "name": "bite",
+     "hit": 11,
+     "ranged": false,
+     "dice": [
+      [
+       1,
+       8
+      ]
+     ],
+     "flat": 8
+    }
+   ]
+  ],
+  "abilities": {
+   "Trample": {
+    "dmg": [
+     4,
+     10,
+     8,
+     "bludgeoning"
+    ]
+   }
+  },
+  "str": 20
+ }
+}

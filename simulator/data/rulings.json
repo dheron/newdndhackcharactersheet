@@ -1,5 +1,9 @@
 {
   "Gelatinous Cube": { "dl": 6 },
   "Ankheg": { "dl": 4 },
-  "Archmage": { "dl": 9 }
+  "Archmage": { "dl": 9 },
+  "Templar": { "dl": 6 },
+  "Archpriest": { "dl": 13 },
+  "Banshee": { "dl": 5 },
+  "Treant": { "dl": 14 }
 }

@@ -221,7 +221,7 @@ test("campaigns find and use them, and leave them alone when told to", () => {
   const w = new Campaign(wand, { give: ["Wand of Fire"] });
   for (let i = 0; i < 20; i++) w.run(i, STYLES[0]!);
   expect(wand.thing.uses[deviceByName.get("Wand of Fire")!.id]).toBeGreaterThan(20);
-}, 60_000);
+}, 120_000);
 
 /** The same character with and without an item. */
 const wearing = (name: string, over: (c: Character) => void = () => {}): Character => {

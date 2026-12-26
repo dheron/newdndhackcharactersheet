@@ -53,6 +53,8 @@ Plan: [`docs/development-plan.md`](docs/development-plan.md).
 
 DL audit (is DL a good measure of danger): [`docs/dl-audit.md`](docs/dl-audit.md). Why campaigns fail from level 10: [`docs/high-level-failures.md`](docs/high-level-failures.md). Damage by DL, and weaker monsters in numbers: [`docs/damage-by-dl.md`](docs/damage-by-dl.md).
 
+Damage of the monsters that wipe out parties before they can act, by DL and family: [`docs/alpha-strikers.md`](docs/alpha-strikers.md).
+
 Dungeon simulator (a separate app in `simulator/`): built, with base characters and results awaiting David's review. [`docs/simulator-plan.md`](docs/simulator-plan.md) has the rules decisions and results, [`simulator/README.md`](simulator/README.md) how to run it. It runs on any computer with Node 22 or later, after `npm ci`.
 
 - `npm run sim`: 10,000 campaigns, about a minute, and `simulator/results/report.html`.

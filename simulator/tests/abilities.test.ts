@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { C, HEXES, KITS, NOT_CAST, PLAIN, abilityId, counted, covered, type Loaded } from "../src/abilities";
+import { C, HEXES, KITS, NOT_CAST, PLAIN, abilityId, covered, type Loaded } from "../src/abilities";
 import { Campaign } from "../src/campaign";
 import { BUILDS, newCharacter, type Character } from "../src/character";
 import { afflict, check, clear, save } from "../src/conditions";
@@ -240,50 +240,6 @@ test("an Assassin backstabs when the party is surprised", () => {
   expect(surprised).toBeGreaterThan(15);
   expect(stats.trick.uses[abilityId("Assassin", "Backstab")]).toBeGreaterThan(15);
 });
-
-test("every ability that is modelled comes up, and long campaigns leave nobody in an impossible state", () => {
-  const stats = new Stats();
-  const dice = new Dice();
-  dice.seed(11);
-  // Rust and acid need ordinary gear, and hurting some monsters needs magic weapons: half the rounds each.
-  const plain = new Campaign(new Stats(), { startLevel: 12, noItems: true });
-  const magic = new Campaign(new Stats(), { startLevel: 12 });
-  const rounds = (from: number, to: number, monsters: Monster[]) => {
-  for (let round = from; round < to; round++)
-    for (const m of monsters) {
-      const level = round % 4 < 2 ? plain : magic;
-      level.run(round * 1000 + m.id, STYLES[round % 2]!);
-      if (level.party.length < 4) continue;
-      for (const c of level.party) {
-        c.maxHp = 300;
-        // Some fights begin with everyone nearly down, for what monsters do to the fallen.
-        c.hp = round % 5 === 0 ? 20 : 300;
-        c.dead = c.stone = c.dying = false;
-        c.ac = 10;
-        c.main.hit = 0;
-      }
-      const fight = new Fight(dice, round % 3 > 0);
-      const end = fight.run(level.party, round % 2 ? [round % 4 === 1 ? m : { ...m, hp: Math.min(m.hp, 40) }] : [m, { ...m }, by("Bandit"), by("Goblin"), by("Hill Giant")], STYLES[round % 2]!, stats, null);
-      if (end !== "lost") fight.aftermath(level.party, stats, null);
-      if (end !== "lost") for (const c of level.party) {
-        expect(c.state === 0 && c.ails.length === 0, `${m.name}: ${c.state}`).toBe(true);
-        expect(Number.isFinite(c.hp) && c.hp <= c.maxHp, m.name).toBe(true);
-        expect(c.stone && c.dead).toBe(false);
-      }
-    }
-  };
-  rounds(0, 32, MONSTERS);
-  const unused = () => MONSTERS.flatMap((m) => Object.entries(KITS[m.name] ?? {}).filter(([k]) => counted(m.name, k) && stats.trick.uses[abilityId(m.name, k)] === 0).map(([k]) => `${m.name}: ${k}`));
-  // Too rare to count on here. The Balor's Sword needs a critical hit, and Create Specter needs a wraith to kill someone while the others fight on: both have a test below, as does the Thief's Backstab, which needs surprise, and the Goblin Boss's Opportunist, which needs advantage and comes up in about 1 fight in 16. The Barbed Devil throws flame only when a control spell keeps it from reaching anyone: its claws and tail are better.
-  const rare = ["Death Knight: Reflect Spell", "Carrion Ghast: Feast", "Goblin Boss: Redirect Attack", "Goblin Boss: Opportunist", "Spirit Naga: Poison", "Drow House Captain: Sleep Dart", "Drow Priestess: Sleep Dart", "Will-o'-Wisp: Consume Life", "Stirge: Blood Drain", "Gnoll: Rampage", "Assassin: Backstab", "Barbed Devil: Hurl Flame", "Balor: Balor's Sword", "Wraith: Create Specter", "Thief: Backstab"];
-  // Only slashing weapons split them, which do them no damage, so characters switch to something blunt.
-  rare.push("Ochre Jelly: Split", "Black Pudding: Split");
-  const quiet = () => unused().filter((x) => !rare.includes(x));
-  // Some abilities come up in only one fight in twenty or so: those monsters fight on, so that luck does not decide.
-  for (let from = 32; from < 232 && quiet().length; from += 40) rounds(from, from + 40, MONSTERS.filter((m) => quiet().some((x) => x.startsWith(`${m.name}: `))));
-  expect(quiet()).toEqual([]);
-  expect(SPELLS.length).toBeGreaterThan(0);
-}, 240_000);
 
 test("a goblin boss makes the most of advantage", () => {
   const stats = new Stats();

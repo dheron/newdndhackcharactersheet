@@ -15,6 +15,7 @@ These two lines are from 5,000 campaigns each.
 
 ## Decided or in hand (David)
 
+- **2026-12-26:** Templar is DL 6, Archpriest DL 13, Banshee DL 5, and Treant DL 14 (David said to raise it; the number is Claude's, from the trial below). All are in `rulings.json`. The Treant keeps its trees. Templars never come in numbers, in a group or as followers. The other suggested DLs in the table of outsized danger were turned down: Harpy, Intellect Devourer, Gorgon, Owlbear and Triceratops stay. Damage of the hardest hitters is looked at in `docs/alpha-strikers.md`.
 - **Gelatinous Cube** is DL 6 and **Ankheg** DL 4. The simulator uses these from `simulator/data/rulings.json` until the Monster Manual has them. At DL 6 the Cube wipes out 3.4% of parties (x1.8), and at DL 4 the Ankheg 0.7% (x0.7).
 - **Archmage** is DL 9, also in `rulings.json`.
 - **Court Wizard** and **Hedge Wizard**: still as they are in the manual. An earlier version of this page wrongly said that David was changing them.
@@ -50,7 +51,7 @@ These two lines are from 5,000 campaigns each.
 
 Also moved in the same trial, for a smaller problem (groups, followers, or killing single characters): Cockatrice (to 3), Bullywug (to 0.5), Svirfneblin (to 1), Grell (to 5), Mummy (to 6), Deinonychus (to 5), Priest (to 3). The Treant was in it too, at DL 14, but see below. Because everything moved at once, a monster's "against others" also changes when its neighbours leave: the Ankheg, Carrion Crawler and High Priest stand out more at their DLs in the trial, probably for that reason (not tested).
 
-- **Treant:** no new DL needed. Animate Trees needs trees within 60 ft, and the simulator always supplies two. Without them it wipes out 1.0% (x0.9) at DL 12, against 5.7% (x2.3) with them (15,000 campaigns).
+- **Treant** (now DL 14, with its trees: David). Animate Trees needs trees within 60 ft, and the simulator always supplies two. Without them it wipes out 1.0% (x0.9) at DL 12, against 5.7% (x2.3) with them (15,000 campaigns).
 - **Harpy:** the only one that is also deadly alone: 2.3% (x16.7).
 - **Templar:** 20.1% (x12.0) in groups, 0.2% alone. As followers 15.6% (x12.9). This is below dungeon level 8, where it may still come in numbers.
 - **Before the party's first turn:** 58% of all wipes. The most by number: Triceratops 6.1%, Fire Giant Dreadnought 5.1%, Fog Giant 4.8%, Champion 3.9%, Elephant 3.0%, Cave Bear 2.8%.
