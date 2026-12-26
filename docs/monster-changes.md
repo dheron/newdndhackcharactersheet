@@ -10,7 +10,7 @@ The changes before these were published on 2026-12-26 and are imported.
 
 | Monster | DL now | New DL | Attack bonus | Saves | XP | Gold |
 |---|---|---|---|---|---|---|
-| Drow Priestess | 8 | **5** | melee +5, dagger +6, hand crossbow +6 | 14/12/13/15/10 | 500 | 850 |
+| Drow Priestess | 8 | **6** | melee +6, dagger +7, hand crossbow +7 | 14/11/13/15/10 | 700 | 1,150 |
 | Cult Leader | 8 | **6** | +6 | 14/11/13/15/10 | 700 | 1,150 |
 | Druid | 6 | **4** | +4 | 15/12/14/16/11 | 350 | 600 |
 | Phantom Warrior | 4 | **3** | +5 (same) | 13/17/13/15/17 | 250 | 400 |

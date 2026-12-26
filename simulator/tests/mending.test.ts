@@ -9,7 +9,7 @@ import { STYLES } from "../src/settings";
 import { CASTS as SPELLS, spellByName } from "../src/spells";
 import { Stats } from "../src/stats";
 
-type Inside = { party: Character[]; bag: Potion[]; hoard: number; roomsSince: number; recover(): boolean };
+type Inside = { party: Character[]; bag: Potion[]; scrolls: unknown[]; hoard: number; roomsSince: number; recover(): boolean };
 const cure = spellByName.get("Cure Wounds")!;
 const line = (id: string) => BUILDS.findIndex((b) => b.id === id);
 const LINE = ["cleric-war", "fighter-great", "fighter-great", "fighter-great"].map(line);
@@ -34,6 +34,7 @@ function party(share: number, ready: number[], style = 0) {
   healer.slotsMax = [8, 0, 0];
   x.party[1]!.hp = Math.floor(40 * share);
   x.bag = [];
+  x.scrolls = [];
   x.hoard = 0;
   const rests = () => sum([...stats.level.shortRests]) + sum([...stats.level.longRests]);
   const before = rests();
