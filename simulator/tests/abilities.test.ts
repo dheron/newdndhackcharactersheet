@@ -501,6 +501,6 @@ test("the monsters David added on 2026-12-25", () => {
   expect(used(slave.stats, "Aboleth", "Enslave")).toBe(1);
   expect(used(slave.stats, "Aboleth", "Legendary Actions")).toBeGreaterThan(300);
   expect(slave.stats.trick.turns[abilityId("Aboleth", "Enslave")]!).toBeGreaterThan(400);
-  // The Champion's extra 2d8 is not in its attack line twice.
-  expect(by("Champion").melee!.attacks[0]!.dice).toEqual([[2, 8]]);
+  // The Champion's extra 2d6 is not in its attack line too (3d6 and 2d6 are David's, 2026-12-26).
+  expect(by("Champion").melee!.attacks[0]!.dice).toEqual([[3, 6]]);
 });

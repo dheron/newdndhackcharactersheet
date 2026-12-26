@@ -16,7 +16,6 @@ These are changes to published monsters, decided by David in the simulator proje
 | Templar | 4 | 6 |
 | Archmage | 7 | 9 |
 | Archpriest | 11 | 13 |
-| Rhinoceros | 5 | 4 (follows from the smaller gore below) |
 | Treant | 12 | 14 |
 
 Saves, XP and gold follow the new DL.
@@ -32,11 +31,11 @@ Saves, XP and gold follow the new DL.
 | Minotaur | Charge deals an extra 3d6 | Charge deals an extra **2d6** |
 | Triceratops | 2 gore 2d12+4, 1 bite 1d8+4 | **1 gore 4d12+4**, 1 bite 1d8+4 |
 | Triceratops | Trample 4d10+4 replaces one gore | Trample 4d10+4 **replaces the bite** |
-| Champion | plus 2d8 a hit while above half HP | plus **1d8** a hit while above half HP. It keeps its 4 attacks |
+| Champion | 4 melee weapon 2d8+3, plus 2d8 a hit while above half HP | 4 melee weapon **3d6+3**, plus **2d6** a hit while above half HP. Stays DL 12 |
 | Battle Horror | 4 melee weapon 6d6+4, HP 194 | 4 melee weapon **5d6+4**, **HP 210**. Stays DL 14 |
-| Rhinoceros | gore 3d8+4 | gore **2d8+4**. Charge stays 2d8 |
+| Rhinoceros | gore 3d8+4, HP 45 | gore **2d8+4**, **HP 50**. Charge stays 2d8. Stays DL 5 |
 
-Please recalculate the DL of these, and show David any that move. By the formula the Champion comes out at DL 11 with the 1d8; it is 12 in the manual, and David has not decided on that.
+Please recalculate the DL of these, and show David any that move.
 
 ## 3. How they appear
 

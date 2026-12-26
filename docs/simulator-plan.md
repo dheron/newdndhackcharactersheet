@@ -516,8 +516,9 @@ These are from before the changes of 2026-12-26 below. The Cave Bear, Rhinoceros
 - **Healing between rooms:** wands and Lay on Hands first, as before. Then anyone below half hit points gets healing spells and scrolls, and after that potions. Each healer keeps half of its own slots for the fight. Hit Dice come last. Before, healing spells were cast only after a short rest, for someone with no Hit Dice left, and potions were never drunk between rooms.
 - **Potions** are not drunk when the party is about to take a long rest anyway (Claude's assumption).
 - **STR damage:** only Fighters, Barbarians, Paladins and Rangers get the high bonus, in the character sheet app too. A multiclass character with one of those classes gets it (Claude's assumption).
-- **Monsters:** Battle Horror 5d6+4 and HP 210, at most 2. Champion as it was, at most 2. Rhinoceros gore 2d8+4, which makes it DL 4 by the formula. Deinonychus left alone.
-- **Reach level 10 / 13 / 15 / 20:** 84% / 75% / 64% / 18% (it was 83% / 75% / 61% / 10%). With everything but the healing it is 84% / 75% / 64% / 14%, so the healing counts only at the end.
-- **Wiped out before their first turn:** 48% of all wipes (it was 56%). The Battle Horror is 3.8% of those (it was 12.5%). The Champion and Deinonychus no longer stand out. The Rhinoceros still does at x3.7, but in only 0.2% of its fights.
+- **Monsters:** Battle Horror 5d6+4 and HP 210, at most 2. Champion 3d6+3 plus 2d6 while above half hit points, DL 12, at most 2. Rhinoceros gore 2d8+4 and HP 50, DL 5. Deinonychus left alone.
+- **Reach level 10 / 13 / 15 / 20:** 85% / 76% / 63% / 17% (it was 83% / 75% / 61% / 10%). With the healing switched off, tried just before the last Champion and Rhinoceros numbers, level 20 dropped from 18% to 14% and the others did not move.
+- **Wiped out before their first turn:** 49% of all wipes (it was 56%). The Battle Horror is 4% of those (it was 12.5%). The Champion, Rhinoceros and Deinonychus no longer stand out.
+- **Comparing damage:** use the full count of the DM Guide (four rounds, with breath, spells and legendary attacks), not weapon attacks alone. By weapons alone the Champion looked far above its DL; by the full count it was the lowest.
 
 Claude's assumptions: monsters keep their place next to a character until they move or fall, moving along the front line does not provoke, and characters all count as Medium.
