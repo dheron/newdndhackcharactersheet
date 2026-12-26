@@ -11,10 +11,12 @@ const at = process.argv.indexOf("--changes");
 // Workers do not get the command line, but they do get this.
 if (at > 0 && process.argv[at + 1]) process.env.SIM_CHANGES = process.argv[at + 1];
 const file = process.env.SIM_CHANGES;
+/** David's decisions that the Monster Manual does not have yet. */
+export const RULINGS = rulings as unknown as Record<string, Json>;
 export const CHANGES: Record<string, Json> = file ? JSON.parse(readFileSync(file, "utf8")) : {};
 
-// David's decisions that the Monster Manual does not have yet come first.
-for (const [name, change] of [...Object.entries(rulings as Record<string, Json>), ...Object.entries(CHANGES)]) {
+// David's decisions come first.
+for (const [name, change] of [...Object.entries(RULINGS), ...Object.entries(CHANGES)]) {
   const list = data.monsters as unknown as Json[];
   const m = list.find((x) => x.name === name);
   if (!m) throw new Error(`--changes: there is no monster called "${name}"`);

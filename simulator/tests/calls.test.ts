@@ -89,7 +89,7 @@ test("creatures fight, draw blows and leave, and the party is the same afterward
   const dice = seeded(5);
   const stats = new Stats();
   let kept = 0;
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 400; i++) {
     const party = [caster(dice, "Animate Objects", 5), caster(dice, "Mage Armor", 1)];
     const f = new Fight(dice, false);
     f.run(party, [ogre(), ogre()], STYLES[1]!, stats, null);
@@ -97,7 +97,7 @@ test("creatures fight, draw blows and leave, and the party is the same afterward
     kept += f.pets.length;
   }
   const i = id("Animate Objects");
-  expect(stats.spell.casts[i]).toBeGreaterThan(35);
+  expect(stats.spell.casts[i]).toBeGreaterThan(350);
   expect(stats.spell.damage[i]! / stats.spell.casts[i]!).toBeGreaterThan(40);
   expect(stats.spell.landed[i]).toBeGreaterThan(0);
   // A minute is not enough for another fight.
@@ -178,8 +178,9 @@ test("a killed caster's ongoing spells end, and what they left behind stays (Dav
 });
 
 test("David's rulings on monsters are used until the Monster Manual has them", () => {
-  for (const [name, r] of Object.entries(rulings)) {
+  for (const [name, r] of Object.entries(rulings as Record<string, { dl?: number }>)) {
     const m = by(name);
+    if (r.dl === undefined) continue;
     expect(m.dl, name).toBe(r.dl);
     expect(MONSTERS.filter((x) => x.dl === r.dl).every((x) => x.xp === m.xp), name).toBe(true);
   }

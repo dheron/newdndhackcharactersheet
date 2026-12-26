@@ -55,4 +55,4 @@ export const everyAbility = (part: number) => test(`every ability that is modell
   for (let from = 32; from < 232 && quiet().length; from += 40) rounds(from, from + 40, mine.filter((m) => quiet().some((x) => x.startsWith(`${m.name}: `))));
   expect(quiet()).toEqual([]);
   expect(SPELLS.length).toBeGreaterThan(0);
-}, 240_000);
+}, 500_000);

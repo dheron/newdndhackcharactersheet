@@ -353,7 +353,8 @@ ${MONSTERS.filter((m) => m.note).map((m) => `<li>${esc(m.name)}: ${esc(m.note)}.
 <li>Strength tables start at 3, so a drained score of 1 or 2 counts as 3.</li>
 <li>A corroded weapon is replaced after the fight for free. Destroyed armour is bought again at the normal price.</li>
 <li>Monsters that are called up, or split off from an ooze, give no XP.</li>
-<li>Each standing front line character holds back ${SETTINGS.heldByEachFront} melee attackers. The rest reach the back line.</li>
+<li>Room around one character (David): ${SETTINGS.room[2]} monsters up to Medium, ${SETTINGS.room[3]} Large, or ${SETTINGS.room[4]} Huge or Gargantuan. Mixed sizes share it. With no room left at the front line they go for the back line, with a ${100 * SETTINGS.slipHit}% chance of an opportunity attack from the front line. With no room anywhere they use a ranged attack or lose the turn. Each character makes one opportunity attack a round, with its reaction.</li>
+<li>Charging and pouncing only happens in a monster's first turn, and only if the party has not had a turn yet (David). Monsters that dive can fly off and dive again every round, but whoever is in melee with them gets an opportunity attack (David).</li>
 <li>The party attacks an enemy in reach that a normal hit will kill. If there is none, it attacks the one that deals the most damage (David).</li>
 <li>Monsters choose by Intelligence (David). 1 or 2: the nearest. 3 to 5: whoever hurt them last. 6 to 8: the lowest AC. 9 or more: casters, then the most wounded.</li>
 <li>When more characters than monsters are standing, the party picks who takes the melee attacks (David): the front line character who can last longest.</li>

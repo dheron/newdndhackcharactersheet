@@ -300,6 +300,8 @@ export class Character {
   tough: Foe[] = [];
   /** The last round it used its reaction to counter a spell. */
   countered = 0;
+  /** The monster it struck in melee this round, and so stands next to. */
+  near: Foe | null = null;
   castSlot = 0;
   running: Running[] = [];
   /** The monster that last dropped this character, so a later death counts against it. */

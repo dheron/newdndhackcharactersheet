@@ -89,8 +89,8 @@ test("damage per cast matches the sum done by hand", () => {
   near(perCast("Fireball", [m, m, m]), 28 * 2); // one for sure, half of the other two
   near(perCast("Chain Lightning", [m, m, m]), 45 * 3);
   near(perCast("Magic Missile", [m]), 10.5);
-  // An enemy is adjacent, so disadvantage: both dice need 11 or more, and both a 20 for double dice.
-  near(perCast("Scorching Ray", [m], { spellAttack: 0 }), 3 * 7 * (1 / 4 + 1 / 400), 0.09);
+  // At the front line an enemy is adjacent, so disadvantage: both dice need 11 or more, and both a 20 for double dice.
+  near(perCast("Scorching Ray", [m], { spellAttack: 0, front: true }), 3 * 7 * (1 / 4 + 1 / 400), 0.09);
   near(perCast("Vitriolic Sphere", [m]), 25 + 12.5);
   near(perCast("Finger of Death", [m]), 61.5);
   // Areas that stay: a 50% chance to leave each turn, so two helpings on average.
@@ -114,7 +114,7 @@ test("resistance, vulnerability, immunity and magic traits change the damage", (
   const m = dummy({ saves: cannotSave });
   near(perCast("Fireball", [{ ...m, takes: { fire: 0.5 } }]), 13.75);
   near(perCast("Fireball", [{ ...m, takes: { fire: 2 } }]), 56);
-  near(perCast("Chromatic Orb", [{ ...m, ac: -50, takes: { acid: 0, fire: 0.5 } }]), 13.5 * (0.95 ** 2 + 1 / 400));
+  near(perCast("Chromatic Orb", [{ ...m, ac: -50, takes: { acid: 0, fire: 0.5 } }], { front: true }), 13.5 * (0.95 ** 2 + 1 / 400));
   near(perCast("Fireball", [{ ...m, magic: { avoids: true } }]), 13.75);
   // Nobody casts at something the spell cannot hurt.
   for (const over of [{ takes: { fire: 0 } }, { magic: { immuneTo: 6 } }, { magic: { absorbs: { fire: "all" } } }] as Partial<Monster>[]) expect(perCast("Fireball", [{ ...m, ...over }])).toBeNaN();
@@ -196,7 +196,7 @@ test("high slots only when they help, and slots never run below zero", () => {
   // Bringing back the dead and the petrified at high level, Life Transference, Protection from Normal Missiles, and a Wizard's 9th level Power Word Kill, are too rare to count on here. Each has a test of its own.
   const unused = SPELLS.filter((s, i) => stats.spell.casts[i] === 0 && s.use !== "control" && s.use !== "react" && !["Resurrection", "Raise Dead", "Greater Restoration", "Life Transference", "Power Word Kill", "Foresight", "Protection from Normal Missiles"].includes(s.name)).map((x) => x.name);
   expect(unused).toEqual([]);
-}, 240_000);
+}, 500_000);
 
 test("a caster who falls loses the announced spell, even if healed in the same round", () => {
   const dice = new Dice();

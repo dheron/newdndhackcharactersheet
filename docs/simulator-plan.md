@@ -172,7 +172,7 @@ A party that surprises the monsters gets a bonus round, and then initiative coun
 | 9 or more | 117 | Casters and healers first if they can reach them, then the most wounded |
 
 - **When more characters than monsters are standing, the party picks who takes the melee attacks** (David), to stand in for good play. It picks the front line character who can last longest, by hit points and AC. This also protects the fallen.
-- The front line still holds back two attackers each. Monsters with ranged attacks can choose anyone.
+- (Replaced on 2026-12-26 by the room around each character, see below.) The front line still holds back two attackers each. Monsters with ranged attacks can choose anyone.
 - Monsters leave the fallen alone while anyone is standing, except those listed as Hungry, Ravenous, Bloodthirsty or Cruel (22 monsters). Those finish off a character they dropped. A hit from within 5 feet on an unconscious character is a critical hit, so it counts as two failed stabilize checks.
 
 **Area attacks** (David, used once spells and monster abilities are in):
@@ -472,3 +472,45 @@ Still left out:
 - **Ring of Spell Storing** is filled at each long rest with spells from unused slots, and they use the wearer's own numbers.
 - **Ring of Resistance** is for one random damage type that is not a weapon's. A Ring of Elemental Command stops elementals of its kind from fighting.
 - **Beacon of Hope, Blink, Mislead, Shapechange and the rest** follow the Spell Compendium. The report says what is left out of each.
+
+## Room around a character, charges and dives (David, 2026-12-26)
+
+- **Room:** 3 monsters up to Medium, 2 Large, or 1 Huge or Gargantuan can fight one character in melee. Mixed sizes share the room.
+- **No room at the front line:** the monster goes for the back line, with a 50% chance of an opportunity attack from someone in the front line. Each character makes one opportunity attack a round. It uses the reaction, so no Shield that round.
+- **No room anywhere:** it uses a ranged attack, or loses the turn.
+- **Charge and Pounce:** only in the monster's first turn, and only if the party has not had a turn yet.
+- **Dive:** every round, with opportunity attacks from everyone in melee with it.
+- **Groups:** at most 2 bears and 3 Minotaurs.
+- **Monsters:** the changes are in [`monster-changes.md`](monster-changes.md). The Monster Manual with the new STR damage (published 2026-12-25) is imported. Once it has the changes in that list too, import it again and take them out of `simulator/data/rulings.json`.
+
+Share of parties that reach a level, 10,000 campaigns each:
+
+| | 10 | 13 | 15 | 20 |
+|---|---|---|---|---|
+| Before | 79% | 63% | 42% | 1.8% |
+| New rules, old monster numbers | 82% | 70% | 56% | 8% |
+| New rules, the new Monster Manual and David's changes | 83% | 75% | 61% | 10% |
+
+Opening turn of three against a rested party, as a share of its hit points, when the monsters go first:
+
+| Monster | Before | Now | Middle of its DL |
+|---|---|---|---|
+| Cave Bear | 34% | 32% | 22% |
+| Owlbear | 36% | 26% | 22% |
+| Ghast | 22% | 17% | 15% |
+| Triceratops | 60% | 41% | 38% |
+| Pteranodon | 33% | 21% | 12% |
+| Deinonychus | 34% | 28% | 14% |
+| Griffon | 38% | 29% | 21% |
+| Rhinoceros | 39% | 38% | 22% |
+| Minotaur | 43% | 34% | 21% |
+| Ankheg | 49% | 37% | 14% |
+| Champion | 71% | 58% | 58% |
+| Wyvern | 50% | 41% | 22% |
+| Fire Giant Dreadnought | 89% | 86% | 58% |
+
+The Cave Bear, Rhinoceros and Champion went back up because the manual gave them more dice or attacks to hold their DL. In 20,000 campaigns the Battle Horror, Champion, Rhinoceros and Deinonychus still wipe out parties before their first turn more often than others in the same place. The Battle Horror is the worst: 12.5% of those wipes. The Ankheg, Triceratops, Minotaur, Wyvern, Griffon and Dreadnought no longer stand out.
+
+Not done yet: the handbook now gives the high STR damage bonus only to Fighters, Barbarians, Paladins and Rangers. The character sheet app and the simulator's characters still use it for everyone.
+
+Claude's assumptions: monsters keep their place next to a character until they move or fall, moving along the front line does not provoke, and characters all count as Medium.

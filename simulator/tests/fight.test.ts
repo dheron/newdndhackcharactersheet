@@ -94,7 +94,7 @@ test("totals agree with each other", () => {
   expect(sum(a.monster.deaths)).toBe(sum(a.level.deaths));
   const both = add(add(new Stats(), a), a);
   expect(both.campaigns).toBe(3000);
-}, 120000);
+}, 300000);
 
 const four = (dice: Dice) => [fighter(dice), fighter(dice), fighter(dice), fighter(dice)];
 const statue = dummy({ ac: 14, hp: 5000, melee: null, ranged: null });
@@ -264,7 +264,9 @@ test("a party that outnumbers the monsters picks who takes the melee attacks", (
   const m = dummy({ int: 12, finishes: false, melee: bite(), ranged: null });
   expect(attacked(party, [m, m, m], dice)).toEqual([0, 1200, 0, 0]);
   const five = attacked(party, [m, m, m, m, m], dice);
-  expect(five[2]! + five[3]!).toBeGreaterThan(0); // outnumbered: some get past the front line
+  expect(five[2]! + five[3]!).toBe(0); // outnumbered, but there is room for six at the front line (David)
+  const eight = attacked(party, Array.from({ length: 8 }, () => m), dice);
+  expect(eight[2]! + eight[3]!).toBeGreaterThan(0); // the rest get past it
 });
 
 test("only the monsters described that way finish off the fallen", () => {

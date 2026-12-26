@@ -62,7 +62,11 @@ export const SETTINGS = {
   waitAfterLongRest: 16,
   /** Time to explore a room. Not in the docs. */
   hoursPerRoom: 1 / 6,
-  /** Each standing front line fighter holds back this many melee attackers. */
+  /** How many monsters of each size, Tiny to Gargantuan, fit around one character. Mixed sizes share the room. (David) */
+  room: [3, 3, 3, 2, 1, 1],
+  /** Chance of an opportunity attack from the front line on a monster that goes around it (David). */
+  slipHit: 0.5,
+  /** How many characters can fight each monster in melee. */
   heldByEachFront: 2,
   /** One d6 for each fight with wandering monsters, none for rooms (David): 1 the monsters are surprised, 6 the party is (David: 1 in 6 each). */
   surpriseDie: 6,

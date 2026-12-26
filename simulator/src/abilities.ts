@@ -1,7 +1,7 @@
 // What each monster ability does in a fight, from David's Monster Manual. Names and numbers only; the wording stays there.
 // simulator/tools/check-abilities.mjs compares the numbers with the manual. Tests check that no ability is forgotten.
 import data from "../data/monsters.json";
-import { CHANGES, adjust } from "./changes";
+import { CHANGES, RULINGS, adjust } from "./changes";
 import type { Damage, SaveKind } from "./spells";
 import { C } from "./states";
 
@@ -113,7 +113,7 @@ export interface Kit {
   /** Advantage on attacks: with an ally beside the target; against the hurt; against someone alone in front; always, at a price; at half hit points; on the first attack each turn. */
   edge: ("pack" | "hurt" | "duel" | "reckless" | "bloodied" | "first")[];
   /** First attack turn of the fight only. */
-  charge?: { on: string; dmg?: Dmg; prone?: boolean; hit?: number; edge?: boolean; again?: string; /** An attack of its own. swap: in place of the first one. */ extra?: { hit: number; dmg: Dmg; swap?: boolean } };
+  charge?: { on: string; dmg?: Dmg; prone?: boolean; hit?: number; edge?: boolean; again?: string; /** An attack of its own. swap: in place of the first one. replaces: this attack is not made that turn. */ extra?: { hit: number; dmg: Dmg; swap?: boolean; replaces?: string }; /** From the air, so it can do it again and again. */ dive?: boolean };
   /** Extra damage once a turn: with an ally beside the target, against someone hurt, or with advantage (every hit). */
   bonus?: { when: "ally" | "hurt" | "edge" | "bloodless"; dmg: Dmg; every?: boolean };
   /** Extra damage on a hit, once a turn, this many times a fight. */
@@ -240,7 +240,7 @@ export const KITS: Record<string, Record<string, Part>> = {
   Kobold: { "Pack Tactics": pack },
   Mastiff: { Knockdown: on("bite", prone) },
   Stirge: { "Blood Drain": { latch: { dmg: [2, 4, 0, "piercing"], limit: 10 } } },
-  Aarakocra: { Dive: { charge: { on: "melee weapon", hit: 4 } } },
+  Aarakocra: { Dive: { charge: { on: "melee weapon", hit: 4, dive: true } } },
   "Animated Sword": { Parry: { parry: { n: 2 } } },
   Boar: { Charge: charge("gore", 1, 6, "piercing") },
   Crocodile: { "Death Grip": on("bite", held) },
@@ -263,7 +263,7 @@ export const KITS: Record<string, Record<string, Part>> = {
   Elk: { Charge: charge("ram", 1, 6, "bludgeoning") },
   Gnoll: { Rampage: { rampage: true } },
   Hobgoblin: { Formation: { formation: true } },
-  Pteranodon: { Dive: { charge: { on: "bite", hit: 4 } }, "Pack Tactics": pack },
+  Pteranodon: { Dive: { charge: { on: "bite", hit: 4, dive: true } }, "Pack Tactics": pack },
   Sahuagin: { "Blood Frenzy": { edge: ["hurt"] } },
   "Swarm of Bats": { "Reduced Swarm": { swarm: [[1, 4, 0, "piercing"]] } },
   "Swarm of Crows": { "Reduced Swarm": { swarm: [[1, 6, 0, "piercing"]] } },
@@ -321,7 +321,7 @@ export const KITS: Record<string, Record<string, Part>> = {
   "Ochre Jelly": { Envelop: on("pseudopod", { save: "STR", ail: { ...HELD, dot: { dmg: [3, 4, 0, "acid"], on: "foe" } } }), Split: { splits: 2 } },
   Templar: { Spells: casts(0, -1, "3,3,2", "Command, Hold Person, Spiritual Hammer, Dispel Magic") },
   "Orc Shaman": { Spells: casts(0, 0, "4,2", "Charm Person, Ray of Sickness, Entangle, Heat Metal, Blindness/Deafness") },
-  Peryton: { Dive: { charge: { on: "gore", dmg: [2, 8, 0, "piercing"] } } },
+  Peryton: { Dive: { charge: { on: "gore", dmg: [2, 8, 0, "piercing"], dive: true } } },
   "Phantom Warrior": { "Reckless Fury": { edge: ["reckless"] } },
   Wight: { "Life Drain": on("longsword#1", { odd: "drain" }) },
   "Bearded Devil": {
@@ -330,7 +330,7 @@ export const KITS: Record<string, Record<string, Part>> = {
   },
   "Bugbear Chief": { Ambush: { ambush: { dmg: [2, 6, 0, "piercing"] } } },
   "Cave Bear": { Knockdown: on("rend", prone) },
-  "Giant Constrictor Snake": { Constrict: { grab: { effect: held, keeps: true }, crush: { dmg: [2, 6, 7, "bludgeoning"], replaces: "" } } },
+  "Giant Constrictor Snake": { Constrict: { grab: { effect: held, keeps: true }, crush: { dmg: [2, 6, 3, "bludgeoning"], replaces: "" } } },
   Gladiator: { "Shield Bash": { instead: { effect: prone } } },
   "Hobgoblin Captain": { "Martial Advantage": { bonus: { when: "ally", dmg: [3, 6, 0, "slashing"] } } },
   Knight: { Leadership: { leads: { die: 4 } } },
@@ -364,10 +364,10 @@ export const KITS: Record<string, Record<string, Part>> = {
     Wrap: on("bite", { save: "STR", ail: { state: C.HELD | C.WRAPPED, escape: true } }), "Damage Transfer": { transfers: true },
     Moan: act("Moan", "one", e("death", { ail: paralyzed(5) })),
   },
-  Elephant: { Charge: { charge: { on: "gore", prone: true } }, Trample: { trample: { on: "gore", effect: e("blast", { dmg: [2, 10, 10, "bludgeoning"], half: true }) } } },
+  Elephant: { Charge: { charge: { on: "gore", prone: true } }, Trample: { trample: { on: "gore", effect: e("blast", { dmg: [2, 10, 4, "bludgeoning"], half: true }) } } },
   "Hobgoblin Warlord": { "Martial Advantage": { bonus: { when: "ally", dmg: [3, 6, 0, "slashing"] } }, "Aura of Tyranny": { leads: { die: 6 } } },
   "Hook Horror": { Hold: on("hook", held), Beak: { needs: { beak: C.HELD } } },
-  Manticore: { "Tail Volley": act("Tail Volley", "one", { dmg: [1, 6, 3, "piercing"] }, { uses: 4, shots: { hit: 7, n: 2, d: 4 } }) },
+  Manticore: { "Tail Volley": act("Tail Volley", "one", { dmg: [1, 6, 2, "piercing"] }, { uses: 4, shots: { hit: 7, n: 2, d: 4 } }) },
   Troll: { Regeneration: { regen: { n: 10, stops: ["fire", "acid"], rises: true } } },
   "Barbed Devil": { "Hurl Flame": act("Hurl Flame", "one", { dmg: [3, 6, 0, "fire"] }, { shots: { hit: 9, n: 1, d: 0 } }) },
   Barlgura: { Reckless: { edge: ["reckless"] }, "Innate Spells": innate(0, { Entangle: 1, "Phantasmal Force": 1 }) },
@@ -392,15 +392,15 @@ export const KITS: Record<string, Record<string, Part>> = {
     "Confusing Gaze": aura("Confusing Gaze", "all", confusing, { gaze: true }),
   },
   Warlord: { Rally: { rally: "one" } },
-  Wyvern: { Poison: on("sting", e("spell", { tag: "poison", dmg: [7, 6, 0, "poison"], half: true })), Dive: { charge: { on: "bite", hit: 4 } } },
+  Wyvern: { Poison: on("sting", e("spell", { tag: "poison", dmg: [7, 6, 0, "poison"], half: true })), Dive: { charge: { on: "bite", hit: 4, dive: true } } },
   Chimera: {
     "Snake Tail": on("tail", e("spell", { tag: "poison", dmg: [3, 6, 0, "poison"], half: true, ail: poisoned(HOUR) })),
     "Fire Breath": breath("Fire Breath", 0, [5, 8, 0, "fire"], { tag: "fire" }),
     "Lion's Roar": act("Lion's Roar", "all", e("spell", { tag: "fear", ail: { state: C.FRIGHTENED, rounds: [1, 4] } }), { uses: 1 }),
-    Gore: { charge: { on: "claw", extra: { hit: 11, dmg: [3, 8, 7, "piercing"], swap: true }, prone: true } },
+    Gore: { charge: { on: "claw", extra: { hit: 11, dmg: [3, 8, 3, "piercing"], swap: true }, prone: true } },
   },
   "Clay Golem": { Spells: { haste: 3 } },
-  Mammoth: { Charge: { charge: { on: "gore", prone: true } }, Trample: { trample: { on: "gore", effect: e("blast", { dmg: [4, 10, 12, "bludgeoning"], half: true }) } } },
+  Mammoth: { Charge: { charge: { on: "gore", prone: true } }, Trample: { trample: { on: "gore", effect: e("blast", { dmg: [4, 10, 5, "bludgeoning"], half: true }) } } },
   Medusa: { "Petrifying Gaze": aura("Petrifying Gaze", "all", stoning, { gaze: true }) },
   "Mind Flayer": {
     Tentacles: on("tentacle", { save: "death", ail: { state: C.STUNNED | C.HELD, escape: true } }, { ail: HELD }),
@@ -412,7 +412,7 @@ export const KITS: Record<string, Record<string, Part>> = {
     Poison: on("bite", e("spell", { tag: "poison", dmg: [7, 8, 0, "poison"], half: true })),
     Spells: { magic: [...casts(4, -1, "4,4,3,3,2", "Charm Person, Sleep, Hold Person, Lightning Bolt, Suggestion, Blight, Dominate Person").magic!, ...casts(0, -1, "3,2", "Bane, Command, Inflict Wounds, Blindness/Deafness").magic!] },
   },
-  Triceratops: { Charge: { charge: { on: "gore", prone: true } }, Trample: { trample: { on: "gore", effect: e("blast", { dmg: [4, 10, 10, "bludgeoning"], half: true }) } } },
+  Triceratops: { Charge: { charge: { on: "gore", prone: true } }, Trample: { trample: { on: "gore", effect: e("blast", { dmg: [4, 10, 4, "bludgeoning"], half: true }) } } },
   "Young White Dragon": { "Cold Breath": breath("Cold Breath", 0, [5, 6, 5, "cold"], { tag: "cold", ...ice }), "Frightful Presence": presence(0) },
   "Frost Giant Shaman": { Spells: casts(0, -1, "3,3,3,2", "Cure Wounds, Thunderwave, Moonbeam, Call Lightning, Erupting Earth, Wind Wall, Ice Storm") },
   "Giant Ape": { "Boulder Toss": act("Boulder Toss", "two", e("blast", { dmg: [7, 6, 0, "bludgeoning"], half: true, then: prone }), { uses: 1 }) },
@@ -448,7 +448,7 @@ export const KITS: Record<string, Record<string, Part>> = {
   "Fire Giant Warmaster": { Charge: charge("melee weapon", 4, 8, "bludgeoning"), "Legendary Actions": legend(2, { cost: 1, attack: "melee weapon" }) },
   "Frost Giant Jarl": {
     Reckless: { edge: ["reckless"] }, "Battle Cry": { battleCry: true },
-    Kick: act("Kick", "one", { dmg: [3, 6, 13, "bludgeoning"], then: prone }, { uses: 0 }),
+    Kick: act("Kick", "one", { dmg: [3, 6, 6, "bludgeoning"], then: prone }, { uses: 0 }),
     "Hold and Hurl": act("Hold and Hurl", "one", held, { uses: 0 }),
     "Legendary Actions": legend(3, { cost: 2, act: "Kick" }, { cost: 1, hurl: [4, 6, 0, "bludgeoning"] }),
   },
@@ -456,7 +456,7 @@ export const KITS: Record<string, Record<string, Part>> = {
   "Storm Giant": { Spells: innate(0, { "Call Lightning": 1, "Chain Lightning": 1, "Lightning Bolt": 1 }) },
   Treant: { "Animate Trees": { summons: { names: [["Treant", "Treant"]] } } },
   "Adult White Dragon": {
-    "Death Grip": { ...on("bite", { ail: { state: C.HELD, escape: true } }), crush: { dmg: [2, 10, 12, "piercing"], replaces: "bite" } },
+    "Death Grip": { ...on("bite", { ail: { state: C.HELD, escape: true } }), crush: { dmg: [2, 10, 5, "piercing"], replaces: "bite" } },
     "Cold Breath": breath("Cold Breath", -2, [8, 6, 8, "cold"], { tag: "cold", ...ice }), "Frightful Presence": presence(-2),
     "Legendary Actions": legend(2, { cost: 1, attack: "claw" }, { cost: 1, attack: "tail" }, { cost: 1, crush: "Death Grip" }),
   },
@@ -511,11 +511,11 @@ export const KITS: Record<string, Record<string, Part>> = {
     Swallow: act("Swallow", "held", { ail: { state: C.SWALLOWED, dot: { dmg: [5, 6, 0, "acid"], on: "foe" }, expel: 30, limit: 3 } }),
   },
   "Adult Blue Dragon": {
-    "Lightning Breath": breath("Lightning Breath", -2, [12, 8, 8, "lightning"], { metal: true }), "Frightful Presence": presence(-2), "Wing Buffet": buffet(-2, 12),
+    "Lightning Breath": breath("Lightning Breath", -2, [12, 8, 8, "lightning"], { metal: true }), "Frightful Presence": presence(-2), "Wing Buffet": buffet(-2, 5),
     "Legendary Actions": legend(2, { cost: 1, attack: "claw" }, { cost: 1, attack: "tail" }, { cost: 2, act: "Wing Buffet" }, { cost: 2, recharge: true }),
   },
   "Adult Red Dragon": {
-    "Fire Breath": breath("Fire Breath", -2, [12, 10, 6, "fire"], { tag: "fire" }), "Frightful Presence": presence(-2), "Wing Buffet": buffet(-2, 12),
+    "Fire Breath": breath("Fire Breath", -2, [12, 10, 6, "fire"], { tag: "fire" }), "Frightful Presence": presence(-2), "Wing Buffet": buffet(-2, 5),
     "Legendary Actions": legend(2, { cost: 1, attack: "claw" }, { cost: 1, attack: "tail" }, { cost: 2, act: "Wing Buffet" }),
   },
   Archdruid: {
@@ -541,7 +541,7 @@ export const KITS: Record<string, Record<string, Part>> = {
     "Legendary Actions": legend(3, { cost: 1, attack: "melee weapon" }, { cost: 2, act: "Thunderbolt" }),
   },
   "Ancient White Dragon": {
-    "Death Grip": { ...on("bite", { ail: { state: C.HELD, escape: true } }), crush: { dmg: [2, 10, 13, "piercing"], replaces: "bite" } },
+    "Death Grip": { ...on("bite", { ail: { state: C.HELD, escape: true } }), crush: { dmg: [2, 10, 6, "piercing"], replaces: "bite" } },
     "Cold Breath": breath("Cold Breath", -3, [12, 6, 12, "cold"], { tag: "cold", ...ice }), "Frightful Presence": presence(-3),
     "Freezing Fog": act("Freezing Fog", "all", e("blast", { mod: -3, ail: PRONE }), { uses: 1 }),
     "Legendary Actions": legend(3, { cost: 1, attack: "claw" }, { cost: 1, attack: "tail" }, { cost: 1, crush: "Death Grip" }, { cost: 2, recharge: true }),
@@ -569,12 +569,12 @@ export const KITS: Record<string, Record<string, Part>> = {
     "Legendary Actions": legend(3, { cost: 1, attack: "claw" }, { cost: 1, attack: "tail" }, { cost: 2, attack: "bite" }, { cost: 2, recharge: true }),
   },
   "Ancient Blue Dragon": {
-    "Lightning Breath": breath("Lightning Breath", -3, [18, 8, 12, "lightning"], { metal: true }), "Frightful Presence": presence(-3), "Wing Buffet": buffet(-3, 13, { state: C.BLINDED, rounds: 1 }),
+    "Lightning Breath": breath("Lightning Breath", -3, [18, 8, 12, "lightning"], { metal: true }), "Frightful Presence": presence(-3), "Wing Buffet": buffet(-3, 6, { state: C.BLINDED, rounds: 1 }),
     Thunderclap: act("Thunderclap", "one", e("spell", { mod: -3, ail: PRONE }), { uses: 0 }),
     "Legendary Actions": legend(3, { cost: 1, attack: "claw" }, { cost: 1, attack: "tail" }, { cost: 1, act: "Thunderclap" }, { cost: 2, act: "Wing Buffet" }, { cost: 2, recharge: true }),
   },
   "Ancient Red Dragon": {
-    "Fire Breath": breath("Fire Breath", -3, [20, 10, 10, "fire"], { tag: "fire" }), "Frightful Presence": presence(-3), "Wing Buffet": buffet(-3, 13),
+    "Fire Breath": breath("Fire Breath", -3, [20, 10, 10, "fire"], { tag: "fire" }), "Frightful Presence": presence(-3), "Wing Buffet": buffet(-3, 6),
     "Legendary Actions": legend(3, { cost: 1, attack: "claw" }, { cost: 1, attack: "tail" }, { cost: 2, act: "Wing Buffet" }, { cost: 2, recharge: true }),
   },
 };
@@ -583,7 +583,7 @@ export const KITS: Record<string, Record<string, Part>> = {
 Object.assign(KITS, {
   Aboleth: {
     Enslave: act("Enslave", "one", e("spell", { tag: "charm", ail: { state: C.CHARMED | C.TRANCE } }), { uses: 3 }),
-    Tail: act("Tail", "one", { dmg: [2, 10, 9, "bludgeoning"] }, { uses: 0, shots: { hit: 13, n: 1, d: 0, melee: true } }),
+    Tail: act("Tail", "one", { dmg: [2, 10, 4, "bludgeoning"] }, { uses: 0, shots: { hit: 13, n: 1, d: 0, melee: true } }),
     "Legendary Actions": legend(2, { cost: 1, attack: "tentacle" }, { cost: 1, act: "Tail" }),
   },
   "Drow House Captain": {
@@ -732,7 +732,7 @@ export function covered(monster: string, ability: string): true | string | null 
 }
 
 // What --changes says about abilities.
-for (const [monster, { abilities }] of Object.entries(CHANGES)) for (const [name, change] of Object.entries((abilities ?? {}) as Record<string, Record<string, unknown> | null>)) {
+for (const [monster, { abilities }] of [...Object.entries(RULINGS), ...Object.entries(CHANGES)]) for (const [name, change] of Object.entries((abilities ?? {}) as Record<string, Record<string, unknown> | null>)) {
   const kit = (KITS[monster] ??= {});
   if (!kit[name]) throw new Error(`--changes: ${monster} has no ability called "${name}" that the simulator uses. It has ${Object.keys(kit).join(", ") || "none"}`);
   kit[name] = change ? (adjust(kit[name], change) as Part) : handled;

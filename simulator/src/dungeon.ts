@@ -40,10 +40,12 @@ const listAt = (dl: number): Monster[] => {
 /** Monsters of this DL that may come in numbers at this dungeon level. Can be none. */
 const crowdAt = (level: number, dl: number): Monster[] =>
   (level >= SETTINGS.rareAloneFrom || STEPS.indexOf(grid[level]![PRIMARY]!) - STEPS.indexOf(dl) < SETTINGS.rareBelow ? COMMON : MANY).get(dl) ?? [];
+/** Some never come in large groups (David). */
+const atMost = (m: Monster): number => (groups.atMost as Record<string, number>)[m.name] ?? Infinity;
 /** Followers for a boss: of this DL, or of the nearest DL below that has any (the step down is Claude's). */
-function followers(level: number, dl: number): Monster[] {
+function followers(level: number, dl: number, n = 1): Monster[] {
   for (let i = STEPS.indexOf(dl); i >= 0; i--) {
-    const list = crowdAt(level, STEPS[i]!);
+    const list = crowdAt(level, STEPS[i]!).filter((m) => atMost(m) >= n);
     if (list.length) return list;
   }
   throw new Error(`No followers for dungeon level ${level}`);
@@ -52,8 +54,8 @@ function followers(level: number, dl: number): Monster[] {
 /** Many weaker monsters of one kind, 5 to 7 steps below the Primary DL: the lower, the more of them (David's idea, Claude's numbers). */
 function horde(level: number, as: "group" | "followers", dice: Dice): Monster[] {
   const h = dice.pick(SETTINGS.hordes);
-  const m = dice.pick(followers(level, STEPS[STEPS.indexOf(primaryDl(level)) - h.below]!));
-  return new Array<Monster>(dice.d(3) + h[as]).fill(m);
+  const n = dice.d(3) + h[as];
+  return new Array<Monster>(n).fill(dice.pick(followers(level, STEPS[STEPS.indexOf(primaryDl(level)) - h.below]!, n)));
 }
 
 /** The worksheet's slots run from Primary DL -3 to +3, so the Primary DL is slot 3. */
@@ -79,11 +81,11 @@ export function rollEncounter(level: number, kind: FightKind, treasure: boolean,
   }
   const main = dice.pick(list);
   const monsters = [main];
-  if (kind === 1) for (let n = groupSize(slot, dice); monsters.length < n; ) monsters.push(main);
+  if (kind === 1) for (let n = Math.min(atMost(main), groupSize(slot, dice)); monsters.length < n; ) monsters.push(main);
   if (kind === 2 && level >= SETTINGS.hordesFrom) monsters.push(...horde(level, "followers", dice));
   else if (kind === 2) {
     const minion = dice.pick(followers(level, grid[level]![dice.weighted(minionOdds)]!));
-    for (let n = dice.d(3) + 1; n > 0; n--) monsters.push(minion);
+    for (let n = Math.min(dice.d(3) + 1, atMost(minion) - (minion === main ? 1 : 0)); n > 0; n--) monsters.push(minion);
   }
   return { kind, slot, monsters, treasure, wandering, dl };
 }

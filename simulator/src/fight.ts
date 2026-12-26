@@ -50,7 +50,6 @@ export class Fight extends MonsterSide {
   /** Left behind inside a monster or on another plane, so nobody can reach what they carry. */
   readonly beyond: Character[] = [];
   /** Has the party had a turn? */
-  acted = false;
   /** Is surprise checked for? Only with wandering monsters (David). The campaign sets it. */
   canSurprise = true;
   /** This is the party's first turn against surprised monsters, so Backstab works. */
@@ -125,6 +124,7 @@ export class Fight extends MonsterSide {
       c.lost = 0;
       c.casting = -1;
       c.countered = 0;
+      c.near = null;
       c.running.length = 0;
       c.parry = c.shieldUp = 0;
       c.temp = c.life;
@@ -242,6 +242,7 @@ export class Fight extends MonsterSide {
     for (const c of party) {
       c.shieldUp = 0;
       c.away = false;
+      c.near = null;
       c.veiled = c.displaces;
       if (c.regrows && c.hp > 0 && c.hp < c.maxHp && this.canMend(c)) c.hp = Math.min(c.maxHp, c.hp + c.regrows);
       if (c.wards & W.LIVING && c.hp <= 0 && !c.dead && this.canMend(c)) {
@@ -489,10 +490,6 @@ export class Fight extends MonsterSide {
     this.assignHelpers(party, style);
     for (const c of party) if (c.hp > 0 && c.hp < c.maxHp / 2 && c.ails.some((a) => a.ail.pull)) this.rescue(c);
     this.tendSleepers(party);
-    let frontStanding = 0;
-    for (const c of party) if (c.front && c.hp > 0) frontStanding++;
-    // Monsters that got past the front line stand next to the back line.
-    let past = Math.max(0, this.activeFoes(true) - frontStanding * SETTINGS.heldByEachFront);
     let charging = 0;
     for (const c of party) {
       if (c.dead || c.stone) continue;
@@ -501,8 +498,8 @@ export class Fight extends MonsterSide {
         if (c.hp <= 0) continue;
       }
       if (c.hp <= 0) continue;
-      const engaged = !c.front && past > 0;
-      if (engaged) past--;
+      // Monsters that got past the front line stand next to the back line.
+      const engaged = !c.front && this.foes.some((f, i) => i < this.n && this.beside(f, c));
       c.dodges = false;
       if (c.songs > 0) this.sing(c);
       c.crowded = engaged || (c.front && this.standingFoes(false) > 0);
@@ -669,8 +666,18 @@ export class Fight extends MonsterSide {
     }
   }
 
+  protected swipe(c: Character, f: Foe): boolean {
+    const w = c.shape ? c.shape.claws.find((x) => !x.weapon.ranged)?.weapon : c.main.ranged ? c.melee : c.main;
+    if (!w || c.hp <= 0 || c.away || c.countered === this.rounds || (this.surprised && this.rounds === 1) || c.state & (OUT | C.SWALLOWED | C.DOMINATED | C.CONFUSED | C.SLOWED)) return false;
+    c.countered = this.rounds;
+    this.S.swipes++;
+    if (this.L) this.L(`    ${c.build.name} gets an opportunity attack on ${f.label}`);
+    this.strike(c, f, w, false, this.S, this.L);
+    return true;
+  }
   private strike(c: Character, f: Foe, w: Weapon, hampered: boolean, stats: Stats, log: Log): void {
     const dice = this.dice;
+    if (!w.ranged) c.near = f;
     const { kit } = f;
     if (kit.redirect && this.canReact(f)) {
       for (let i = 0; i < this.n; i++) {

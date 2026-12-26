@@ -1,5 +1,7 @@
 # Alpha strikers: damage against their DL and their family
 
+**Decided:** David went through these one by one on 2026-12-26. His changes are in [`monster-changes.md`](monster-changes.md), and the results at the end of [`simulator-plan.md`](simulator-plan.md). The tables below are from before that.
+
 For David, 2026-12-26. These are the monsters that most often wipe out a party before it has had a turn, which is now 66% of all wipes. Nothing here is in the Monster Manual or used by the simulator. The changes tried are in `simulator/changes/alpha-strikers.json`.
 
 **Short answer.** There are two different problems. Some hit too hard all the time (the bears, the Owlbear, the Ghast, the Triceratops). Others hit normally but have a very big opening turn (Ankheg, Wyvern, Rhinoceros, Deinonychus, Pteranodon, Minotaur, Griffon, Champion, Fire Giant Dreadnought). The Fog Giant, Elephant and Mammoth are close to others of their DL.

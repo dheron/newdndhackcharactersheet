@@ -1,0 +1,112 @@
+// How many monsters fit around one character, opportunity attacks, and when monsters charge (David, 2026-12-26).
+import { expect, test } from "vitest";
+import groups from "../data/groups.json";
+import { rollEncounter, type FightKind } from "../src/dungeon";
+import { abilityId } from "../src/abilities";
+import { BUILDS, newCharacter, type Character } from "../src/character";
+import { Fight } from "../src/fight";
+import { MONSTERS, type Monster } from "../src/monsters";
+import { Dice } from "../src/rng";
+import { STYLES } from "../src/settings";
+import { Stats } from "../src/stats";
+
+const by = (n: string) => MONSTERS.find((m) => m.name === n)!;
+const names = ["Ann", "Bob", "Cat", "Dan"];
+/** Four fighters who last for ever, the first of them in the front line. */
+function brawl(monsters: Monster[], seed: number, fronts = 2, over: Partial<Character> = {}): { log: string; stats: Stats } {
+  const dice = new Dice();
+  dice.seed(seed);
+  const party = names.map((name, i) => {
+    const c = newCharacter(dice, BUILDS.findIndex((b) => b.id === "fighter-shield"));
+    c.build = { ...c.build, name };
+    return Object.assign(c, { hp: 1e6, maxHp: 1e6, front: i < fronts }, over);
+  });
+  const lines: string[] = [];
+  const stats = new Stats();
+  const fight = new Fight(dice);
+  fight.canSurprise = false;
+  fight.run(party, monsters.map((m) => ({ ...m, hp: 1e5 })), STYLES[0]!, stats, (l) => lines.push(l));
+  return { log: lines.join("\n"), stats };
+}
+const rounds = (log: string) => log.split(/ {2}Round \d+\n/).slice(1);
+/** The most monsters that attacked one character in one round. */
+function most(log: string): number {
+  let n = 0;
+  for (const r of rounds(log)) for (const name of names) n = Math.max(n, new Set([...r.matchAll(new RegExp(`^ +(.+?) (?:hits|misses) ${name}\\b`, "gm"))].map((m) => m[1])).size);
+  return n;
+}
+
+test("three Medium monsters fit around a character, two Large or one Huge", () => {
+  for (const [name, limit] of [["Bandit", 3], ["Rhinoceros", 2], ["Triceratops", 1]] as const) {
+    const seen = [1, 2, 3].map((s) => most(brawl(Array.from({ length: 9 }, () => ({ ...by(name), ranged: null, rangedToo: null })), s).log));
+    expect(Math.max(...seen), name).toBe(limit);
+  }
+});
+
+test("mixed sizes share the room, and whoever finds none waits", () => {
+  const crowd = [...Array.from({ length: 4 }, () => by("Triceratops")), ...Array.from({ length: 2 }, () => by("Rhinoceros"))];
+  const { log } = brawl(crowd, 4);
+  expect(most(log)).toBe(1);
+  expect(log).toContain("cannot get to anyone");
+});
+
+test("monsters go for the back line only once the front line is full, and half the time someone gets an opportunity attack", () => {
+  const few = Array.from({ length: 5 }, () => ({ ...by("Bandit"), ranged: null, rangedToo: null }));
+  expect(rounds(brawl(few, 1).log).join("")).not.toMatch(/(hits|misses) (Cat|Dan)/);
+  let swipes = 0;
+  let past = 0;
+  for (let s = 1; s <= 150; s++) {
+    // Seven for two fronts: one has to go round.
+    const { log } = brawl(Array.from({ length: 7 }, () => ({ ...by("Bandit"), ranged: null, rangedToo: null })), s);
+    const first = rounds(log)[0]!;
+    if (!/Bandit.*(hits|misses) (Cat|Dan)/.test(first)) continue;
+    past++;
+    if (first.includes("gets an opportunity attack")) swipes++;
+  }
+  expect(past).toBeGreaterThan(100);
+  expect(Math.abs(swipes / past - 0.5)).toBeLessThan(0.13);
+});
+
+test("each character makes at most one opportunity attack a round", () => {
+  const { log } = brawl(Array.from({ length: 12 }, () => by("Pteranodon")), 2);
+  expect(log).toContain("gets an opportunity attack");
+  for (const r of rounds(log)) for (const n of names) expect(r.split(`${n} gets an opportunity attack`).length).toBeLessThan(3);
+});
+
+test("a charge or pounce only comes in a first turn that the party did not go before", () => {
+  const talons = (s: number) => {
+    const { log } = brawl([by("Deinonychus"), by("Deinonychus")], s);
+    return { first: log.includes("The monsters act first"), rounds: rounds(log).map((r) => /with charge|\(charge/.test(r)) };
+  };
+  const all = Array.from({ length: 40 }, (_, i) => talons(i + 1));
+  expect(all.filter((x) => !x.first).every((x) => x.rounds.every((r) => !r))).toBe(true);
+  expect(all.filter((x) => x.first).some((x) => x.rounds[0])).toBe(true);
+  expect(all.every((x) => x.rounds.slice(1).every((r) => !r))).toBe(true);
+});
+
+test("the talon takes the place of the bite", () => {
+  for (let s = 1; s <= 40; s++) for (const r of rounds(brawl([by("Deinonychus")], s).log)) if (/with charge|\(charge/.test(r)) expect(r).not.toMatch(/\(bite/);
+});
+
+test("a Triceratops tramples in place of its bite, and only someone who failed the Strength check", () => {
+  let falls = 0;
+  for (let s = 1; s <= 60; s++) {
+    const n = (st: Stats, a: string) => st.trick.uses.reduce((t, x, i) => (i === abilityId("Triceratops", a) ? t + x : t), 0);
+    const { stats } = brawl([by("Triceratops")], s);
+    falls += n(stats, "Trample");
+    expect(n(stats, "Trample")).toBeLessThanOrEqual(1);
+  }
+  expect(falls).toBeGreaterThan(5);
+  expect(by("Triceratops").kit.trample).toMatchObject({ on: "bite", effect: { save: "blast", half: true } });
+});
+
+test("bears never come in more than twos and Minotaurs in more than threes", () => {
+  const dice = new Dice();
+  dice.seed(9);
+  const seen = new Map<string, number>();
+  for (let level = 1; level <= 19; level++) for (let i = 0; i < 20000; i++) {
+    const { monsters } = rollEncounter(level, (1 + (i % 2)) as FightKind, false, false, dice);
+    for (const n of Object.keys(groups.atMost)) seen.set(n, Math.max(seen.get(n) ?? 0, monsters.filter((m) => m.name === n).length));
+  }
+  expect(Object.fromEntries(seen)).toEqual(groups.atMost);
+});

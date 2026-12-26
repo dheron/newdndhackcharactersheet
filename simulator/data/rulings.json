@@ -1,9 +1,15 @@
 {
-  "Gelatinous Cube": { "dl": 6 },
-  "Ankheg": { "dl": 4 },
-  "Archmage": { "dl": 9 },
-  "Templar": { "dl": 6 },
-  "Archpriest": { "dl": 13 },
-  "Banshee": { "dl": 5 },
-  "Treant": { "dl": 14 }
+  "Gelatinous Cube": {"dl": 6},
+  "Ankheg": {"dl": 4, "abilities": {"Acid Spray": {"dmg": [3, 6, 0, "acid"]}}},
+  "Archmage": {"dl": 9},
+  "Templar": {"dl": 6},
+  "Archpriest": {"dl": 13},
+  "Banshee": {"dl": 5},
+  "Treant": {"dl": 14},
+  "Champion": {"abilities": {"Above half HP": {"bonus": {"when": "bloodless", "dmg": [1, 8, 0, "slashing"], "every": true}}}},
+  "Minotaur": {"abilities": {"Charge": {"charge": {"on": "gore", "dmg": [2, 6, 0, "piercing"], "prone": true}}}},
+  "Triceratops": {"options": [[{"count": 1, "name": "gore", "hit": 12, "ranged": false, "dice": [[4, 12]], "flat": 4}, {"count": 1, "name": "bite", "hit": 12, "ranged": false, "dice": [[1, 8]], "flat": 4}]], "abilities": {"Trample": {"trample": {"on": "bite", "effect": {"save": "blast", "dmg": [4, 10, 4, "bludgeoning"], "half": true}}}}},
+  "Ghast": {"options": [[{"count": 1, "name": "bite", "hit": 5, "ranged": false, "dice": [[1, 6]], "flat": 2}, {"count": 1, "name": "claw", "hit": 5, "ranged": false, "dice": [[1, 6]], "flat": 2}]]},
+  "Pteranodon": {"options": [[{"count": 1, "name": "bite", "hit": 3, "ranged": false, "dice": [[1, 8]], "flat": 0}]]},
+  "Deinonychus": {"abilities": {"Pounce": {"charge": {"on": "claw", "prone": true, "extra": {"hit": 5, "dmg": [2, 6, 1, "slashing"], "replaces": "bite"}}}}}
 }

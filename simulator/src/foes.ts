@@ -75,6 +75,8 @@ export class Foe {
   winded = false;
   cried = 0;
   latched: Character | null = null;
+  /** Whom it fights in melee, and so where it stands. */
+  at: Character | null = null;
   drank = 0;
   fed = 0;
   raised = 0;
@@ -87,6 +89,8 @@ export class Foe {
 /** 0 anyone, 1 the front line, 2 the back line. */
 type Row = 0 | 1 | 2;
 const inRow = (c: Character, row: Row) => row === 0 || c.front === (row === 1);
+/** How much of the room around a character this monster takes. */
+const share = (f: Foe) => 1 / SETTINGS.room[f.def.size]!;
 const average = ([n, s, flat]: Dmg) => (n * (s + 1)) / 2 + flat;
 export const FOES = 24;
 const HEX = ABILITIES.length + SPELLS.length;
@@ -116,8 +120,8 @@ export abstract class MonsterSide {
   protected party: Character[] = [];
   protected S!: Stats;
   protected L: Log = null;
-  /** Melee attackers so far this turn. */
-  private pressing = 0;
+  /** The party has had a turn, so there is no more room for a run-up (David). */
+  acted = false;
   constructor(readonly dice: Dice) {}
 
   protected enter(f: Foe, def: Monster, i: number): void {
@@ -125,6 +129,7 @@ export abstract class MonsterSide {
     f.kit = def.kit;
     f.hp = def.hp;
     f.used = f.back = f.hurt = f.charged = f.rushed = f.reacted = f.bonused = f.smote = f.seared = f.seen = f.spared = f.winded = f.called = false;
+    f.at = null;
     f.holder = f.mark = f.hurtBy = f.prey = f.latched = null;
     f.held = f.casting = f.pending = null;
     f.lasting.length = f.running.length = f.grips.length = f.warded.length = 0;
@@ -210,6 +215,8 @@ export abstract class MonsterSide {
   /** Damage by a monster to another, on the account of the character who made it do so. */
   protected abstract betray(c: Character, f: Foe, id: number, dmg: number): void;
   /** The party may stop a monster's spell. */
+  /** An opportunity attack on a monster, with the character's reaction. False if it cannot make one. */
+  protected abstract swipe(c: Character, f: Foe): boolean;
   protected abstract countered(name: string, slot: number): boolean;
   /** A character was hurt: whoever they banished may come back. */
   private back: Foe | null = null;
@@ -990,7 +997,6 @@ export abstract class MonsterSide {
     return over;
   }
   private eachMonster(bonusRound: boolean): boolean {
-    this.pressing = 0;
     const count = this.n;
     for (let i = 0; i < count; i++) {
       const f = this.foes[i]!;
@@ -1357,21 +1363,51 @@ export abstract class MonsterSide {
 
   // ---- Attacks ----
 
+  /** Does this monster have room to attack this character in melee? Three Medium ones fit around a character, two Large or one Huge (David). */
+  private room(f: Foe, c: Character): boolean {
+    if (f.at === c) return true;
+    let used = share(f);
+    for (let i = 0; i < this.n; i++) {
+      const g = this.foes[i]!;
+      if (g !== f && g.at === c && this.beside(g, c)) used += share(g);
+    }
+    return used < 1.01;
+  }
+  /** Is this monster next to this character? */
+  protected beside(f: Foe, c: Character): boolean {
+    return f.at === c && f.hp > 0 && !(f.state & (F.GONE | F.FLEEING | FAR));
+  }
+  /** Whoever it takes on in melee. Null if there is no room next to anyone it can get to. */
   private pickTarget(f: Foe, ranged: boolean, hit: number): Character | null {
+    if (ranged) return this.victim(f, 0);
+    const t = this.close(f, hit);
+    if (t) f.at = t;
+    return t;
+  }
+  private close(f: Foe, hit: number): Character | null {
     let front = 0;
     let back = 0;
     for (const c of this.party) if (this.fair(c)) c.front ? front++ : back++;
     if (front + back === 0) return null;
     const foes = this.activeFoes(false);
     // Nothing living gets past an Antilife Shell to the back line.
-    if (this.shell && !ranged && f.def.type !== "Undead" && f.def.type !== "Construct") return front === 0 ? null : front + back > foes ? this.shield(1, hit) : this.victim(f, 1);
-    // Each front line character holds back two melee attackers; the rest reach the back line.
-    let row: Row = 0;
-    if (!ranged) row = front === 0 ? 2 : back === 0 ? 1 : this.pressing < front * SETTINGS.heldByEachFront ? 1 : 2;
+    if (this.shell && f.def.type !== "Undead" && f.def.type !== "Construct") return front === 0 ? null : front + back > foes ? this.shield(1, hit, f) : this.victim(f, 1, f);
     // A party that outnumbers the monsters decides who takes their melee attacks (David).
-    const steered = !ranged && front + back > foes;
-    if (steered) row = front > 0 ? 1 : 2;
-    return (steered ? this.shield(row, hit) : this.victim(f, row)) ?? this.victim(f, 0);
+    const pick = (row: Row) => (front + back > foes ? this.shield(row, hit, f) : this.victim(f, row, f));
+    if (front === 0) return pick(2);
+    // Once past the front line it stays there, unless the party decides.
+    const past = f.at !== null && !f.at.front && this.fair(f.at);
+    const t = past && front + back <= foes ? null : pick(1);
+    if (t || back === 0) return t;
+    if (past) return pick(2);
+    // With no room at the front line it goes for the back line, and half the time someone gets an opportunity attack (David).
+    if (!this.party.some((c) => !c.front && this.fair(c) && this.room(f, c))) return null;
+    if (this.dice.next() < SETTINGS.slipHit) {
+      const near = this.party.filter((c) => c.front && this.fair(c));
+      while (near.length && !this.swipe(near.splice((this.dice.next() * near.length) | 0, 1)[0]!, f));
+      if (f.hp <= 0) return null;
+    }
+    return pick(2);
   }
 
   private attack(f: Foe, option: Option, bonusRound: boolean, at: Character | null = null): void {
@@ -1379,6 +1415,22 @@ export abstract class MonsterSide {
     if (f.def.once) f.used = true;
     const steeredOut = () => this.party.filter(this.fair).length > this.activeFoes(false);
     let t = at;
+    const melee = !option.attacks[0]!.ranged;
+    if (kit.charge && melee) {
+      if (kit.charge.dive) {
+        // It flies off and dives again, past the weapons of whoever it was fighting (David).
+        if (!(f.state & (F.RESTRAINED | F.PRONE)) && f.slowed <= 0) {
+          for (const c of this.party) if (this.beside(f, c) || c.near === f) {
+            this.swipe(c, f);
+            c.near = null;
+            if (f.hp <= 0) return;
+          }
+          f.at = null;
+          f.charged = f.rushed = false;
+        }
+      } else if (this.acted) f.rushed = true; // the party got to it first, so there is no run-up (David)
+    }
+    let gored = false;
     let crushed = false;
     let first = true;
     let left = f.slowed > 0 ? 1 : Infinity;
@@ -1399,8 +1451,13 @@ export abstract class MonsterSide {
         }
         f.prey = null;
         if (!t || !this.fair(t)) t = this.pickTarget(f, a.ranged, a.hit);
-        if (!t) return;
-        if (first && !a.ranged) this.pressing++;
+        if (!t) {
+          if (f.hp <= 0 || a.ranged) return;
+          if (first && f.def.ranged && f.def.ranged !== option) return this.attack(f, f.def.ranged, bonusRound);
+          this.say(`${f.label} cannot get to anyone`);
+          return;
+        }
+        if (gored && kit.charge?.extra?.replaces === a.name) continue;
         // The beak only at someone held, and so on.
         const need = kit.needs?.[a.name];
         let on = t;
@@ -1439,12 +1496,14 @@ export abstract class MonsterSide {
           continue;
         }
         const x = kit.charge?.extra;
-        if (first && x?.swap && !f.charged && !a.ranged) {
+        if (first && x?.swap && !f.charged && !f.rushed && !a.ranged) {
           first = false;
           if (this.gore(f, on, x) && on.hp > 0) this.suffer(f, on, { save: "STR", ail: { state: C.PRONE } }, kit.owner.charge!);
           continue;
         }
+        const fresh = !f.rushed;
         const hit = this.maul(f, on, a, first, bonusRound, k);
+        if (hit && fresh && f.rushed) gored = true;
         if (f.hp <= 0) return; // burned by a Fire Shield
         first = false;
         if (kit.wide === a.name) for (const c of this.someone(2, (c) => c !== on && c.front === on.front)) this.maul(f, c, a, false, bonusRound);
@@ -1501,11 +1560,11 @@ export abstract class MonsterSide {
   }
 
   /** The standing character in the row who can take the most of these attacks. */
-  private shield(row: Row, hit: number): Character | null {
+  private shield(row: Row, hit: number, by: Foe | null = null): Character | null {
     let best: Character | null = null;
     let most = 0;
     for (const c of this.party) {
-      if (!this.fair(c) || !inRow(c, row)) continue;
+      if (!this.fair(c) || !inRow(c, row) || (by && !this.room(by, c))) continue;
       const lasts = c.hp / Math.min(19, Math.max(1, 21 + hit - defence(c)));
       if (lasts > most) {
         most = lasts;
@@ -1516,18 +1575,18 @@ export abstract class MonsterSide {
   }
 
   /** Who a monster attacks, by its Intelligence (David). Ties are random. Only standing characters in the row count. */
-  protected victim(f: Foe, row: Row): Character | null {
+  protected victim(f: Foe, row: Row, by: Foe | null = null): Character | null {
     const int = f.def.int;
     if (int <= 5) {
       // 1 and 2: whoever is nearest, until they fall. 3 to 5: whoever hurt it last.
       const c = int <= 2 ? f.mark : f.hurtBy;
-      if (c && this.fair(c) && inRow(c, row)) return c;
+      if (c && this.fair(c) && inRow(c, row) && !(by && !this.room(by, c))) return c;
     }
     let best: Character | null = null;
     let top = -Infinity;
     let ties = 0;
     for (const c of this.party) {
-      if (!this.fair(c) || !inRow(c, row)) continue;
+      if (!this.fair(c) || !inRow(c, row) || (by && !this.room(by, c))) continue;
       let score = int <= 2 ? (c.front ? 1 : 0) : int <= 5 ? 0 : int <= 8 ? -defence(c) : (c.caster ? 1 : 0) - c.hp / c.maxHp / 2;
       // Clever monsters leave alone whoever an attack would only wake.
       if (int >= 6 && c.state & C.TRANCE) score -= 100;

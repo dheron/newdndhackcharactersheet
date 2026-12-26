@@ -138,6 +138,8 @@ export class Stats {
   stoneLost = 0;
   /** Alive when the party ran without them: held, swallowed, sent away, or one too many to carry. */
   leftBehind = 0;
+  /** Opportunity attacks by characters. */
+  swipes = 0;
   /** Times a party dropped back a dungeon level after running. */
   droppedBack = 0;
   /** Times a party ran with someone to replace, and went to town. */

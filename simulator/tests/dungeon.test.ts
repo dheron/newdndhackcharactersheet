@@ -33,6 +33,7 @@ test("groups are 1d3+2 below the Primary DL, 1d3+1 at it and 1d2+1 above it", ()
   const n = 60000;
   for (let i = 0; i < n; i++) {
     const e = rollEncounter(5, 1, false, false, dice);
+    if (e.monsters[0]!.name in groups.atMost) continue; // these have a test of their own
     if (!count.has(e.dl)) count.set(e.dl, [0, 0, 0, 0, 0, 0]);
     count.get(e.dl)![e.monsters.length]!++;
     expect(e.monsters.every((m) => m.dl === e.dl)).toBe(true);

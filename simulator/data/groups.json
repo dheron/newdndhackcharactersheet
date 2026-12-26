@@ -1,5 +1,5 @@
 {
-  "note": "Which monsters may come in numbers, in a group or as a boss's followers (David, 2026-12-25). solo: never. rare: only well below the Primary DL, because several of them take too many characters out of the fight or petrify them.",
+  "note": "Which monsters may come in numbers, in a group or as a boss's followers (David, 2026-12-25). solo: never. rare: only well below the Primary DL, because several of them take too many characters out of the fight or petrify them. atMost: never more than this many at once (David, 2026-12-26).",
   "solo": [
     "Aboleth",
     "Adult Black Dragon",
@@ -99,5 +99,11 @@
     "Gorgon",
     "Basilisk",
     "Cockatrice"
-  ]
+  ],
+  "atMost": {
+    "Black Bear": 2,
+    "Brown Bear": 2,
+    "Cave Bear": 2,
+    "Minotaur": 3
+  }
 }

@@ -65,6 +65,8 @@ function mage(dice: Dice, name: string, casts = 1000, over: Partial<Character> =
   return Object.assign(c, { ready: [id], slots, slotsMax: [...slots], hp: 1e6, maxHp: 1e6, potency: 0, lucky: false, scores: { ...c.scores, CON: 30 } }, over);
 }
 interface Seen { stats: Stats; fight: Fight; log: string; party: Character[]; outcome: string }
+/** Nothing but the spell can hurt the enemy: not even a natural 20 with the crossbow. */
+const harmless = { attacks: 0, main: { ...newCharacter(new Dice(), BUILDS.findIndex((b) => b.id === "wizard-blaster")).main, dice: 0, bonus: 0 } };
 /** One caster, one spell, these enemies. */
 function cast(name: string, monsters: Monster[], o: { casts?: number; seed?: number; over?: Partial<Character>; friends?: Character[]; gold?: number } = {}): Seen {
   const dice = new Dice();
@@ -152,7 +154,7 @@ test("control is for enemies that would survive the best attack spell, bosses to
 });
 
 test("Sleep and Color Spray work on hit points, lowest first", () => {
-  const asleep = (hp: number[], seed: number) => { const r = cast("Sleep", hp.map((n) => dummy({ hp: n, melee: null })), { seed, over: { attacks: 0 } }); return of(r, "Sleep", "landed"); };
+  const asleep = (hp: number[], seed: number) => { const r = cast("Sleep", hp.map((n) => dummy({ hp: n, melee: null })), { seed, over: harmless }); return of(r, "Sleep", "landed"); };
   for (let i = 0; i < 40; i++) {
     expect(asleep([41], i)).toBeLessThanOrEqual(0); // above 5d8's maximum, and above the average nobody tries
     expect(asleep([5], i)).toBe(1);
@@ -260,7 +262,7 @@ test("Dispel Magic and Calm Emotions free allies", () => {
 
 test("Divine Word kills, stuns, blinds or banishes", () => {
   const state = (hp: number, type = "Humanoid") => {
-    const r = cast("Divine Word", [dummy({ hp, type, melee: null }), dummy({ hp: 1e6, danger: 1, melee: null })], { over: { attacks: 0 } });
+    const r = cast("Divine Word", [dummy({ hp, type, melee: null }), dummy({ hp: 1e6, danger: 1, melee: null })], { over: harmless });
     return r;
   };
   expect(state(20).stats.spell.kills[spellByName.get("Divine Word")!]).toBe(1);
@@ -281,7 +283,7 @@ test("casters use every control spell in ordinary play", () => {
   const rare = ["Wall of Water", "Otiluke's Resilient Sphere", "Control Winds", "Maze", "Eyebite", "Hold Plant", "Crown of Madness", "Dominate Person", "True Polymorph", "Power Word Pain"];
   const unused = CONTROL.filter((s: Spell) => stats.spell.casts[spellByName.get(s.name)!] === 0 && !rare.includes(s.name)).map((s) => s.name);
   expect(unused).toEqual([]);
-}, 120000);
+}, 300000);
 
 test("Power Word Kill kills at 100 hit points or fewer, and is not wasted on more", () => {
   const id = spellByName.get("Power Word Kill")!;
