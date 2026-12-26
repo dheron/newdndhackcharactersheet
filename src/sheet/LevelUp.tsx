@@ -90,7 +90,7 @@ function Picker<T>({
 function LevelUpForm({ c, index, onApply, onCancel }: { c: Character; index: number; onApply: (c: Character) => void; onCancel: () => void }) {
   const ch = choicesFor(c, index);
   const cls: ClassName = ch.cls;
-  const bonuses = statBonuses(characterScores(c));
+  const bonuses = statBonuses(characterScores(c), c.classes);
   const [rollText, setRollText] = useState("");
   const [rollNote, setRollNote] = useState("");
   const [cantrips, setCantrips] = useState<string[]>([]);

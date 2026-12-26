@@ -177,14 +177,14 @@ Strength sets the hit bonus for melee attacks and the damage bonus for melee and
 | 14 | 0 | 0 |
 | 15 | \+1 | \+1 |
 | 16 | \+1 | \+2 |
-| 17 | \+2 | \+3 |
-| 18 | \+2 | \+5 |
-| 19 | \+3 | \+7 |
-| 20 | \+3 | \+8 |
-| 21 | \+4 | \+9 |
-| 22 | \+4 | \+10 |
-| 23 | \+5 | \+11 |
-| 24 | \+6 | \+12 |
+| 17 | \+2 | \+2 (+3 for Fighter, Barbarian, Paladin, Ranger) |
+| 18 | \+2 | \+3 (+5 for Fighter, Barbarian, Paladin, Ranger) |
+| 19 | \+3 | \+3 (+7 for Fighter, Barbarian, Paladin, Ranger) |
+| 20 | \+3 | \+3 (+8 for Fighter, Barbarian, Paladin, Ranger) |
+| 21 | \+4 | \+4 (+9 for Fighter, Barbarian, Paladin, Ranger) |
+| 22 | \+4 | \+4 (+10 for Fighter, Barbarian, Paladin, Ranger) |
+| 23 | \+5 | \+4 (+11 for Fighter, Barbarian, Paladin, Ranger) |
+| 24 | \+6 | \+5 (+12 for Fighter, Barbarian, Paladin, Ranger) |
 
  
 
@@ -1750,7 +1750,5 @@ Where 2014 depends on something this game does not have (bonus actions, skills, 
 
 ## **Conflicts and checks in the source documents**
 
-> 1. The source docs have typos. "Learther Armour" is in the Starting Equipment sheet. "You are immunity to disease" and "Thieves Cant'" are in the Classes doc (both corrected in this book). "Mage" is in the Classes multiclass table (read as Wizard). The character sheet app copies typos as written, so fixing them in the docs will fix the app.  
-> 2. The character sheet app adds a weapon's magic bonus to the attack roll only. The rule in these books is \+N to both hit and damage. The app needs updating to match.  
-> 3. Rules from the Character Sheet App doc that are Claude's interpretation or from memory (marked Confirm in the text): the rolling method and 6 to 18 limit (original app, cap confirmed by David), the alignment list, the coin exchange rates, the class armour and weapon readings, and the reroll of a 1 and flat gain from level 11 (David).  
-> 4. Rules changed in this book that the character sheet app may not have yet: Savage Blows in place of Brutal Critical, the spell preparation limits, the Elf secret door chance, the Halfling poison and fear save change, Wild Shape limits by DL, the Paladin aura at 10th level, and the Favoured Enemy choice.
+> 1. The source docs have typos. "Learther Armour" is in the Starting Equipment sheet. "You are immunity to disease" and "Thieves Cant'" are in the Classes doc (both corrected in this book). "Mage" is in the Classes multiclass table (read as Wizard).  
+> 2. Rules from the Character Sheet App doc that are Claude's interpretation or from memory (marked Confirm in the text): the rolling method and 6 to 18 limit (original app, cap confirmed by David), the alignment list, the coin exchange rates, the class armour and weapon readings, and the reroll of a 1 and flat gain from level 11 (David).  

@@ -36,7 +36,8 @@ describe("ability score tables", () => {
   });
 
   it("matches doc values", () => {
-    expect(abilityValue("STR", "damage", 18)).toBe(5);
+    expect(abilityValue("STR", "damage", 18)).toBe(3);
+    expect(abilityValue("STR", "damageWarrior", 18)).toBe(5);
     expect(abilityValue("STR", "meleeHit", 15)).toBe(1);
     expect(abilityValue("DEX", "ac", 14)).toBe(1);
     expect(abilityValue("CON", "hpPerHitDieWarrior", 18)).toBe(4);

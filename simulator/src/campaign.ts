@@ -70,6 +70,11 @@ const KIND_NAMES = ["single monster", "group", "boss and minions"];
 const RAISES = ["Raise Dead", "Resurrection"].map((n) => spellByName.get(n)!);
 const REMOVES_CURSES = new Set(Object.entries(spells).filter(([, c]) => c?.levels[3]?.includes("Remove Curse")).map(([name]) => name));
 
+const total = (slots: readonly number[]) => slots.reduce((a, b) => a + b, 0);
+/** A caster's spell slots left, and all of them, in both classes. */
+const slotsLeft = (c: Character) => total(c.slots) + (c.two ? total(c.two.slots) : 0);
+const slotsMax = (c: Character) => total(c.slotsMax) + (c.two ? total(c.two.slotsMax) : 0);
+
 export class Campaign {
   readonly dice = new Dice();
   readonly fight: Fight;
@@ -859,6 +864,10 @@ export class Campaign {
     this.recall();
     this.healByWand(SETTINGS.wandHealsTo);
     this.layHands();
+    // Magic before Hit Dice: spells and scrolls, then potions unless the party is about to camp (David).
+    const hurt = () => this.party.some((c) => mends(c) && c.hp < c.maxHp * SETTINGS.healsBetween);
+    this.castHealing(hurt, SETTINGS.healerKeeps);
+    if (!(this.party.length < SETTINGS.partySize || this.slotsUsed() >= style.longRestAtSlotsUsed || this.levelWaiting())) this.drinkBetween();
     for (;;) {
       if (this.party.length < SETTINGS.partySize || this.below(style.longRestBelow, true) || this.slotsUsed() >= style.longRestAtSlotsUsed || this.levelWaiting()) return this.longRest();
       if (!this.below(style.shortRestBelow, false)) return true;
@@ -866,7 +875,7 @@ export class Campaign {
       if (!this.below(style.shortRestBelow, false)) return true;
       // Hit Dice first, then healing spells. With neither, the loop goes round to a long rest.
       if (!this.shortRest()) return false;
-      if (this.below(style.shortRestBelow, true)) this.castHealing(() => this.below(style.shortRestBelow, false));
+      if (this.below(style.shortRestBelow, true)) this.castHealing(() => this.below(style.shortRestBelow, false), SETTINGS.healerKeeps);
       if (this.below(style.shortRestBelow, true) && style.shortRestBelow <= style.longRestBelow) return this.longRest();
     }
   }
@@ -876,11 +885,8 @@ export class Campaign {
     let left = 0;
     let max = 0;
     for (const c of this.party) {
-      for (const n of c.slots) left += n;
-      for (const n of c.slotsMax) max += n;
-      if (!c.two) continue;
-      for (const n of c.two.slots) left += n;
-      for (const n of c.two.slotsMax) max += n;
+      left += slotsLeft(c);
+      max += slotsMax(c);
     }
     return max === 0 ? 0 : 1 - left / max;
   }
@@ -1043,16 +1049,42 @@ export class Campaign {
     }
   }
 
-  /** Healing spells between fights, lowest slots first, until nobody needs one. True if the need is met. */
-  private castHealing(needed: () => boolean): boolean {
+  /** Healing potions, the weakest first, for whoever is worst off. */
+  private drinkBetween(): void {
+    const heals = (p: Potion) => SPELLS[p.cast]!.heal !== null && SPELLS[p.cast]!.name !== "Life Transference";
+    for (;;) {
+      let worst: Character | null = null;
+      for (const c of this.party) if (mends(c) && c.hp < c.maxHp * SETTINGS.healsBetween && (!worst || c.hp / c.maxHp < worst.hp / worst.maxHp)) worst = c;
+      const p = worst && this.bag.filter(heals).sort((a, b) => a.level - b.level)[0];
+      if (!worst || !p) return;
+      this.bag.splice(this.bag.indexOf(p), 1);
+      this.stats.potion.drunk[p.id]!++;
+      this.stats.spell.casts[p.cast]!++;
+      if (this.log) this.log(`  ${worst.build.name} drinks a potion of ${p.name}`);
+      this.fight.healOne(worst, [worst], p.cast, p.level, this.stats, this.log);
+    }
+  }
+
+  /**
+   * Healing spells and scrolls between fights, the best use of a slot first, until nobody needs one.
+   * True if the need is met. A healer stops once only this share of its own slots is left; scrolls do not count.
+   */
+  private castHealing(needed: () => boolean, keep = 0): boolean {
     while (needed()) {
       const choices: [Character, number, number][] = [];
+      let best = 0;
       for (const c of this.party) {
         if (c.hp <= 0) continue;
+        const spare = !keep || slotsLeft(c) > keep * slotsMax(c);
         for (const id of c.ready) {
           const s = SPELLS[id]!;
-          const slot = s.heal && s.name !== "Life Transference" ? slotFor(c, s, false) : 0;
-          if (slot) choices.push([c, id, slot]);
+          const slot = s.heal && s.name !== "Life Transference" && (spare || c.reads.includes(s)) ? slotFor(c, s, false) : 0;
+          if (!slot) continue;
+          const worth = this.fight.mending(s, slot, this.party) / slot;
+          if (worth <= 0) continue;
+          if (worth > best) choices.length = 0;
+          if (worth >= best) choices.push([c, id, slot]);
+          best = Math.max(best, worth);
         }
       }
       if (!choices.length) return false;

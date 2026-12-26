@@ -16,7 +16,8 @@ These are changes to published monsters, decided by David in the simulator proje
 | Templar | 4 | 6 |
 | Archmage | 7 | 9 |
 | Archpriest | 11 | 13 |
-| Treant | 12 | David wants it raised. The simulator uses 14, which he has not confirmed: ask him |
+| Rhinoceros | 5 | 4 (follows from the smaller gore below) |
+| Treant | 12 | 14 |
 
 Saves, XP and gold follow the new DL.
 
@@ -31,15 +32,18 @@ Saves, XP and gold follow the new DL.
 | Minotaur | Charge deals an extra 3d6 | Charge deals an extra **2d6** |
 | Triceratops | 2 gore 2d12+4, 1 bite 1d8+4 | **1 gore 4d12+4**, 1 bite 1d8+4 |
 | Triceratops | Trample 4d10+4 replaces one gore | Trample 4d10+4 **replaces the bite** |
-| Champion | plus 2d8 a hit while above half HP | plus **1d8** a hit while above half HP. **Ask David first:** he chose this for 3 attacks, and it now has 4 |
+| Champion | plus 2d8 a hit while above half HP | plus **1d8** a hit while above half HP. It keeps its 4 attacks |
+| Battle Horror | 4 melee weapon 6d6+4, HP 194 | 4 melee weapon **5d6+4**, **HP 210**. Stays DL 14 |
+| Rhinoceros | gore 3d8+4 | gore **2d8+4**. Charge stays 2d8 |
 
-Please recalculate the DL of these, and show David any that move.
+Please recalculate the DL of these, and show David any that move. By the formula the Champion comes out at DL 11 with the 1d8; it is 12 in the manual, and David has not decided on that.
 
 ## 3. How they appear
 
 These are encounter rules, not stat block changes. Use them where the manual says how many appear.
 
 - **Black Bear, Brown Bear, Cave Bear:** at most 2 together.
+- **Battle Horror, Champion:** at most 2 together.
 - **Minotaur:** at most 3 together.
 - **Templar:** never in a group or as a follower. Alone, or as a boss.
 

@@ -54,6 +54,10 @@ export const SETTINGS = {
   waitHoursPerCheck: 4,
   /** Between fights, healing wands bring everyone up to this share of hit points. */
   wandHealsTo: 0.9,
+  /** Healing spells, scrolls and potions between fights: for anyone below this share of hit points (David). */
+  healsBetween: 0.5,
+  /** The share of its own slots each healer keeps for the fight (David). */
+  healerKeeps: 0.5,
   /** A caster uses a wand in place of a slot if it promises at least this share of what the slot would do. */
   wandAsGood: 0.6,
   /** How many wands one character carries. The docs give no limit. */

@@ -76,10 +76,18 @@ export interface SaveLine {
   notes: string[];
 }
 
-export function statBonuses(scores: Record<Stat, number>): StatBonuses {
+/**
+ * STR damage bonus: Fighters, Barbarians, Paladins and Rangers have their own column (Player's Handbook v3).
+ * A multiclass character with one of those classes uses it.
+ */
+export function strDamage(classes: readonly ClassName[], score: number): number {
+  return abilityValue("STR", classes.some(isWarrior) ? "damageWarrior" : "damage", score);
+}
+
+export function statBonuses(scores: Record<Stat, number>, classes: readonly ClassName[]): StatBonuses {
   return {
     meleeHit: abilityValue("STR", "meleeHit", scores.STR),
-    damage: abilityValue("STR", "damage", scores.STR),
+    damage: strDamage(classes, scores.STR),
     rangedHit: abilityValue("DEX", "rangedHit", scores.DEX),
     ac: abilityValue("DEX", "ac", scores.DEX),
     blastSave: abilityValue("DEX", "blastSave", scores.DEX),
@@ -203,7 +211,7 @@ export function casterFor(c: ClassLevel, scores: Record<Stat, number>, bonuses: 
 }
 
 export function deriveSheet(input: DeriveInput) {
-  const bonuses = statBonuses(input.scores);
+  const bonuses = statBonuses(input.scores, input.classes.map((c) => c.cls));
   const race = raceByName(input.race);
   const names = input.classes.map((c) => c.cls);
   const atk = bestAttackBonus(input.classes);

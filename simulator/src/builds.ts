@@ -2,6 +2,7 @@
 import buildData from "../data/builds.json";
 import { canWear, restrictionsFor } from "../../src/engine/equipment";
 import { multiclassOptions } from "../../src/engine/multiclass";
+import { strDamage } from "../../src/engine/derive";
 import { CLASS_NAMES, abilityValue, races, spellsPrepared, type ClassName, type Stat } from "../../src/rules";
 import type { Dice } from "./rng";
 import { SETTINGS } from "./settings";
@@ -146,7 +147,7 @@ const chances = (p: Path) => (p.kind === "simple" ? [] : p.ways.filter((b) => !l
 const tempting = (p: Path, first: Path, s: Known) =>
   chances(p).filter((b) => p.kind !== "multi" || first.kind === "multi" || b.needs.every(([k]) => s[k] === undefined || !DRIVES.includes(k) || s[k]! >= SETTINGS.greatScore));
 /** What the scores give its attacks: to hit, and damage in melee. */
-const arm = (b: Build, s: Scores) => (b.row === "back" ? abilityValue("DEX", "rangedHit", s.DEX) : abilityValue("STR", "meleeHit", s.STR) + abilityValue("STR", "damage", s.STR));
+const arm = (b: Build, s: Scores) => (b.row === "back" ? abilityValue("DEX", "rangedHit", s.DEX) : abilityValue("STR", "meleeHit", s.STR) + strDamage(b.classes, s.STR));
 /** Among the ways to play one class or combination, those whose weapons suit the scores best. The one first in mind wins a tie. */
 function best(from: Build[], s: Scores, meant: Build | null, dice: Dice): Build {
   const ok = from.filter((b) => fits(b, s));

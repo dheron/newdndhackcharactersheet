@@ -221,7 +221,6 @@ Decided by David (2026-12-25):
 Claude's assumptions, waiting for David:
 
 - A monster held by a spell spends its actions trying to get free. One with Intelligence 6 or more spends an action to put out a fire or wash off acid.
-- The party spends its Hit Dice between fights before it spends healing spells.
 - An enemy would survive an attack spell if the spell's average damage, with no save made, is less than the hit points it has left.
 - Suggestion tells its target to leave.
 - Celestials, elementals and fiends are the creatures from another plane for Banishment and Divine Word.
@@ -480,7 +479,8 @@ Still left out:
 - **No room anywhere:** it uses a ranged attack, or loses the turn.
 - **Charge and Pounce:** only in the monster's first turn, and only if the party has not had a turn yet.
 - **Dive:** every round, with opportunity attacks from everyone in melee with it.
-- **Groups:** at most 2 bears and 3 Minotaurs.
+- **Groups:** at most 2 bears, 2 Battle Horrors, 2 Champions and 3 Minotaurs.
+- **Pack Tactics:** needs another monster next to the same character. Before, any other monster in melee counted.
 - **Monsters:** the changes are in [`monster-changes.md`](monster-changes.md). The Monster Manual with the new STR damage (published 2026-12-25) is imported. Once it has the changes in that list too, import it again and take them out of `simulator/data/rulings.json`.
 
 Share of parties that reach a level, 10,000 campaigns each:
@@ -509,8 +509,15 @@ Opening turn of three against a rested party, as a share of its hit points, when
 | Wyvern | 50% | 41% | 22% |
 | Fire Giant Dreadnought | 89% | 86% | 58% |
 
-The Cave Bear, Rhinoceros and Champion went back up because the manual gave them more dice or attacks to hold their DL. In 20,000 campaigns the Battle Horror, Champion, Rhinoceros and Deinonychus still wipe out parties before their first turn more often than others in the same place. The Battle Horror is the worst: 12.5% of those wipes. The Ankheg, Triceratops, Minotaur, Wyvern, Griffon and Dreadnought no longer stand out.
+These are from before the changes of 2026-12-26 below. The Cave Bear, Rhinoceros and Champion went back up because the manual gave them more dice or attacks to hold their DL. In 20,000 campaigns the Battle Horror, Champion, Rhinoceros and Deinonychus still wipe out parties before their first turn more often than others in the same place. The Battle Horror is the worst: 12.5% of those wipes. The Ankheg, Triceratops, Minotaur, Wyvern, Griffon and Dreadnought no longer stand out.
 
-Not done yet: the handbook now gives the high STR damage bonus only to Fighters, Barbarians, Paladins and Rangers. The character sheet app and the simulator's characters still use it for everyone.
+### Healing between rooms, STR damage and the last four monsters (David, 2026-12-26)
+
+- **Healing between rooms:** wands and Lay on Hands first, as before. Then anyone below half hit points gets healing spells and scrolls, and after that potions. Each healer keeps half of its own slots for the fight. Hit Dice come last. Before, healing spells were cast only after a short rest, for someone with no Hit Dice left, and potions were never drunk between rooms.
+- **Potions** are not drunk when the party is about to take a long rest anyway (Claude's assumption).
+- **STR damage:** only Fighters, Barbarians, Paladins and Rangers get the high bonus, in the character sheet app too. A multiclass character with one of those classes gets it (Claude's assumption).
+- **Monsters:** Battle Horror 5d6+4 and HP 210, at most 2. Champion as it was, at most 2. Rhinoceros gore 2d8+4, which makes it DL 4 by the formula. Deinonychus left alone.
+- **Reach level 10 / 13 / 15 / 20:** 84% / 75% / 64% / 18% (it was 83% / 75% / 61% / 10%). With everything but the healing it is 84% / 75% / 64% / 14%, so the healing counts only at the end.
+- **Wiped out before their first turn:** 48% of all wipes (it was 56%). The Battle Horror is 3.8% of those (it was 12.5%). The Champion and Deinonychus no longer stand out. The Rhinoceros still does at x3.7, but in only 0.2% of its fights.
 
 Claude's assumptions: monsters keep their place next to a character until they move or fall, moving along the front line does not provoke, and characters all count as Medium.

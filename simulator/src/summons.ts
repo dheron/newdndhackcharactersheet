@@ -73,7 +73,7 @@ export const SUMMONS: Record<string, Summons> = {
   } },
 };
 
-const ORDINARY = statBonuses({ STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 });
+const ORDINARY = statBonuses({ STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 }, []);
 /** The creature, ready to fight beside its caster, who gets the credit for what it does. */
 export function conjure(form: Monster, pet: Pet): Character {
   const c = new Character();

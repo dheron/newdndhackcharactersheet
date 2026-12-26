@@ -1,11 +1,12 @@
 {
   "source": "Ability Score Tables v4 (12Z-sJECWgoBKFgWoIo3S7c3JgT_EjOBl5LQZU8VOHT0)",
-  "note": "Each array is indexed by score, starting at score 3 and ending at score 24 (22 entries).",
+  "note": "Each array is indexed by score, starting at score 3 and ending at score 24 (22 entries). STR damage has two columns from the Player's Handbook v3 (16bb7HXyDB0qPADyf6QqTxWD9cRlMbLzdnvhb0mJAN_0): damageWarrior is for Fighters, Barbarians, Paladins and Rangers, damage for everyone else.",
   "minScore": 3,
   "maxScore": 24,
   "STR": {
     "meleeHit": [-3, -2, -2, -1, -1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 6],
-    "damage": [-1, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 5, 7, 8, 9, 10, 11, 12]
+    "damage": [-1, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 3, 3, 3, 4, 4, 4, 5],
+    "damageWarrior": [-1, -1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 5, 7, 8, 9, 10, 11, 12]
   },
   "DEX": {
     "rangedHit": [-3, -2, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 6],

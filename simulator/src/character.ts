@@ -480,7 +480,7 @@ function attune(c: Character, changed = false): void {
     }
   }
   if (!changed) return;
-  c.bonuses = statBonuses({ ...c.scores, STR: Math.max(3, c.scores.STR) });
+  c.bonuses = statBonuses({ ...c.scores, STR: Math.max(3, c.scores.STR) }, c.classes);
   c.armourDone = c.classes.some((cls) => cls === "Barbarian" || cls === "Wizard");
   // Constitution counts for every Hit Die, those already rolled too.
   let more = 0;
@@ -588,7 +588,7 @@ export function newCharacter(dice: Dice, line?: number): Character {
   c.castAs = build.classes[casters[0] ?? 0]!;
   c.castStyle = build.parts[casters[0] ?? 0]!;
   if (casters.length > 1) c.two = { castAs: build.classes[casters[1]!]!, castLevel: 1, castStyle: build.parts[casters[1]!]!, known: [], prepared: [], own: [], slots: [], slotsMax: [], spellAttack: 0, potency: 0 };
-  c.bonuses = statBonuses(c.scores);
+  c.bonuses = statBonuses(c.scores, build.classes);
   c.caster = !build.classes.some((cls) => WARRIORS.includes(cls));
   c.lucky = c.race.name.startsWith("Halfling");
   c.front = build.row === "front";
@@ -776,7 +776,7 @@ export function drainStrength(c: Character, n: number): void {
   c.scores.STR -= n;
   if (c.scores.STR > 0) {
     // The tables start at 3, so 1 and 2 count as 3. Above 24 is only for a moment: refresh puts a belt's score right.
-    c.bonuses = statBonuses({ ...c.scores, STR: Math.min(24, Math.max(3, c.scores.STR)) });
+    c.bonuses = statBonuses({ ...c.scores, STR: Math.min(24, Math.max(3, c.scores.STR)) }, c.classes);
     refresh(c);
   }
 }

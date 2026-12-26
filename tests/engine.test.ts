@@ -114,24 +114,24 @@ describe("starting equipment", () => {
 
 describe("derived sheet values", () => {
   it("works out level 1 HP from the hit die and CON", () => {
-    expect(level1Hp(["Fighter"], statBonuses(scores([10, 10, 18, 10, 10, 10])))).toBe(14);
-    expect(level1Hp(["Wizard"], statBonuses(scores([10, 10, 18, 10, 10, 10])))).toBe(6);
-    expect(level1Hp(["Barbarian"], statBonuses(scores([10, 10, 16, 10, 10, 10])))).toBe(16);
+    expect(level1Hp(["Fighter"], statBonuses(scores([10, 10, 18, 10, 10, 10]), ["Fighter"]))).toBe(14);
+    expect(level1Hp(["Wizard"], statBonuses(scores([10, 10, 18, 10, 10, 10]), ["Wizard"]))).toBe(6);
+    expect(level1Hp(["Barbarian"], statBonuses(scores([10, 10, 16, 10, 10, 10]), ["Barbarian"]))).toBe(16);
   });
 
   it("gives a multiclass character the handbook's level 1 HP: add each class's share, then divide", () => {
-    const b = statBonuses(scores([10, 10, 18, 10, 10, 10]));
+    const b = statBonuses(scores([10, 10, 18, 10, 10, 10]), []);
     // Each class adds its die maximum and its own CON bonus (warrior column, doubled for Barbarian).
     expect(level1Hp(["Fighter", "Thief"], b)).toBe(Math.floor((10 + b.hpPerHitDieWarrior + 6 + b.hpPerHitDie) / 2));
     expect(level1Hp(["Barbarian", "Cleric"], b)).toBe(Math.floor((12 + b.hpPerHitDieWarrior * 2 + 8 + b.hpPerHitDie) / 2));
     expect(level1Hp(["Fighter", "Wizard", "Thief"], b)).toBe(Math.floor((10 + b.hpPerHitDieWarrior + 4 + b.hpPerHitDie + 6 + b.hpPerHitDie) / 3));
     // Fighter/Wizard with CON 15: (10 + 1 + 4 + 1) / 2 = 8 (the old app gave 7).
-    const con15 = statBonuses(scores([10, 10, 15, 10, 10, 10]));
+    const con15 = statBonuses(scores([10, 10, 15, 10, 10, 10]), []);
     expect(level1Hp(["Fighter", "Wizard"], con15)).toBe(8);
   });
 
   it("never gives less than 1 HP for a class level", () => {
-    expect(hpForClassLevel("Wizard", 1, 3, statBonuses(scores([10, 10, 3, 10, 10, 10])))).toBe(1);
+    expect(hpForClassLevel("Wizard", 1, 3, statBonuses(scores([10, 10, 3, 10, 10, 10]), ["Wizard"]))).toBe(1);
   });
 
   it("works out AC from armour, DEX and shield", () => {

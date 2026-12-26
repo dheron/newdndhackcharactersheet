@@ -1301,10 +1301,10 @@ export class Fight extends MonsterSide {
     return !this.serious(foes, standing) || this.promise(c, s, x[1].slot) >= SETTINGS.wandAsGood * this.promise(c, own, slotFor(c, own, high));
   }
   /** Hit points a healing spell would give back now, on average. */
-  private mending(s: Spell, slot: number): number {
+  mending(s: Spell, slot: number, party = this.party): number {
     const h = s.heal!;
     const each = ((h.n + h.up * (slot - s.level)) * (h.s + 1)) / 2 + h.flat;
-    const gaps = this.party.filter((t) => this.canMend(t) && !t.shape && t.hp < t.maxHp).map((t) => Math.min(each, t.maxHp - Math.max(0, t.hp))).sort((a, b) => b - a);
+    const gaps = party.filter((t) => this.canMend(t) && !t.shape && t.hp < t.maxHp).map((t) => Math.min(each, t.maxHp - Math.max(0, t.hp))).sort((a, b) => b - a);
     return h.all ? gaps.reduce((a, b) => a + b, 0) : (gaps[0] ?? 0);
   }
 

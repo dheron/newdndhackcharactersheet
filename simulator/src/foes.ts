@@ -1627,8 +1627,8 @@ export abstract class MonsterSide {
         else if (k === "hurt") up = c.hp < c.maxHp;
         else if (k === "bloodied") up = f.hp <= f.def.hp / 2;
         else if (k === "first") up = first;
-        else if (k === "pack") up = !ranged && this.allyBeside(f);
-        else if (k === "duel") up = !ranged && !this.allyBeside(f);
+        else if (k === "pack") up = !ranged && this.allyBeside(f, c);
+        else if (k === "duel") up = !ranged && !this.allyBeside(f, c);
         if (up) {
           this.S.trick.uses[f.kit.owner[k]!]!++;
           break;
@@ -1637,13 +1637,13 @@ export abstract class MonsterSide {
     if (!up && !ranged && this.n > 1)
       for (let i = 0; i < this.n; i++) {
         const l = this.foes[i]!;
-        if (l !== f && l.hp > 0 && l.kit.leads?.pack && l.kit.leads.who === f.def.name) up = this.allyBeside(f);
+        if (l !== f && l.hp > 0 && l.kit.leads?.pack && l.kit.leads.who === f.def.name) up = this.allyBeside(f, c);
       }
     return (up ? 1 : 0) - (down ? 1 : 0);
   }
-  /** Is another monster fighting in front beside this one? */
-  private allyBeside(f: Foe): boolean {
-    for (let i = 0; i < this.n; i++) if (this.foes[i] !== f && this.foes[i]!.hp > 0 && !this.foes[i]!.back) return true;
+  /** Is another monster next to this character? */
+  private allyBeside(f: Foe, c: Character): boolean {
+    for (let i = 0; i < this.n; i++) if (this.foes[i] !== f && this.beside(this.foes[i]!, c)) return true;
     return false;
   }
   private rollToHit(f: Foe, c: Character, bonus: number, ranged: boolean, first: boolean, rush = false, warded = false): { hit: boolean; crit: boolean; r: number; edge: number } {
@@ -1746,7 +1746,7 @@ export abstract class MonsterSide {
       this.tally(kit.owner.charge!, more);
     }
     const b = kit.bonus;
-    if (b && !a.ranged && (b.every || !f.bonused) && (b.when === "edge" ? roll.edge > 0 : b.when === "hurt" ? c.hp < c.maxHp : b.when === "ally" ? this.allyBeside(f) : f.hp > f.def.hp / 2)) {
+    if (b && !a.ranged && (b.every || !f.bonused) && (b.when === "edge" ? roll.edge > 0 : b.when === "hurt" ? c.hp < c.maxHp : b.when === "ally" ? this.allyBeside(f, c) : f.hp > f.def.hp / 2)) {
       const more = dice.roll(b.dmg[0] * x, b.dmg[1]);
       f.bonused = true;
       dmg += more;

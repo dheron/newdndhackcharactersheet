@@ -98,6 +98,7 @@ out();
 const cols = [
   ["STR", "meleeHit", "STR melee hit"],
   ["STR", "damage", "STR damage"],
+  ["STR", "damageWarrior", "STR damage (F/B/P/R)"],
   ["DEX", "rangedHit", "DEX ranged hit"],
   ["DEX", "ac", "DEX AC"],
   ["DEX", "blastSave", "DEX Blast save"],

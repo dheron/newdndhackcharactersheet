@@ -24,6 +24,18 @@ const wearing = (c: Character, armour: string | null, extra: Partial<Character["
 const at = (cls: Parameters<typeof abilitiesUpTo>[0], level: number) => currentAbilities(abilitiesUpTo(cls, level).map((a) => ({ cls, text: a.text }))).map((a) => a.text);
 
 describe("Player's Handbook v3", () => {
+  it("gives the high STR damage bonus only to Fighters, Barbarians, Paladins and Rangers", () => {
+    const damage = (classes: Draft["classes"], STR: number) => statBonuses({ STR, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 }, classes).damage;
+    const from15 = [15, 16, 17, 18, 19, 20, 21, 22, 23, 24];
+    for (const cls of ["Fighter", "Barbarian", "Paladin", "Ranger"] as const) expect(from15.map((s) => damage([cls], s)), cls).toEqual([1, 2, 3, 5, 7, 8, 9, 10, 11, 12]);
+    for (const cls of ["Thief", "Cleric", "Druid", "Bard", "Wizard"] as const) expect(from15.map((s) => damage([cls], s)), cls).toEqual([1, 2, 2, 3, 3, 3, 4, 4, 4, 5]);
+    expect(damage(["Fighter", "Wizard"], 18)).toBe(5);
+    // On the sheet: STR 17 after the Mountain Dwarf +1.
+    const mace = (c: Character) => sheetFor({ ...c, play: { ...c.play, melee: [{ name: "Mace", magic: 0, note: "" }, ...c.play.melee.slice(1)] } }).melee[0]!.line!;
+    expect(mace(make(["Cleric"])).damage).toMatch(/ \+2$/);
+    expect(mace(make(["Paladin"])).damage).toMatch(/ \+3$/);
+  });
+
   it("1. a +1 Long Sword adds 1 to hit and 1 to damage", () => {
     // Fighter 1, STR 17 after the Mountain Dwarf +1: hit +2, damage +3, specialization +2.
     const c = make(["Fighter"]);
@@ -182,7 +194,7 @@ describe("Player's Handbook v3", () => {
     expect(rollHitDie(10, fixedRng([1, 6], 10)).result).toBe(6);
     expect(rollHitDie(10, fixedRng([1, 1], 10)).result).toBe(1);
     expect(hpStep("Fighter", 11)).toEqual({ kind: "flat", amount: 3 });
-    const b = statBonuses({ STR: 10, DEX: 10, CON: 18, INT: 10, WIS: 10, CHA: 10 });
+    const b = statBonuses({ STR: 10, DEX: 10, CON: 18, INT: 10, WIS: 10, CHA: 10 }, []);
     expect(hpGain("Fighter", hpStep("Fighter", 11), null, 1, b)).toBe(3);
   });
 

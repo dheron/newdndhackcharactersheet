@@ -101,6 +101,8 @@
     "Cockatrice"
   ],
   "atMost": {
+    "Battle Horror": 2,
+    "Champion": 2,
     "Black Bear": 2,
     "Brown Bear": 2,
     "Cave Bear": 2,

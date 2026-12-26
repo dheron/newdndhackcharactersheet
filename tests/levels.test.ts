@@ -56,7 +56,7 @@ describe("HP for a level", () => {
     expect(hpStep("Fighter", 10)).toEqual({ kind: "roll", die: 10 });
     expect(hpStep("Fighter", 11)).toEqual({ kind: "flat", amount: 3 });
     expect(hpStep("Wizard", 12)).toEqual({ kind: "flat", amount: 1 });
-    const b = statBonuses({ STR: 10, DEX: 10, CON: 18, INT: 10, WIS: 10, CHA: 10 });
+    const b = statBonuses({ STR: 10, DEX: 10, CON: 18, INT: 10, WIS: 10, CHA: 10 }, []);
     expect(hpGain("Fighter", { kind: "roll", die: 10 }, 7, 1, b)).toBe(7 + b.hpPerHitDieWarrior);
     expect(hpGain("Fighter", { kind: "flat", amount: 3 }, null, 1, b)).toBe(3);
     // Multiclass: shared between the classes, never below 1.
