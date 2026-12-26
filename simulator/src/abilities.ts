@@ -283,10 +283,10 @@ export const KITS: Record<string, Record<string, Part>> = {
   "Goblin Boss": { Opportunist: { bonus: { when: "edge", dmg: [1, 6, 0, "piercing"], every: true } }, "Redirect Attack": { redirect: "Goblin" } },
   "Goblin Wizard": { Spells: casts(0, 0, "4,2", "Magic Missile, Witch Bolt, Grease, Stinking Cloud, Ray of Enfeeblement") },
   "Gray Ooze": { "Corrosive Form": { corrodes: true }, "Corroding Pseudopod": on("pseudopod", corrode) },
-  "Kobold Wizard": { Spells: casts(0, 0, "4,2", "Grease, Sleep, Chromatic Orb") },
+  "Kobold Wizard": { Spells: casts(0, 0, "4,2", "Grease, Sleep, Mirror Image, Chromatic Orb") },
   Lion: { "Pack Tactics": pack, Roar: { instead: { effect: e("spell", { tag: "fear", ail: { state: C.FRIGHTENED, rounds: 1 } }) } } },
   Poltergeist: { Unseen: { edge: ["first"] } },
-  Priest: { Spells: casts(0, -1, "3,2", "Command, Cure Wounds, Hold Person, Spiritual Hammer") },
+  Priest: { Spells: casts(0, -1, "3,2", "Bless, Command, Cure Wounds, Hold Person, Spiritual Hammer") },
   "Rust Monster": { Antennae: act("Antennae", "one", e("item", { odd: "rust" }), { free: true }), "Rust Metal": { corrodes: true } },
   Sergeant: { Rally: { rally: "all" } },
   Specter: { "Life Drain": on("touch", { odd: "drain" }) },
@@ -324,8 +324,8 @@ export const KITS: Record<string, Record<string, Part>> = {
   Mimic: { Adhesive: on("pseudopod|bite", { ail: { ...HELD, stuck: true } }) },
   Nothic: { "Rotting Gaze": act("Rotting Gaze", "one", e("spell", { dmg: [4, 6, 0, "necrotic"] })) },
   "Ochre Jelly": { Envelop: on("pseudopod", { save: "STR", ail: { ...HELD, dot: { dmg: [3, 4, 0, "acid"], on: "foe" } } }), Split: { splits: 2 } },
-  Templar: { Spells: casts(0, -1, "3,3,2", "Command, Hold Person, Spiritual Hammer, Dispel Magic") },
-  "Orc Shaman": { Spells: casts(0, 0, "4,2", "Charm Person, Ray of Sickness, Entangle, Heat Metal, Blindness/Deafness") },
+  Templar: { Spells: casts(0, -1, "3,3,2", "Bless, Shield of Faith, Prayer, Command, Hold Person, Spiritual Hammer, Dispel Magic") },
+  "Orc Shaman": { Spells: casts(0, 0, "4,2", "Barkskin, Charm Person, Ray of Sickness, Entangle, Heat Metal, Blindness/Deafness") },
   Peryton: { Flyby: { flyby: true }, Dive: { charge: { on: "gore", dmg: [2, 8, 0, "piercing"], dive: true } } },
   "Phantom Warrior": { "Reckless Fury": { edge: ["reckless"] } },
   Wight: { "Life Drain": on("longsword#1", { odd: "drain" }) },
@@ -350,10 +350,10 @@ export const KITS: Record<string, Record<string, Part>> = {
   Assassin: { Backstab: { ambush: { times: 3 } } },
   Basilisk: { "Petrifying Gaze": aura("Petrifying Gaze", "all", stoning, { gaze: true }) },
   "Black Pudding": { "Corrosive Form": { corrodes: true }, "Acid Body": { thorns: [1, 8, 0, "acid"] }, "Corroding Pseudopod": on("pseudopod", corrode), Split: { splits: 3 } },
-  "War Priest": { Spells: casts(0, -2, "3,3,3,2", "Command, Cure Wounds, Hold Person, Spiritual Hammer, Mass Healing Word, Banishment, Dispel Magic") },
-  "Court Wizard": { Spells: casts(4, -2, "4,3,3,1", "Charm Person, Magic Missile, Hold Person, Fireball, Counterspell, Dispel Magic") },
+  "War Priest": { Spells: casts(0, -2, "3,3,3,2", "Bless, Prayer, Command, Cure Wounds, Hold Person, Spiritual Hammer, Mass Healing Word, Banishment, Dispel Magic") },
+  "Court Wizard": { Spells: casts(4, -2, "4,3,3,1", "Charm Person, Magic Missile, Hold Person, Fireball, Shield, Counterspell, Dispel Magic") },
   "Displacer Beast": { Displacement: { displaced: true } },
-  Druid: { Spells: casts(0, -1, "3,3,1", "Cure Wounds, Entangle, Thunderwave, Flaming Sphere, Moonbeam, Call Lightning") },
+  Druid: { Spells: casts(0, -1, "3,3,1", "Barkskin, Cure Wounds, Entangle, Thunderwave, Flaming Sphere, Moonbeam, Call Lightning") },
   "Fire Elemental": { "Fiery Body": { thorns: [1, 8, 0, "fire"] } },
   "Ghoul King": { "Paralyzing Claw": on("claw", paralysis) },
   "Giant Scorpion": { Grab: on("claw", held) },
@@ -364,7 +364,7 @@ export const KITS: Record<string, Record<string, Part>> = {
   Owlbear: { Hug: { combo: { on: "claw", effect: { ail: { ...HELD, dot: { dmg: [2, 6, 0, "bludgeoning"], on: "foe" } } } } } },
   Unicorn: { Charge: { charge: { on: "horn", dmg: [2, 6, 0, "piercing"] } }, "Unicorn's Blessing": { blesses: 3 } },
   "Water Elemental": { "Drag Under": { grab: { effect: { save: "STR", ail: { ...HELD, dot: { dmg: [2, 8, 0, "bludgeoning"], on: "own" } } }, keeps: false } } },
-  Archmage: { Spells: casts(6, -3, "4,4,4,3,2,1", "Cone of Cold, Chain Lightning, Counterspell, Dispel Magic") },
+  Archmage: { Spells: casts(6, -3, "4,4,4,3,2,1", "Shield, Wall of Force, Globe of Invulnerability, Cone of Cold, Chain Lightning, Counterspell, Dispel Magic") },
   Cloaker: {
     Wrap: on("bite", { save: "STR", ail: { state: C.HELD | C.WRAPPED, escape: true } }), "Damage Transfer": { transfers: true },
     Moan: act("Moan", "one", e("death", { ail: paralyzed(5) })),
@@ -387,7 +387,7 @@ export const KITS: Record<string, Record<string, Part>> = {
   "Flesh Golem": { "Fire and Cold Slow": { slowed: { by: ["fire", "cold"], rounds: [2, 6] } } },
   "Giant Crocodile": { "Death Grip": on("bite", held), "Tail Sweep": on("tail", prone) },
   Gorgon: { Charge: charge("gore", 2, 8, "piercing"), "Petrifying Breath": act("Petrifying Breath", "two", stoning, { recharge: 5 }) },
-  "High Priest": { Spells: casts(0, -2, "5,4,4,3,2,1", "Command, Cure Wounds, Hold Person, Spiritual Hammer, Banishment, Flame Strike, Mass Cure Wounds, Heal, Dispel Magic") },
+  "High Priest": { Spells: casts(0, -2, "5,4,4,3,2,1", "Bless, Command, Cure Wounds, Hold Person, Spiritual Hammer, Banishment, Flame Strike, Mass Cure Wounds, Heal, Dispel Magic") },
   "Hill Giant": { Kick: on("kick", prone) },
   "Mud Golem": { Smother: on("slam", { save: "STR", ail: { state: C.HELD | C.BLINDED, escape: true, dot: { dmg: [2, 8, 0, "bludgeoning"], on: "own" } } }) },
   Roper: { "Venomous Grip": on("tentacle", { ail: HELD }, { save: "death", by: 6, worse: { state: C.PARALYZED, rounds: 1 } }) },
@@ -423,7 +423,7 @@ export const KITS: Record<string, Record<string, Part>> = {
   "Giant Ape": { "Boulder Toss": act("Boulder Toss", "two", e("blast", { dmg: [7, 6, 0, "bludgeoning"], half: true, then: prone }), { uses: 1 }) },
   "Hill Giant Chieftain": { Kick: on("kick", prone), "Staggering Blow": on("melee weapon", { ail: { state: C.HAMPERED, rounds: 1 } }) },
   Hydra: { "Multiple Heads": { heads: 9 } },
-  "Legendary Mage": { Spells: casts(6, -2, "5,5,5,5,5,3,2,1", "Magic Missile, Hold Person, Scorching Ray, Fireball, Ice Storm, Wall of Fire, Cone of Cold, Chain Lightning, Prismatic Spray, Maze, Counterspell, Dispel Magic") },
+  "Legendary Mage": { Spells: casts(6, -2, "5,5,5,5,5,3,2,1", "Magic Missile, Hold Person, Scorching Ray, Fireball, Ice Storm, Wall of Fire, Cone of Cold, Chain Lightning, Prismatic Spray, Maze, Shield, Wall of Force, Forcecage, Counterspell, Dispel Magic") },
   Oni: {
     Regeneration: { regen: { n: 10, stops: [] } }, "Spiked Chain": { ...on("spiked chain", held), grip: "spiked chain" },
     "Chain Slam": act("Chain Slam", "held", e("death", { dmg: [4, 8, 0, "bludgeoning"], half: true, ail: { state: C.STUNNED, rounds: 1 } })),
@@ -437,12 +437,12 @@ export const KITS: Record<string, Record<string, Part>> = {
   "Young Red Dragon": { "Fire Breath": breath("Fire Breath", 0, [6, 10, 3, "fire"], { tag: "fire" }), "Frightful Presence": presence(0) },
   Archpriest: {
     "Aura of Faith": { leads: { flat: 0 } },
-    Spells: casts(0, -4, "7,7,7,7,5,3,2", "Command, Cure Wounds, Hold Person, Spiritual Hammer, Mass Healing Word, Banishment, Flame Strike, Mass Cure Wounds, Blade Barrier, Heal, Sunbeam, Divine Word, Dispel Magic"),
+    Spells: casts(0, -4, "7,7,7,7,5,3,2", "Bless, Shield of Faith, Command, Cure Wounds, Hold Person, Spiritual Hammer, Mass Healing Word, Banishment, Flame Strike, Mass Cure Wounds, Blade Barrier, Heal, Sunbeam, Divine Word, Dispel Magic"),
     "Legendary Actions": legend(2, { cost: 1, attack: "melee weapon" }, { cost: 1, spell: 1 }, { cost: 2, spell: 2 }),
   },
   "Cloud Giant": { Spells: innate(0, { "Ice Storm": 1, Telekinesis: 1 }) },
   "Horned Devil": { Regeneration: { regen: { n: 5, stops: ["radiant"] } }, "Barbed Whip": on("barbed whip", e("death", { ail: { state: C.STUNNED, rounds: 1 } })), "Innate Spells": innate(-2, { "Lightning Bolt": 3, "Wall of Fire": 1 }) },
-  Rakshasa: { Spells: casts(0, 0, "4,3,3,1", "Charm Person, Cause Fear, Sleep, Phantasmal Force, Hypnotic Pattern, Suggestion, Fear, Confusion, Phantasmal Killer") },
+  Rakshasa: { Spells: casts(0, 0, "4,3,3,1", "Mirror Image, Greater Invisibility, Charm Person, Cause Fear, Sleep, Phantasmal Force, Hypnotic Pattern, Suggestion, Fear, Confusion, Phantasmal Killer") },
   Roc: { Hold: on("talons", { save: "STR", ail: { state: C.HELD | C.WRAPPED, escape: true } }), "Pinned Arms": handled, "Wing Buffet": act("Wing Buffet", "two", e("blast", { dmg: [6, 6, 0, "bludgeoning"] }), { recharge: 5 }) },
   "Stone Golem": { Spells: innate(0, { Slow: 3 }) },
   Behir: {
@@ -477,7 +477,7 @@ export const KITS: Record<string, Record<string, Part>> = {
   },
   Beholder: { "Eye Rays": act("Eye Rays", "rays", []), "Eye Ray": act("Eye Ray", "ray", [], { uses: 0 }), "Legendary Actions": legend(2, { cost: 1, act: "Eye Ray" }) },
   "Drow Matron Mother": {
-    Spells: casts(0, -4, "8,8,8,8,6,4,2", "Bane, Command, Cure Wounds, Inflict Wounds, Blindness/Deafness, Hold Person, Spiritual Hammer, Bestow Curse, Banishment, Flame Strike, Insect Plague, Mass Cure Wounds, Blade Barrier, Harm, Divine Word, Dispel Magic"),
+    Spells: casts(0, -4, "8,8,8,8,6,4,2", "Shield of Faith, Bane, Command, Cure Wounds, Inflict Wounds, Blindness/Deafness, Hold Person, Spiritual Hammer, Bestow Curse, Banishment, Flame Strike, Insect Plague, Mass Cure Wounds, Blade Barrier, Harm, Divine Word, Dispel Magic"),
     "Innate Spells": innate(0, { "Faerie Fire": 1 }),
     "Legendary Actions": legend(3, { cost: 1, attack: "melee weapon" }, { cost: 1, spell: 1 }, { cost: 2, spell: 2 }, { cost: 3, spell: 3 }),
   },
@@ -493,7 +493,7 @@ export const KITS: Record<string, Record<string, Part>> = {
     Swallow: swallow([6, 6, 0, "fire"], 30, true, 2),
   },
   "Vampire Wizard": {
-    Spells: casts(5, -2, "4,4,4,3,2,1", "Magic Missile, Ray of Sickness, Hold Person, Suggestion, Vampiric Touch, Blight, Dominate Person, Circle of Death, Counterspell"),
+    Spells: casts(5, -2, "4,4,4,3,2,1", "Magic Missile, Ray of Sickness, Hold Person, Suggestion, Vampiric Touch, Blight, Dominate Person, Circle of Death, Shield, Mirror Image, Greater Invisibility, Counterspell"),
     Claws: vampireClaw, Bite: vampireBite, Charm: vampireCharm, Regeneration: { regen: { n: 20, stops: ["radiant"] } }, "Legendary Actions": legend(3, { cost: 1, attack: "claw" }, { cost: 2, attack: "bite" }),
   },
   "Adult Black Dragon": {
@@ -524,13 +524,13 @@ export const KITS: Record<string, Record<string, Part>> = {
     "Legendary Actions": legend(2, { cost: 1, attack: "claw" }, { cost: 1, attack: "tail" }, { cost: 2, act: "Wing Buffet" }),
   },
   Archdruid: {
-    Spells: casts(0, -3, "8,8,8,8,6,4,2", "Cure Wounds, Entangle, Faerie Fire, Thunderwave, Flaming Sphere, Heat Metal, Moonbeam, Call Lightning, Erupting Earth, Blight, Ice Storm, Wall of Fire, Insect Plague, Wrath of Nature, Heal, Sunbeam, Wall of Thorns, Fire Storm, Dispel Magic"),
+    Spells: casts(0, -3, "8,8,8,8,6,4,2", "Barkskin, Cure Wounds, Entangle, Faerie Fire, Thunderwave, Flaming Sphere, Heat Metal, Moonbeam, Call Lightning, Erupting Earth, Blight, Ice Storm, Wall of Fire, Insect Plague, Wrath of Nature, Heal, Sunbeam, Wall of Thorns, Fire Storm, Dispel Magic"),
     "Legendary Actions": legend(3, { cost: 1, attack: "melee weapon" }, { cost: 1, spell: 1 }, { cost: 2, spell: 2 }, { cost: 3, spell: 3 }),
   },
   Lich: {
     "Paralyzing Touch": on("touch", e("death", { ail: { state: C.PARALYZED } })), "Fear Aura": bodyFear("Fear Aura", [1, 6], false),
     "Frightening Gaze": act("Frightening Gaze", "one", e("spell", { tag: "fear", ail: frightened }), { immune: true }),
-    Spells: casts(8, -4, "5,5,5,5,5,3,2,1", "Magic Missile, Ray of Sickness, Hold Person, Ray of Enfeeblement, Bestow Curse, Fireball, Slow, Vampiric Touch, Blight, Phantasmal Killer, Cone of Cold, Dominate Person, Circle of Death, Disintegrate, Finger of Death, Power Word Stun, Abi-Dalzim's Horrid Wilting, Counterspell, Dispel Magic"),
+    Spells: casts(8, -4, "5,5,5,5,5,3,2,1", "Magic Missile, Ray of Sickness, Hold Person, Ray of Enfeeblement, Bestow Curse, Fireball, Slow, Vampiric Touch, Blight, Phantasmal Killer, Cone of Cold, Dominate Person, Circle of Death, Disintegrate, Finger of Death, Power Word Stun, Abi-Dalzim's Horrid Wilting, Shield, Wall of Force, Counterspell, Dispel Magic"),
     "Legendary Actions": legend(3, { cost: 1, act: "Frightening Gaze" }, { cost: 2, attack: "touch" }, { cost: 2, spell: 9 }),
   },
   Balor: {
@@ -561,7 +561,7 @@ export const KITS: Record<string, Record<string, Part>> = {
     "Foul Bite": on("bite", e("spell", { tag: "poison", ail: { state: C.POISONED | C.NOHEAL, rounds: MINUTE, repeat: "spell", dot: { dmg: [6, 6, 0, "poison"], on: "own" } } })),
     Hellfire: act("Hellfire", "two", e("blast", { mod: -2, tag: "fire", dmg: [10, 6, 0, "fire"], half: true }), { uses: 1, times: 2 }),
     Gate: { summons: { names: [["Bearded Devil", "Bearded Devil"], ["Barbed Devil"]] } },
-    "Innate Spells": innate(-2, { "Wall of Fire": Infinity, "Hold Person": Infinity, Suggestion: Infinity, "Charm Person": Infinity }),
+    "Innate Spells": innate(-2, { "Wall of Fire": Infinity, "Hold Person": Infinity, Suggestion: Infinity, "Charm Person": Infinity, "Greater Invisibility": Infinity }),
     "Legendary Actions": legend(3, { cost: 1, attack: "claw" }, { cost: 1, attack: "melee weapon" }, { cost: 3, spell: 9 }),
   },
   "Ancient Green Dragon": {
@@ -599,12 +599,12 @@ Object.assign(KITS, {
   Champion: { "Above half HP": { bonus: { when: "bloodless", dmg: [2, 6, 0, "slashing"], every: true } }, Bodyguard: { bodyguard: true } },
   "Grand Templar": {
     "Holy Smite": { smite: { n: 3, dmg: [6, 8, 0, "radiant"] } }, "Lay on Hands": { touch: { n: 3, dice: [4, 8] } },
-    Spells: half(casts(0, -2, "5,4,4,3,2,1", "Command, Spiritual Hammer, Dispel Magic, Banishment, Flame Strike, Heal")),
+    Spells: half(casts(0, -2, "5,4,4,3,2,1", "Bless, Shield of Faith, Prayer, Holy Weapon, Command, Spiritual Hammer, Dispel Magic, Banishment, Flame Strike, Heal")),
   },
   Blackguard: {
     "Unholy Smite": { smite: { n: 3, dmg: [6, 8, 0, "necrotic"] } }, "Unholy Aura": { gloom: -1 },
     "Poisoned Blade": on("melee weapon", e("spell", { tag: "poison", ail: { state: C.POISONED, repeat: "spell", dot: { dmg: [4, 6, 0, "poison"], on: "own" } } })),
-    Spells: half(casts(0, 0, "4,3,2", "Command, Bestow Curse, Dispel Magic")),
+    Spells: half(casts(0, 0, "4,3,2", "Shield of Faith, Command, Bestow Curse, Dispel Magic")),
   },
   "Fire Giant Dreadnought": { Charge: charge("shield bash", 2, 8, "bludgeoning"), "Shield Wall": { wall: 2 } },
   Planetar: { Regeneration: { regen: { n: 10, stops: [] } }, "Innate Spells": half(innate(-3, { "Dispel Magic": 3, "Flame Strike": 3 })) },
@@ -631,6 +631,21 @@ export const EYE_RAYS: { name: string; effect: Effect; hit?: number }[] = [
   { name: "Cause Serious Wounds", effect: { dmg: [6, 10, 0, "necrotic"] }, hit: 10 },
 ];
 
+/** Spells monsters cast on themselves and each other, from the Spell Compendium. rounds: Infinity for an hour or more. up: more targets for each higher slot. */
+export type BuffKind = "veil" | "images" | "faith" | "bark" | "bless" | "prayer" | "globe" | "honed";
+export const BUFFS: Record<string, { level: number; kind: BuffKind; who: "self" | "one" | "three" | "all"; rounds: number; up?: number }> = {
+  Bless: { level: 1, kind: "bless", who: "three", rounds: 10, up: 1 },
+  "Shield of Faith": { level: 1, kind: "faith", who: "one", rounds: 100 },
+  Barkskin: { level: 2, kind: "bark", who: "one", rounds: Infinity },
+  "Mirror Image": { level: 2, kind: "images", who: "self", rounds: 10 },
+  Prayer: { level: 3, kind: "prayer", who: "all", rounds: 10 },
+  "Greater Invisibility": { level: 4, kind: "veil", who: "one", rounds: 10 },
+  "Holy Weapon": { level: 5, kind: "honed", who: "self", rounds: Infinity },
+  "Globe of Invulnerability": { level: 6, kind: "globe", who: "self", rounds: 10 },
+};
+/** The highest level of spell that a Globe of Invulnerability keeps out. */
+export const GLOBE_STOPS = 5;
+
 /** Spells monsters cast that put a condition on characters, from the Spell Compendium. up: more targets for each higher slot. */
 export interface Hex { level: number; reach: "one" | "two" | "three" | "all" | "sleep" | "word" | "holy"; up?: number; effect: Effect }
 export const HEXES: Record<string, Hex> = {
@@ -654,6 +669,9 @@ export const HEXES: Record<string, Hex> = {
   Banishment: { level: 4, reach: "one", up: 1, effect: e("spell", { ail: { state: C.GONE, rounds: MINUTE, shaken: "spell" } }) },
   Confusion: { level: 4, reach: "two", effect: e("spell", { tag: "mind", ail: { state: C.CONFUSED, rounds: MINUTE } }) },
   "Dominate Person": { level: 5, reach: "one", effect: e("spell", { tag: "charm", edge: "all", ail: { state: C.DOMINATED, rounds: MINUTE } }) },
+  // Two characters inside, as for the party's own dome over two enemies. Nothing gets in or out.
+  "Wall of Force": { level: 5, reach: "two", effect: { ail: { state: C.GONE, rounds: 100 } } },
+  Forcecage: { level: 7, reach: "one", effect: { ail: { state: C.GONE, rounds: HOUR } } },
   Telekinesis: { level: 5, reach: "one", effect: e("spell", { ail: { state: C.RESTRAINED, rounds: 1 } }) },
   "Mass Suggestion": { level: 6, reach: "all", effect: e("spell", { tag: "mind", ail: { state: C.TRANCE, rounds: HOUR, fragile: true } }) },
   "Divine Word": { level: 7, reach: "holy", effect: e("death") },

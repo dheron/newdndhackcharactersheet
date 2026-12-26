@@ -1,6 +1,6 @@
 // One fight, by the Combat chapter of Player's Handbook v3: side initiative, surprise, attacks, criticals, dying.
 // Positions are a front line and a back line. This is the party's side; the monsters' side is in foes.ts.
-import { ABILITIES, C, HEX_NAMES, type Effect } from "./abilities";
+import { GLOBE_STOPS, ABILITIES, C, HEX_NAMES, type Effect } from "./abilities";
 import { CALM, F, FAR, FLACCID, IDLE, OUTSIDERS, MAMMALS, gripNames, type Control, type Grip, type Guard } from "./control";
 import { canPoint, bookFor, levelIn, burnDie, ownAttack, wearWeapon, type Character, type Running, type Weapon } from "./character";
 import { LIMP, OUT, PINNED, SHAKY, check, clear, cure, mends, reachable, release, save } from "./conditions";
@@ -107,7 +107,7 @@ export class Fight extends MonsterSide {
     this.rounds = this.downs = this.deaths = 0;
     this.left.length = this.beyond.length = 0;
     this.opened.length = this.prayed.length = this.turning.length = 0;
-    this.gale = this.prayer = 0;
+    this.gale = this.prayer = this.chant = this.still = this.tallied = 0;
     this.shell = this.globe = null;
     this.threats = null;
     let shooters = Math.floor(monsters.length / 2);
@@ -137,7 +137,7 @@ export class Fight extends MonsterSide {
       if (c.on.length) lapse(c, (w) => w.ends === 0);
       c.frenzy = c.blessed = false;
       c.inspired = 0;
-      c.aided = c.dodges = false;
+      c.aided = c.dodges = c.prayedOn = false;
       c.graced = null;
       c.main.fury = 0;
       if (c.off) c.off.fury = 0;
@@ -207,7 +207,7 @@ export class Fight extends MonsterSide {
         if (c.boons.length) disarm(c, (b) => b.ends === 0 && --b.left <= 0);
       }
       if (this.beaten()) return "won";
-      this.wait(party);
+      if (this.stuckFast(party)) return party.some((c) => c.hp > 0 && !(c.state & OUT)) ? "fled" : "lost";
       // Spells take effect once everyone who is not casting has acted (Casting Spells in Combat).
       if (partyFirst) this.finishSpells(party, stats, log);
       this.resolveCasts();
@@ -222,24 +222,24 @@ export class Fight extends MonsterSide {
   private beaten(): boolean {
     for (let i = 0; i < this.n; i++) {
       const f = this.foes[i]!;
-      // Whoever is out of the way for an hour or more is beaten too.
-      if (f.hp > 0 && !(f.state & F.GONE && f.grips.some((g) => g.left === Infinity && g.state & F.GONE))) return false;
+      // Nobody waits for whoever is out of the way (Maze, Banishment, a dome of force): the party has won and moves on (David).
+      if (f.hp > 0 && !(f.state & F.GONE)) return false;
     }
     return true;
   }
-  /** With every enemy out of reach for some minutes and nobody dying, there is nothing to do but wait. */
-  private wait(party: Character[]): void {
-    let least = Infinity;
-    for (let i = 0; i < this.n; i++) {
-      const f = this.foes[i]!;
-      if (f.hp <= 0) continue;
-      if (!(f.state & F.GONE) || f.grips.some((g) => g.k.maze)) return;
-      for (const g of f.grips) if (g.state & F.GONE) least = Math.min(least, g.left);
-    }
-    if (least <= 2 || least === Infinity || party.some((c) => c.dying)) return;
-    for (let i = 0; i < this.n; i++) for (const g of this.foes[i]!.grips) g.left = Math.max(1, g.left - least + 1);
-    for (const c of party) for (const a of c.ails) a.left = Math.max(1, a.left - least + 1);
-    if (this.L) this.L(`    ${least - 1} rounds pass`);
+  /** Rounds in which nobody gained or lost a hit point. */
+  private still = 0;
+  private tallied = 0;
+  /** Two minutes in which nobody can hurt anybody: the party gets away if anyone can move, and is lost if not. */
+  private stuckFast(party: Character[]): boolean {
+    let n = 0;
+    for (const c of party) n += c.hp + (c.dying ? 1000 * (1 + c.failures) : 0);
+    for (let i = 0; i < this.n; i++) n += this.foes[i]!.hp * 7;
+    this.still = n === this.tallied ? this.still + 1 : 0;
+    this.tallied = n;
+    if (this.still < SETTINGS.stillRounds) return false;
+    if (this.L) this.L("    Nobody can hurt anybody");
+    return true;
   }
 
   private partySide(party: Character[], style: Style, stats: Stats, log: Log): Outcome | null {
@@ -748,6 +748,10 @@ export class Fight extends MonsterSide {
       if (log) log(`    ${g.label} steps in front of ${f.label}`);
       f = g;
       break;
+    }
+    if (this.duped(f, total, r) || (!crit && this.wardsOff(f, total))) {
+      if (log) log(`    ${c.build.name} misses ${f.label} (${w.name}, rolled ${r})`);
+      return;
     }
     const parry = f.kit.parry;
     if (parry && !crit && this.canReact(f) && (!w.ranged || parry.counter)) {
@@ -2482,6 +2486,7 @@ export class Fight extends MonsterSide {
       if (s.half) this.harm(c, f, id, s.parts, above, 0.5, false, stats, log);
       return false;
     }
+    if (this.duped(f, r + spellAttack - c.weak, r) || (!crit && this.wardsOff(f, r + spellAttack - c.weak))) return false;
     const dealt = this.harm(c, f, id, s.parts, above, 1, crit, stats, log);
     if (s.after && f.hp > 0) f.lasting.push({ by: c, id, above, parts: s.after.parts, until: "once" });
     if (s.special === "drain") {
@@ -2495,7 +2500,7 @@ export class Fight extends MonsterSide {
   /** Everything that is not an attack roll: saves, automatic damage and the odd ones. */
   private afflict(c: Character, f: Foe, s: Spell, id: number, slot: number, stats: Stats, log: Log, started: Running | null, again: boolean): void {
     const above = slot - s.level;
-    if (!affects(s, slot, f)) {
+    if (!affects(s, slot, f) || (s.name === "Magic Missile" && (f.shieldUp > 0 || this.wardsOff(f, -Infinity)))) {
       if (log) log(`    ${f.label} is not affected`);
       return;
     }
@@ -2556,7 +2561,7 @@ export class Fight extends MonsterSide {
     const down = s.weakTo.includes(f.def.type) || (kind === "blast" && (f.held || f.state & (F.RESTRAINED | F.DANCING))) || (kind !== "death" && f.state & F.PAINED);
     const up = s.control && (s.control.wary || (f.def.steady.length > 0 && s.control.tags.some((t) => f.def.steady.includes(t))));
     if (!down !== !up) r = down ? Math.min(r, this.dice.d(20)) : Math.max(r, this.dice.d(20));
-    const n = r + extra - (f.state & F.BANED ? this.dice.d(4) : 0) + (s.item || this.scrolled ? 0 : bookFor(c, s).potency) + (f.def.magic.bonus ?? 0) + (this.n > 1 || f.kit.leads ? this.boost(f, true) : 0) - (kind === "blast" && f.slowed > 0 ? 2 : 0) - (this.prayer > 0 ? 1 : 0);
+    const n = r + extra - (f.state & F.BANED ? this.dice.d(4) : 0) + (s.item || this.scrolled ? 0 : bookFor(c, s).potency) + (f.def.magic.bonus ?? 0) + (this.n > 1 || f.kit.leads ? this.boost(f, true) : 0) - (kind === "blast" && f.slowed > 0 ? 2 : 0) - (this.prayer > 0 ? 1 : 0) + (f.blessed > 0 ? this.dice.d(4) : 0) + (this.chant > 0 ? 1 : 0);
     this.margin = n - f.def.saves[kind];
     return this.margin >= 0;
   }
@@ -2838,6 +2843,7 @@ function shareTaken(f: Foe, s: Spell, saved: boolean): number {
 
 function affects(s: Spell, slot: number, f: Foe): boolean {
   const m = f.def.magic;
+  if (f.globe > 0 && s.level <= GLOBE_STOPS) return false;
   if (m.immuneTo !== undefined && !s.item?.breath && slot <= m.immuneTo && m.except !== s.name) return false;
   // Heat Metal needs metal to heat: only humanoids are taken to carry it.
   return !s.noEffect.includes(f.def.type) && f.def.int >= s.minInt && (s.name !== "Heat Metal" || f.def.type === "Humanoid");

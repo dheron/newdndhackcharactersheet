@@ -9,9 +9,12 @@ import { F, IDLE } from "../src/control";
 import { Fight } from "../src/fight";
 import { MONSTERS, type Monster } from "../src/monsters";
 import { Dice } from "../src/rng";
-import { STYLES } from "../src/settings";
+import { SETTINGS, STYLES } from "../src/settings";
 import { SPELLS, spellByName, type Spell } from "../src/spells";
 import { Stats } from "../src/stats";
+
+// The dummies here are often left alone for a long time, which would end a real fight.
+SETTINGS.stillRounds = Infinity;
 
 const text = new Map<string, string>();
 for (const s of readFileSync(new URL("../../sources/spell-compendium.md", import.meta.url), "utf8").split("\n### ").slice(1))
@@ -125,7 +128,7 @@ test("an enemy sent away for good ends the fight, and one sent away for a minute
   expect(of(cast("Forcecage", [dummy({})], { gold: 1499 }), "Forcecage", "casts")).toBe(0);
   // A fiend banished for the full minute goes home. A humanoid returns, so nobody bothers when it is the only enemy.
   const fiend = cast("Banishment", [dummy({ type: "Fiend" })]);
-  expect([fiend.outcome, of(fiend, "Banishment", "removed")]).toEqual(["won", 1]);
+  expect(fiend.outcome).toBe("won"); // at once: nobody waits for the minute to pass (David)
   expect(of(cast("Banishment", [dummy({})]), "Banishment", "casts")).toBe(0);
   const two = cast("Banishment", [dummy({}), dummy({ melee: null, danger: 1 })]);
   expect([of(two, "Banishment", "turns"), of(two, "Banishment", "removed")]).toEqual([10, 0]);

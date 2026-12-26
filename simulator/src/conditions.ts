@@ -111,6 +111,7 @@ export function save(c: Character, kind: SaveKind | "item", mod: number, x: Pick
   if (c.state & C.BANED) n -= dice.d(4);
   if (c.wards & W.BLESS) n += dice.d(4);
   if (c.wards & W.PRAYER) n++;
+  if (c.prayedOn) n--;
   if (c.wards & W.BOND) n++;
   const graced = c.graced !== null && c.graced.hp > 0;
   if (graced) n++;

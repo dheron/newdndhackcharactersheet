@@ -233,7 +233,7 @@ Claude's assumptions, waiting for David:
 - Every Wizard learns and prepares Shield, Mage Armor and Counterspell first (David). Druids get Barkskin the same way (David). Claude's additions: Barkskin for Rangers, Shield of Faith for Clerics and Paladins, Mirror Image for Bards.
 - Shield is a reaction, cast when it turns a hit into a miss or stops Magic Missile. Wizards keep their last slot for it.
 - Mage Armor, Barkskin, Aid, False Life, Stoneskin, Death Ward and Foresight are kept up between fights.
-- Monsters do not cast their own protection spells yet.
+- Monsters cast their own protection spells: Bless, Shield of Faith, Barkskin, Mirror Image, Prayer, Greater Invisibility, Holy Weapon and Globe of Invulnerability, and Shield as a reaction. They also shut characters away with Wall of Force and Forcecage. Not played: Stoneskin, Silence, Darkness, Fog Cloud, Freedom of Movement, Invisibility that ends on an attack, escapes such as Misty Step and Teleport, raising the dead, and calling animals.
 
 **Order of work.** Damage, healing and control are done: 165 of 181. The other 16 are listed with a reason in `simulator/src/spells.ts`. Magic weapons and armour are done, and so are the main protection spells. The class abilities, scrolls, miscellaneous items, and weapon, summoning and remaining protection spells are done too. Next come the other protection spells (27), weapon spells (25) and summoning (12). Spells not modelled yet are listed in every report, and a caster never picks one until it is.
 
@@ -243,10 +243,11 @@ Every ability of all 263 monsters is in `simulator/src/abilities.ts`: either mod
 
 Claude's assumptions, waiting for David:
 
-- **When they use them:** abilities with a recharge or a daily limit as soon as they can do something. Abilities they can use every turn are picked at random against their attacks.
+- **When they use them:** monsters with Intelligence 9 or more weigh every choice (David, 2026-12-26: monsters need to be smart). They compare attacks, abilities, spells at every slot, healing and protection by the damage each is worth, and count a character out of the fight as damage they will not take. The 9 is Claude's number, the same as for whom they attack. They are taken to judge a character's saves and AC well, with 10% guesswork, or 25% below Intelligence 13. Other monsters use abilities with a recharge or a daily limit as soon as they can do something, and pick the rest at random against their attacks.
 - **A killed caster's ongoing spells end** (David): on characters, enemies and allies, with the creatures it called. What a spell with no duration did stays. A caster at 0 hit points who is not dead keeps its spells going.
-- **Spells:** from the highest slot down (kept by David, so Hold Person takes more targets from a higher slot), picking at random among spells that would do something. Monsters announce spells and can lose them, like characters.
-- **Legendary actions:** all taken after the party's turn, picked at random.
+- **Spells:** clever monsters take the spell, slot and single target worth the most. An area still takes in two characters at random (David). Hold Person takes more targets from a higher slot. Others go from the highest slot down, picking at random. Monsters announce spells and can lose them, like characters.
+- **Legendary actions:** all taken after the party's turn. Clever monsters pick what gives the most for its cost, others at random.
+- **Nobody waits (David, 2026-12-26):** once every enemy left is shut away by a spell such as Maze or Banishment, the party has won, with full XP and treasure. A fight in which nobody is hurt for 20 rounds is over too: the party gets away, or is lost if nobody can move. The 20 is Claude's number.
 - **Reach:** a breath or blast hits two random characters (David). Auras of 30 feet or more reach everyone, and smaller ones the front line. The same aura never stacks (David). A gaze is not an aura, so each one counts (Claude's reading).
 - **Getting free of a hold** takes an action (David). Someone who is only held, by a monster that does nothing more with it, keeps fighting instead. So does someone restrained whose Strength check is more likely to fail than not. A Giant Spider's web is cut by attacking it, by the character or an ally, and an ally can pull someone out of a Gelatinous Cube.
 - **Gazes:** characters look away. Their attacks have disadvantage and the monster's have advantage. Characters who are surprised cannot look away.

@@ -1,11 +1,12 @@
 // The monsters' side of a fight: whom they attack, what their abilities do, the spells they cast, and legendary actions.
-import { C, EYE_RAYS, HEXES, HEX_NAMES, ABILITIES, riderId, type Act, type Ail, type Dmg, type Effect, type Loaded, type Magic, type Pick } from "./abilities";
+import { BUFFS, C, EYE_RAYS, HEXES, HEX_NAMES, ABILITIES, riderId, type Act, type Ail, type Dmg, type Effect, type Loaded, type Magic, type Pick, type Tag } from "./abilities";
 import { levelIn, corrode, drainStrength, rust, type Character } from "./character";
 import { EXPOSED, HELPLESS, LIMP, OUT, PINNED, afflict, check, clear, cure, expire, reachable, save, type Ailment } from "./conditions";
 import { AT_MERCY, F, FAR, IDLE, NO_REACTION, OPEN, OUTSIDERS, UNSTEADY, gripNames, type Grip } from "./control";
 import { MONSTERS, type Attack, type Monster, type Option } from "./monsters";
 import type { Dice } from "./rng";
 import { SETTINGS } from "./settings";
+import { abilityValue } from "../../src/rules";
 import { ENERGIES, FOOLS, HARD_TO_HIT, OUTLANDISH, UNNATURAL, W, armouring, defence, lapse, shareOf } from "./protect";
 import { isMissile } from "./threats";
 import { disarm } from "./arms";
@@ -70,6 +71,19 @@ export class Foe {
   seen = false;
   slowed = 0;
   haste = 0;
+  /** Rounds left of its protection spells, and copies left of a Mirror Image. */
+  veil = 0;
+  faith = 0;
+  bark = 0;
+  blessed = 0;
+  globe = 0;
+  honed = 0;
+  images = 0;
+  imaged = 0;
+  /** +5 AC from Shield until its next turn. */
+  shieldUp = 0;
+  /** The damage it can do in a turn, about, once worked out. */
+  worth = 0;
   /** Its own once a fight tricks. */
   spared = false;
   winded = false;
@@ -88,6 +102,12 @@ export class Foe {
 
 /** 0 anyone, 1 the front line, 2 the back line. */
 type Row = 0 | 1 | 2;
+/** From this Intelligence a monster weighs all its choices (Claude's number, the same as for whom it attacks). */
+const THINKS = 9;
+/** What a condition takes from a character's turn. The first that fits counts. */
+const COSTS: [number, number][] = [
+  [C.DOMINATED, 1.6], [LIMP, 1.25], [OUT | C.STALLED | C.SWALLOWED, 1], [C.CONFUSED | C.GIBBERED, 0.75], [C.CURSED | C.SLOWED | C.BLINDED, 0.5], [C.CHARMED | C.RESTRAINED | C.POISONED | C.FRIGHTENED | C.HELD, 0.35], [C.ENFEEBLED, 0.3], [C.OUTLINED | C.PRONE, 0.2],
+];
 const inRow = (c: Character, row: Row) => row === 0 || c.front === (row === 1);
 /** How much of the room around a character this monster takes. */
 const share = (f: Foe) => 1 / SETTINGS.room[f.def.size]!;
@@ -139,6 +159,7 @@ export abstract class MonsterSide {
     f.splits = f.kit.splits ?? 0;
     f.heads = f.kit.heads ?? 0;
     f.headsLost = f.turnDamage = f.slowed = f.haste = f.cried = f.drank = f.fed = f.raised = f.turns = 0;
+    f.veil = f.faith = f.bark = f.blessed = f.globe = f.honed = f.images = f.imaged = f.shieldUp = f.worth = 0;
     f.uses = {};
     for (const k in f.kit.acts) f.uses[k] = f.kit.acts[k]!.uses ?? 1;
     f.slots = f.kit.magic.map((m) => [...m.slots]);
@@ -178,10 +199,18 @@ export abstract class MonsterSide {
   }
   /** The end of a round: spells run out. */
   protected wane(): void {
+    if (this.chant > 0 && --this.chant <= 0) for (const c of this.party) c.prayedOn = false;
     for (let i = 0; i < this.n; i++) {
       const f = this.foes[i]!;
       if (f.hp <= 0) continue;
       if (f.held && --f.heldFor <= 0) f.held = null;
+      if (f.veil > 0) f.veil--;
+      if (f.faith > 0) f.faith--;
+      if (f.bark > 0) f.bark--;
+      if (f.blessed > 0) f.blessed--;
+      if (f.globe > 0) f.globe--;
+      if (f.honed > 0) f.honed--;
+      if (f.images > 0 && --f.imaged <= 0) f.images = 0;
       if (!f.grips.length) continue;
       let lost: Grip | null = null;
       for (const g of f.grips) if (--g.left <= 0 && g.k.home && OUTSIDERS.includes(f.def.type)) lost = g;
@@ -356,9 +385,13 @@ export abstract class MonsterSide {
   protected cushioned = false;
   /** A Globe of Invulnerability: spells of this level or lower do nothing to the caster's line. */
   protected globe: { by: Character; level: number; left: number; id: number } | null = null;
+  private shuts(c: Character, level: number): boolean {
+    const g = this.globe;
+    return g !== null && level <= g.level && (c === g.by || c.front === g.by.front);
+  }
   protected shut(c: Character, level: number): boolean {
     const g = this.globe;
-    if (!g || level > g.level || (c !== g.by && c.front !== g.by.front)) return false;
+    if (!g || !this.shuts(c, level)) return false;
     this.S.spell.landed[g.id]!++;
     return true;
   }
@@ -945,6 +978,10 @@ export abstract class MonsterSide {
     let ac = f.def.ac;
     if (f.slowed > 0) ac -= 2;
     if (f.haste > 0) ac += 2;
+    if (f.faith > 0) ac += 2;
+    if (f.bark > 0) ac = Math.max(16, ac);
+    ac += f.shieldUp;
+    if (this.chant > 0) ac++; // -1 to the party's attacks
     if (f.kit.formation) for (let i = 0; i < this.n; i++) if (this.foes[i] !== f && this.foes[i]!.hp > 0 && this.foes[i]!.def === f.def && this.foes[i]!.back === f.back) return ac + 1;
     // A Dreadnought's shield wall, once however many there are.
     for (let i = 0; i < this.n; i++) {
@@ -956,7 +993,7 @@ export abstract class MonsterSide {
   /** Advantage (1) or disadvantage (-1) on attacks against this monster. */
   protected guard(f: Foe, ranged: boolean): number {
     const up = (f.kit.edge.includes("reckless") && f.turns > 0) || (f.state & OPEN) !== 0 || f.held !== null || (!ranged && (f.state & F.PRONE) !== 0);
-    const down = (f.kit.displaced && !f.seen) || gazes(f) || (ranged && (f.state & F.PRONE) !== 0);
+    const down = (f.kit.displaced && !f.seen) || gazes(f) || (f.veil > 0 && !(f.state & F.OUTLINED)) || (ranged && (f.state & F.PRONE) !== 0);
     return (up ? 1 : 0) - (down ? 1 : 0);
   }
   /** A melee hit on someone helpless is a critical. */
@@ -1023,6 +1060,7 @@ export abstract class MonsterSide {
   private foeTurn(f: Foe, bonusRound: boolean): void {
     const { S, L, kit } = { S: this.S, L: this.L, kit: f.kit };
     f.reacted = f.bonused = f.smote = false;
+    f.shieldUp = 0;
     f.turns++;
     this.now = f;
     if (kit.regen) {
@@ -1155,31 +1193,9 @@ export abstract class MonsterSide {
       this.call(f, kit.raises);
       return true;
     }
-    const worth = option ? option.average * 0.6 : 0;
-    // Limited abilities first, as soon as they can do something.
-    for (const k in kit.acts) {
-      const a = kit.acts[k]!;
-      if (a.free || a.uses === 0 || uses[k]! <= 0 || !this.useful(f, k, a)) continue;
-      const limited = a.uses !== undefined || a.recharge !== undefined;
-      if (!limited && a.reach !== "held") {
-        // Otherwise it weighs the ability against its attacks.
-        const value = this.value(a, worth);
-        if (value < worth / 2 || dice.next() >= value / (value + worth)) continue;
-      }
-      if (limited) uses[k]!--;
-      this.perform(f, k, a);
-      return true;
-    }
-    // A spell it can use again, or a new one.
-    const again = f.running.findIndex((r) => SPELLS[r.id]!.again!.action);
-    if (again >= 0 && dice.next() < 0.5) {
-      const r = f.running[again]!;
-      this.say(`${f.label} uses ${SPELLS[r.id]!.name} again`);
-      this.blast(f, SPELLS[r.id]!, r.slot, r.from, ABILITIES.length + r.id);
-      if (--r.uses <= 0) f.running.splice(again, 1);
-      return true;
-    }
-    if (kit.magic.length && (!kit.magic[0]!.half || dice.next() < 0.5) && this.prepareCast(f)) return true;
+    if (f.def.int >= THINKS) {
+      if (this.think(f, option)) return true;
+    } else if (this.instinct(f, option)) return true;
     if (f.state & FAR) return false;
     if (kit.consumes || kit.feasts) {
       const t = this.party.find((c) => (kit.feasts ? c.dead && !c.pet && f.fed === 0 : c.hp <= 0 && !c.dead && !c.stone && !(c.state & C.SWALLOWED)));
@@ -1202,7 +1218,7 @@ export abstract class MonsterSide {
         const g = this.foes[i]!;
         if (g.hp > 0 && g.hp < g.def.hp / 2 && !(g.state & (F.GONE | F.ALOFT)) && (!worst || g.hp / g.def.hp < worst.hp / worst.def.hp)) worst = g;
       }
-      if (worst && dice.next() < 0.5) {
+      if (worst && (f.def.int >= THINKS || dice.next() < 0.5)) {
         uses.touch = (uses.touch ?? kit.touch.n) - 1;
         worst.hp = Math.min(worst.def.hp, worst.hp + dice.roll(kit.touch.dice[0], kit.touch.dice[1]));
         this.S.trick.uses[kit.owner.touch!]!++;
@@ -1233,6 +1249,349 @@ export abstract class MonsterSide {
     }
     if (kit.rally === "all" && dice.next() < 0.5 && this.rally(f, option)) return true;
     return false;
+  }
+
+  /** What monsters that do not think it over do with their abilities: whatever comes to mind. */
+  private instinct(f: Foe, option: Option | null): boolean {
+    const { kit, uses, dice } = { kit: f.kit, uses: f.uses, dice: this.dice };
+    const worth = option ? option.average * 0.6 : 0;
+    // Limited abilities first, as soon as they can do something.
+    for (const k in kit.acts) {
+      const a = kit.acts[k]!;
+      if (a.free || a.uses === 0 || uses[k]! <= 0 || !this.useful(f, k, a)) continue;
+      const limited = a.uses !== undefined || a.recharge !== undefined;
+      if (!limited && a.reach !== "held") {
+        // Otherwise it weighs the ability against its attacks.
+        const value = this.value(a, worth);
+        if (value < worth / 2 || dice.next() >= value / (value + worth)) continue;
+      }
+      if (limited) uses[k]!--;
+      this.perform(f, k, a);
+      return true;
+    }
+    // A spell it can use again, or a new one.
+    const again = f.running.findIndex((r) => SPELLS[r.id]!.again!.action);
+    if (again >= 0 && dice.next() < 0.5) {
+      const r = f.running[again]!;
+      this.say(`${f.label} uses ${SPELLS[r.id]!.name} again`);
+      this.blast(f, SPELLS[r.id]!, r.slot, r.from, ABILITIES.length + r.id);
+      if (--r.uses <= 0) f.running.splice(again, 1);
+      return true;
+    }
+    if (kit.magic.length && (!kit.magic[0]!.half || dice.next() < 0.5) && this.prepareCast(f)) return true;
+    return false;
+  }
+
+  // ---- Judgement: what each choice is worth, in points of damage ----
+
+  /** The party's damage a round, about, and each character's part in it. */
+  private force(c: Character): number {
+    return Math.max(c.main.average * c.attacks * 0.65, c.caster ? 2.5 * c.level : 0);
+  }
+  private partyForce(): number {
+    let n = 0;
+    for (const c of this.party) if (this.fair(c)) n += this.force(c);
+    return Math.max(1, n);
+  }
+  private worthOf(f: Foe): number {
+    if (!f.worth) f.worth = Math.max(1, this.rate(f));
+    return f.worth;
+  }
+  /** Damage only: valuing control by the last control spell would feed on itself. */
+  private raw = false;
+  /** The damage it can do in a turn, with its attacks or its best ability or spell. Worked out once a fight. */
+  private rate(f: Foe): number {
+    let top = (this.melee(f)?.average ?? 0) * 0.6;
+    if (f.def.int < THINKS) return top;
+    this.raw = true;
+    for (const k in f.kit.acts) {
+      const a = f.kit.acts[k]!;
+      if (a.uses !== 0 && a.reach !== "rays" && a.reach !== "ray" && a.reach !== "held") top = Math.max(top, this.actWorth(f, k, a, 0));
+    }
+    f.kit.magic.forEach((m, i) => {
+      for (const name of m.spells) {
+        const slot = m.uses ? levelOf(name) : f.slots[i]!.reduce((best, n, l) => (n > 0 ? l + 1 : best), 0);
+        if (HEXES[name] || BUFFS[name] || slot < levelOf(name)) continue;
+        const s = SPELLS[spellByName.get(name)!]!;
+        if (s.parts.length && !s.heal && s.use !== "react") top = Math.max(top, this.spellWorth(f, { name, slot, from: m }, 0));
+      }
+    });
+    this.raw = false;
+    return top;
+  }
+  private allForce(): number {
+    let n = 0;
+    for (let i = 0; i < this.n; i++) if (this.foes[i]!.hp > 0 && !(this.foes[i]!.state & IDLE)) n += this.worthOf(this.foes[i]!);
+    return n;
+  }
+  /** Rounds the monsters have left, about. */
+  private roundsLeft(): number {
+    let hp = 0;
+    for (let i = 0; i < this.n; i++) if (this.foes[i]!.hp > 0) hp += this.foes[i]!.hp;
+    return Math.min(5, Math.max(1, hp / this.partyForce()));
+  }
+  /** Taking a character out of the fight for some rounds buys the monsters that share of them. */
+  private removal(c: Character, rounds: number): number {
+    if (this.raw) return 0;
+    return (this.force(c) / this.partyForce()) * Math.min(rounds, this.roundsLeft()) * this.allForce();
+  }
+  /** How likely the character is to fail a save. */
+  private fails(c: Character, kind: Effect["save"], mod: number, x: { tag?: Tag; edge?: Effect["edge"] } = {}): number {
+    if (!kind) return 1;
+    if (kind === "STR") return Math.min(0.95, Math.max(0.05, (21 - c.scores.STR) / 20));
+    if (kind === "blast" && c.state & LIMP) return 1;
+    const t = c.saves[kind];
+    const n = t.bonus + mod - c.weak + (x.tag ? (c.ward[x.tag] ?? 0) + (c.charm[x.tag] ?? 0) : 0) + (c.graced ? 1 : 0) + (c.wards & W.BLESS ? 2.5 : 0);
+    const p = Math.min(1, Math.max(0, (t.base - n - 1) / 20));
+    return x.edge === "all" || c.spellguard ? p * p : p;
+  }
+  private effectWorth(f: Foe, c: Character, x: Effect, mod = 0): number {
+    if (c.elf && (x.noElf || ((x.tag === "charm" || x.tag === "sleep") && x.edge !== "elf"))) return 0;
+    if (x.holding && !c.ails.some((a) => a.by === f && a.state & C.HELD)) return 0;
+    const p = this.fails(c, x.save, (x.mod ?? 0) + mod, x);
+    let v = 0;
+    if (x.dmg) v += this.woundWorth(c, average(x.dmg) * shareOf(c, x.dmg[3]), p, x.half ? 0.5 : 0);
+    if (x.odd === "die") v += p * (c.hp + this.removal(c, 9));
+    else if (x.odd === "mindless") v += (p * this.removal(c, 9)) / 2;
+    if (x.worse === "stone" || x.worse === "drop") v += Math.max(0, p - (x.by ?? 0) / 20) * (c.hp + this.removal(c, 9));
+    for (const a of [x.ail, x.also]) if (a) {
+      if ((c.state & a.state) === a.state) continue;
+      let rounds = a.rounds === undefined ? 9 : typeof a.rounds === "number" ? a.rounds : (a.rounds[0] * (a.rounds[1] + 1)) / 2;
+      if (a.repeat) rounds = Math.min(rounds, 1 / Math.max(0.1, 1 - p));
+      if (a.escape) rounds = Math.min(rounds, 2);
+      const cost = COSTS.find(([s]) => a.state & s)?.[1] ?? 0.15;
+      v += p * cost * (a.fragile ? 0.7 : 1) * this.removal(c, rounds);
+      if (a.dot) v += p * Math.min(c.hp, average(a.dot.dmg) * Math.min(rounds, this.roundsLeft()));
+    }
+    if (x.then) v += p * this.effectWorth(f, c, x.then, mod);
+    return v;
+  }
+  /** Damage counts for no more than the character has left, and for more if it drops them. */
+  private woundWorth(c: Character, n: number, p: number, otherwise = 0): number {
+    const one = (d: number) => (d <= 0 ? 0 : Math.min(d, c.hp) + Math.min(1, d / c.hp) ** 2 * this.removal(c, 9));
+    return p * one(n) + (1 - p) * one(n * otherwise);
+  }
+  /** Some chosen, or as many at random. */
+  private together(list: number[], n: number, chosen: boolean): number {
+    if (list.length <= n) return list.reduce((a, b) => a + b, 0);
+    if (!chosen) return (list.reduce((a, b) => a + b, 0) / list.length) * n;
+    return list.sort((a, b) => b - a).slice(0, n).reduce((a, b) => a + b, 0);
+  }
+  private actWorth(f: Foe, name: string, a: Act, attack: number): number {
+    if (a.reach === "rays" || a.reach === "ray") return attack * 100;
+    if (a.reach === "held") return attack * 50;
+    const list = this.party.filter((c) => this.open(f, name, a, c));
+    if (a.shots) return list.length ? a.effects.reduce((t, x) => t + (x.dmg ? average(x.dmg) * 0.6 * (a.shots!.n + a.shots!.d / 2) : 0), 0) : 0;
+    const each = list.map((c) => a.effects.reduce((t, x) => t + this.effectWorth(f, c, x), 0));
+    return this.together(each, a.reach === "all" ? 9 : a.reach === "two" ? 2 : 1, false) * (a.times ?? 1) * (a.delay ? 0.8 : 1);
+  }
+  private strikeWorth(c: Character, s: Spell, slot: number, m: Magic): number {
+    if (s.special === "kill") return c.hp <= 100 ? c.hp + this.removal(c, 9) : 0;
+    const above = slot - s.level;
+    let n = s.special === "prismatic" ? 35 : 0;
+    for (const p of s.parts) n += ((p.n + (p.up * Math.floor(above / p.per))) * (p.s + 1) / 2 + p.flat) * (p.type === "best" ? 1 : shareOf(c, p.type));
+    const p = s.attack ? Math.min(0.95, Math.max(0.05, (21 + m.attack - defence(c)) / 20)) : this.fails(c, s.save ?? undefined, m.mod, { tag: tagOf(s.parts[0]?.type) });
+    const v = this.woundWorth(c, n, p, s.half ? 0.5 : 0);
+    // A spell that goes on without an action hurts whoever stays, and most step out.
+    return v * (s.again ? 1 + Math.min(s.again.uses, this.roundsLeft() - 1) * (s.again.action ? 0.2 : 0.7) : 1);
+  }
+  private spellWorth(f: Foe, { name, slot, from }: Cast, attack: number): number {
+    const h = HEXES[name];
+    if (h) {
+      const x = h.effect;
+      const above = slot - h.level;
+      const list = this.party.filter((c) => this.fair(c) && !(x.ail && c.state & (x.ail.state | OUT)) && !this.shuts(c, h.level));
+      if (h.reach === "sleep") {
+        let pool = (5 + 2 * above) * 4.5;
+        let v = 0;
+        for (const c of list.sort((a, b) => a.hp - b.hp)) if ((pool -= c.hp) >= 0) v += this.effectWorth(f, c, x);
+        return v;
+      }
+      if (h.reach === "word") return this.together(list.filter((c) => c.hp <= 150).map((c) => this.effectWorth(f, c, x)), 1, false);
+      if (h.reach === "holy") return list.filter((c) => c.hp <= 40).reduce((t, c) => t + this.fails(c, "death", from.mod) * (c.hp <= 20 ? c.hp + this.removal(c, 9) : this.removal(c, 9) * 0.6), 0);
+      const n = (h.reach === "all" ? 6 : h.reach === "two" ? 2 : h.reach === "three" ? 3 : 1) + (h.up ?? 0) * above;
+      return this.together(list.map((c) => this.effectWorth(f, c, x, x.save ? from.mod : 0)), n, h.reach === "one");
+    }
+    if (BUFFS[name]) return this.buffWorth(f, name, slot, attack);
+    const s = SPELLS[spellByName.get(name)!]!;
+    if (s.special === "dispel") {
+      const t = this.spellbound(f);
+      return t ? this.worthOf(t) * (t.held || t.state & IDLE ? 2 : 0.5) : 0;
+    }
+    if (s.heal) {
+      const heal = s.heal;
+      const above = slot - s.level;
+      const n = ((heal.n + heal.up * above) * (heal.s + 1)) / 2 + heal.flat + heal.upFlat * above;
+      const hurt = this.foes.slice(0, this.n).filter((g) => g.hp > 0 && g.hp < g.def.hp).sort((a, b) => a.hp / a.def.hp - b.hp / b.def.hp);
+      return (heal.all ? hurt : hurt.slice(0, 1)).reduce((t, g) => t + (Math.min(n, g.def.hp - g.hp) / this.partyForce()) * this.worthOf(g), 0);
+    }
+    const n = s.picks > 1 ? s.picks + s.upPicks * (slot - s.level) : s.area ? 2 : 1;
+    const list = this.party.filter((c) => this.fair(c) && !this.shuts(c, s.level)).map((c) => this.strikeWorth(c, s, slot, from));
+    return this.together(list, n, !s.area && s.picks <= 1) * Math.max(1, s.rays + s.upRays * (slot - s.level));
+  }
+  /** Who still lacks this protection, the most dangerous first. */
+  private unwarded(f: Foe, name: string, slot: number): Foe[] {
+    const b = BUFFS[name]!;
+    if (b.kind === "prayer") return this.chant > 0 ? [] : [f];
+    const has = (g: Foe) => (b.kind === "images" ? g.images : b.kind === "bless" ? g.blessed : g[b.kind as "veil" | "faith" | "bark" | "globe" | "honed"]) > 0 || (b.kind === "bark" && g.def.ac >= 16);
+    const list = b.who === "self" ? [f] : this.foes.slice(0, this.n).filter((g) => g.hp > 0 && !(g.state & (F.GONE | F.DOMINATED)));
+    return list.filter((g) => !has(g)).sort((a, c) => this.worthOf(c) - this.worthOf(a)).slice(0, b.who === "three" ? 3 + (b.up ?? 0) * (slot - b.level) : 1);
+  }
+  private buffWorth(f: Foe, name: string, slot: number, attack: number): number {
+    const kind = BUFFS[name]!.kind;
+    const on = this.unwarded(f, name, slot);
+    if (!on.length) return 0;
+    const left = this.roundsLeft();
+    let arms = 0;
+    let blows = 0;
+    for (const c of this.party) if (this.fair(c)) {
+      if (!c.caster || c.main.average * c.attacks * 0.65 >= 2.5 * c.level) arms += this.force(c);
+      blows += c.attacks;
+    }
+    arms /= this.partyForce();
+    if (kind === "bless" || kind === "prayer") {
+      const n = kind === "bless" ? on.reduce((t, g) => t + this.worthOf(g), 0) * 0.15 : this.allForce() * 0.15;
+      return n * Math.max(0, left - 1);
+    }
+    if (kind === "honed") return 9 * 0.6 * (this.melee(f)?.attacks.reduce((t, a) => t + a.count, 0) ?? 0) * Math.max(0, left - 1);
+    // Turns it lives longer for the attacks that miss, at what a turn of it is worth.
+    const g = on[0]!;
+    const lasts = Math.min(6, Math.max(1, g.hp / (this.partyForce() / Math.max(1, Math.min(2, this.activeFoes(false))))));
+    const stops = kind === "veil" ? 0.3 * arms : kind === "faith" ? 0.13 * arms : kind === "bark" ? Math.max(0, 16 - g.def.ac) * 0.06 * arms : kind === "globe" ? 0.7 * (1 - arms) : Math.min(0.5, (4 / Math.max(1, blows) / lasts) * arms);
+    const each = g === f ? Math.max(attack, this.worthOf(f)) : this.worthOf(g);
+    return each * (lasts * (stops / (1 - stops)) + (kind === "veil" && this.melee(g) ? 0.2 * Math.max(0, lasts - 1) : 0));
+  }
+  private fortify(f: Foe, name: string, slot: number): void {
+    const { kind, rounds } = BUFFS[name]!;
+    if (kind === "prayer") {
+      this.chant = rounds;
+      for (const c of this.party) c.prayedOn = true;
+      return;
+    }
+    for (const g of this.unwarded(f, name, slot)) {
+      if (kind === "images") [g.images, g.imaged] = [3, rounds];
+      else if (kind === "bless") g.blessed = rounds;
+      else g[kind] = rounds;
+      this.say(`${name} on ${g.label}`);
+    }
+  }
+  /** An attack that would hit goes for a copy instead: 6 or more on a d20 with three, 8 with two, 11 with one. */
+  protected duped(f: Foe, total: number, r: number): boolean {
+    if (!f.images || this.dice.d(20) < [99, 11, 8, 6][f.images]!) return false;
+    if (r === 20 || total >= 10 + abilityValue("DEX", "ac", Math.min(24, Math.max(3, f.def.dex)))) f.images--;
+    this.say(`A mirror image of ${f.label} is struck at`);
+    return true;
+  }
+  /** The monster's Shield, as a reaction to a hit that +5 AC would stop, or to Magic Missile. */
+  protected wardsOff(f: Foe, total: number): boolean {
+    if (f.shieldUp || total >= this.acOf(f) + 5 || !this.canReact(f)) return false;
+    const k = f.kit.magic.findIndex((m, i) => m.spells.includes("Shield") && f.slots[i]!.some((n) => n > 0));
+    if (k < 0) return false;
+    f.slots[k]![f.slots[k]!.findIndex((n) => n > 0)]!--;
+    f.reacted = true;
+    f.shieldUp = 5;
+    this.S.trick.uses[sourceOf("Shield")]!++;
+    this.say(`${f.label} casts Shield`);
+    return true;
+  }
+  /** The best spell it has, with what it is worth. */
+  private wisest(f: Foe, most: number, attack = this.worthOf(f)): { cast: Cast | null; v: number } {
+    let cast: Cast | null = null;
+    let top = 0;
+    const weigh = (x: Cast) => {
+      if (!this.spellHelps(f, x.name, x.slot)) return;
+      const v = this.spellWorth(f, x, attack) * this.guess(f);
+      if (v > top) [cast, top] = [x, v];
+    };
+    f.kit.magic.forEach((m, i) => {
+      if (m.uses) for (const name of m.spells) {
+        if (f.uses[m.group?.includes(name) ? "group" : name]! > 0 && levelOf(name) <= most) weigh({ name, slot: levelOf(name), from: m });
+      } else for (const name of m.spells) {
+        let first = true;
+        for (let slot = levelOf(name); slot <= Math.min(9, most); slot++) if (f.slots[i]![slot - 1]! > 0) {
+          if (first || rises(name)) weigh({ name, slot, from: m });
+          first = false;
+        }
+      }
+    });
+    return { cast, v: top };
+  }
+  /** Nobody judges perfectly, so equals do not always do the same thing. */
+  private guess(f: Foe): number {
+    const off = f.def.int >= 13 ? 0.1 : 0.25;
+    return 1 - off + 2 * off * this.dice.next();
+  }
+  /** Does the best thing it can do besides attacking. False: it attacks. */
+  private think(f: Foe, option: Option | null): boolean {
+    const { kit, uses } = f;
+    const attack = option ? option.average * 0.6 : 0;
+    let top = attack;
+    let how: (() => void) | null = null;
+    for (const k in kit.acts) {
+      const a = kit.acts[k]!;
+      if (a.free || a.uses === 0 || uses[k]! <= 0 || !this.useful(f, k, a)) continue;
+      const v = this.actWorth(f, k, a, attack || 1) * this.guess(f);
+      if (v > top) [top, how] = [v, () => {
+        if (a.uses !== undefined || a.recharge !== undefined) uses[k]!--;
+        this.perform(f, k, a);
+      }];
+    }
+    f.running.forEach((r, i) => {
+      const s = SPELLS[r.id]!;
+      if (!s.again!.action) return;
+      const v = this.together(this.party.filter(this.fair).map((c) => this.strikeWorth(c, s, r.slot, r.from)), s.area ? 2 : 1, !s.area) * this.guess(f);
+      if (v > top) [top, how] = [v, () => {
+        this.say(`${f.label} uses ${s.name} again`);
+        this.blast(f, s, r.slot, r.from, ABILITIES.length + r.id);
+        if (--r.uses <= 0) f.running.splice(i, 1);
+      }];
+    });
+    if (kit.magic.length && !this.muted(f)) {
+      const { cast, v } = this.wisest(f, 9, top);
+      // A blow before it is done can spoil it.
+      const lands = 1 - (0.6 * Math.max(0, 21 - f.def.con)) / 20;
+      if (cast && v * lands > top) [top, how] = [v * lands, () => {
+        f.casting = cast;
+        this.say(`${f.label} starts casting ${cast.name}`);
+      }];
+    }
+    if (!how) return false;
+    (how as () => void)();
+    return true;
+  }
+  /** The legendary action that gives the most for its cost. */
+  private bestPick(f: Foe, list: Pick[]): Pick {
+    let best = list[0]!;
+    let top = -1;
+    const attacks = (f.def.melee ?? f.def.ranged)?.attacks ?? [];
+    const plain = (this.melee(f)?.average ?? 0) * 0.6;
+    for (const p of list) {
+      let v = plain / 2;
+      if ("act" in p) v = this.actWorth(f, p.act, f.kit.acts[p.act]!, plain / 3);
+      else if ("spell" in p) v = this.wisest(f, p.spell).v;
+      else if ("attack" in p) {
+        const a = attacks.find((x) => x.name === p.attack);
+        v = a ? once(a) * 0.6 * (p.prone ? 1.3 : 1) : 0;
+      } else if ("crush" in p) v = f.kit.crush ? average(f.kit.crush.dmg) : 0;
+      else if ("hurl" in p) v = average(p.hurl);
+      else if ("recharge" in p) for (const k in f.kit.acts) {
+        const a = f.kit.acts[k]!;
+        if (a.recharge && !f.uses[k]) v = Math.max(0, ((7 - a.recharge) / 6) * (1 - (7 - a.recharge) / 6) * (this.actWorth(f, k, a, plain) - plain));
+      }
+      v = (v / p.cost) * this.guess(f);
+      if (v > top) [best, top] = [p, v];
+    }
+    return best;
+  }
+  /** The one a spell does the most to. */
+  private ripest(s: Spell, slot: number, m: Magic): Character[] {
+    let best: Character | null = null;
+    let top = -1;
+    for (const c of this.party) if (this.fair(c)) {
+      const v = this.strikeWorth(c, s, slot, m);
+      if (v > top) [best, top] = [c, v];
+    }
+    return best ? [best] : [];
   }
 
   private crush(f: Foe): boolean {
@@ -1627,7 +1986,7 @@ export abstract class MonsterSide {
 
   /** Advantage for a monster's attack: above 0 yes, below 0 the opposite. */
   private edge(f: Foe, c: Character, ranged: boolean, first: boolean, rush: boolean): number {
-    let up = c.reckless || (c.frenzy && !ranged) || (c.state & EXPOSED) !== 0 || (!ranged && (c.state & C.PRONE) !== 0) || f.cried > 0 || rush;
+    let up = c.reckless || (c.frenzy && !ranged) || (c.state & EXPOSED) !== 0 || (!ranged && (c.state & C.PRONE) !== 0) || f.cried > 0 || rush || (f.veil > 0 && !(f.state & F.OUTLINED));
     const { sees } = f.def;
     const down = (c.wards !== 0 && ((c.wards & (sees ? HARD_TO_HIT & ~FOOLS : HARD_TO_HIT)) !== 0 || ((c.wards & W.HOLY) !== 0 && UNNATURAL.includes(f.def.type)) || ((c.wards & W.BANISH) !== 0 && OUTLANDISH.includes(f.def.type)))) || (!sees && (c.veiled || c.unseen)) || (c.dodges && c.hp > 0 && !(c.state & (OUT | PINNED))) || (ranged && (c.state & C.PRONE) !== 0) || (f.state !== 0 && ((f.state & UNSTEADY) !== 0 || ((f.state & F.DUELLING) !== 0 && !f.grips.some((g) => g.state & F.DUELLING && g.by === c))));
     if (!up && !ranged) up = gazes(f) && f.def.name !== "Bodak";
@@ -1667,7 +2026,7 @@ export abstract class MonsterSide {
     const ac = guarded ? plain + defence(c) - c.ac : plain;
     // Aura of Protection: evil and summoned creatures fighting the front line are within 10 feet of a Paladin there.
     const awed = this.halo.length > 0 && !ranged && c.front && (f.def.evil || f.called) && this.halo.some((p) => p.hp > 0);
-    const total = r + bonus - (f.state & F.BANED ? this.dice.d(4) : 0) + (this.n > 1 ? this.boost(f) : 0) - (this.prayer > 0 ? 1 : 0) - (awed ? 1 : 0);
+    const total = r + bonus - (f.state & F.BANED ? this.dice.d(4) : 0) + (this.n > 1 ? this.boost(f) : 0) - (this.prayer > 0 ? 1 : 0) - (awed ? 1 : 0) + (f.blessed > 0 ? this.dice.d(4) : 0) + (this.chant > 0 ? 1 : 0);
     let hit = r === 20 || (r > 1 && total >= ac);
     if (awed && !hit && r > 1 && total + 1 >= ac) this.S.aura++;
     if (guarded && !hit && r > 1) {
@@ -1696,6 +2055,8 @@ export abstract class MonsterSide {
   /** Rounds of Prayer left: -1 to the monsters' attacks, damage and saves. */
   protected prayer = 0;
   protected prayedBy: Character | null = null;
+  /** The same from the monsters' side. */
+  protected chant = 0;
   /** Shield, as a reaction to a hit it would stop. */
   protected abstract shields(c: Character): boolean;
   /** A Druid returns to its own form. */
@@ -1770,6 +2131,8 @@ export abstract class MonsterSide {
       dmg += more;
       this.tally(kit.owner.smite!, more);
     }
+    if (f.honed > 0) dmg += this.soften(c, "radiant", dice.roll(2 * x, 8));
+    if (this.chant > 0) dmg++;
     if (f.share !== 1) dmg = Math.floor(dmg * f.share);
     if (f.state & F.ENFEEBLED && !a.ranged) dmg >>= 1;
     const dealt = Math.min(dmg, c.hp);
@@ -1825,7 +2188,7 @@ export abstract class MonsterSide {
       while (left > 0 && f.hp > 0 && this.party.some(this.fair)) {
         const list = l.picks.filter((p) => p.cost <= left && this.ready(f, p));
         if (!list.length) break;
-        const p = this.dice.pick(list);
+        const p = f.def.int >= THINKS ? this.bestPick(f, list) : this.dice.pick(list);
         left -= p.cost;
         this.S.trick.uses[src]!++;
         this.say(`${f.label} takes a legendary action`);
@@ -1848,7 +2211,7 @@ export abstract class MonsterSide {
     else if ("crush" in p) this.crush(f);
     else if ("recharge" in p) {
       for (const k in f.kit.acts) if (f.kit.acts[k]!.recharge && !f.uses[k] && this.dice.d(6) >= f.kit.acts[k]!.recharge!) f.uses[k] = 1;
-    } else if ("spell" in p) this.cast(f, this.spellFor(f, p.spell, true)!);
+    } else if ("spell" in p) this.cast(f, (f.def.int >= THINKS ? this.wisest(f, p.spell).cast : null) ?? this.spellFor(f, p.spell, true)!);
     else if ("command" in p) this.rally(f, null);
     else if ("hurl" in p) {
       const src = f.kit.owner["Hold and Hurl"]!;
@@ -1918,8 +2281,11 @@ export abstract class MonsterSide {
       if (h.reach === "holy") return this.party.some((c) => this.fair(c) && c.hp <= 40);
       const x = h.effect;
       const alone = this.party.filter(this.fair).length;
+      // Shutting everyone away only puts the fight off.
+      if (x.ail!.state & C.GONE && !x.save && alone <= (h.reach === "two" ? 2 : 1)) return false;
       return this.party.some((c) => this.fair(c) && !(c.elf && (x.tag === "charm" || x.tag === "sleep")) && !(c.state & (x.ail!.state | OUT)) && (h.reach !== "sleep" || c.hp <= 5 * 8 + 16 * (slot - 1))) && alone > 0;
     }
+    if (BUFFS[name]) return this.unwarded(f, name, slot).length > 0;
     const s = SPELLS[spellByName.get(name)!]!;
     if (s.special === "dispel") return this.spellbound(f) !== null;
     if (s.use === "react" || s.use === "guard" || s.use === "weapon" || s.use === "summon") return false;
@@ -1971,6 +2337,10 @@ export abstract class MonsterSide {
     // In pain, a spell needs a Death save.
     if (f.state & F.PAINED && dice.d(20) < f.def.saves.death) return;
     if (this.countered(name, slot)) return;
+    if (BUFFS[name]) {
+      this.fortify(f, name, slot);
+      return;
+    }
     const h = HEXES[name];
     if (h) {
       const x = h.effect;
@@ -1994,6 +2364,8 @@ export abstract class MonsterSide {
         }
         return;
       } else if (h.reach === "word") targets = this.someone(1, (c) => c.hp <= 150 && fits(c));
+      // One target at a time is chosen. An area still takes in two at random (David).
+      else if (h.reach === "one" && f.def.int >= THINKS) targets = this.party.filter((c) => this.fair(c) && fits(c)).map((c) => ({ c, v: this.effectWorth(f, c, x, from.mod) })).sort((a, b) => b.v - a.v).slice(0, 1 + (h.up ?? 0) * above).map((t) => t.c);
       else targets = this.someone(h.reach === "all" ? 6 : (h.reach === "two" ? 2 : h.reach === "three" ? 3 : 1) + (h.up ?? 0) * above, fits);
       for (const c of targets) if (!this.shut(c, h.level)) this.suffer(f, c, x, src, 0, x.save ? from.mod : 0);
       return;
@@ -2045,7 +2417,7 @@ export abstract class MonsterSide {
     const above = slot - s.level;
     const n = s.picks > 1 ? s.picks + s.upPicks * above : s.area ? 2 : 1;
     for (let ray = Math.max(1, s.rays + s.upRays * above); ray > 0; ray--)
-      for (const c of this.someone(n)) {
+      for (const c of s.area || s.picks > 1 || f.def.int < THINKS ? this.someone(n) : this.ripest(s, slot, m)) {
         if (this.globe && this.shut(c, s.level)) continue;
         if (s.name === "Magic Missile" && c.missiles) continue;
         if (s.name === "Magic Missile" && (c.shieldUp || (c.ready.includes(SHIELD) && this.shields(c)))) {

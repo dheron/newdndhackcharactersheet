@@ -138,6 +138,8 @@ export class Character {
   luck = 0;
   /** Better for its next attack: an ally's Help. */
   aided = false;
+  /** Under the enemies' Prayer: -1 to saves. */
+  prayedOn = false;
   /** The spell a Contingency holds, and whether its statuette has been paid for. */
   stored: { id: number; slot: number } | null = null;
   statuette = false;

@@ -99,6 +99,8 @@ export const SETTINGS = {
   /** Stop a campaign that goes nowhere. */
   maxRooms: 5000,
   maxRounds: 500,
+  /** A fight in which nobody is hurt for this many rounds is over. Not in the docs. */
+  stillRounds: 20,
   /** The party runs below this share of its total hit points, or once a character is dead (David). */
   retreatBelow: 0.5,
 };
