@@ -10,7 +10,7 @@ import { W, defence, lapse, mageGain, shelter } from "./protect";
 import { DEVICES, STAFFS, baseWand, build, deviceByName, powersOf, miscItem, potion, recharge, type Device, type Potion, type Power, type Thing } from "./devices";
 import { canCopy, canRead, ownList, scroll, unroll, type Scroll } from "./scrolls";
 import { CURE, HEAL, MAGE, POTION_COST, SCROLL_COST, SHIELDS, canMake, materials, potionHeals, shields } from "./crafting";
-import { clumsiest, onslaught, scoutOf, stealth } from "./scouting";
+import { clumsiest, loud, onslaught, scoutOf, stealth } from "./scouting";
 import type { Gift } from "./gifts";
 import { disarm } from "./arms";
 import { SUMMONS } from "./summons";
@@ -380,7 +380,7 @@ export class Campaign {
     if (!who) return plan;
     const at = this.averageLevel();
     stats.level.scouted[at]!++;
-    if (!check(who, "DEX", this.dice, { plus: -stealth(who) })) return plan;
+    if (!check(who, "DEX", this.dice, { plus: -stealth(who), hard: loud(who) })) return plan;
     stats.level.seen[at]!++;
     if (log) log(`  ${who.build.name} scouts the room unseen`);
     const [top, strong] = this.limits(level);

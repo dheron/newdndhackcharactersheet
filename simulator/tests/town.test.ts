@@ -7,7 +7,7 @@ import type { Potion } from "../src/devices";
 import { Fight } from "../src/fight";
 import { MONSTERS, type Monster } from "../src/monsters";
 import { Dice } from "../src/rng";
-import { clumsiest, onslaught, scoutOf, stealth } from "../src/scouting";
+import { clumsiest, loud, onslaught, scoutOf, stealth } from "../src/scouting";
 import type { Scroll } from "../src/scrolls";
 import { STYLES } from "../src/settings";
 import { CASTS as SPELLS, spellByName } from "../src/spells";
@@ -121,12 +121,17 @@ test("the party goes back for potions once a level", () => {
 
 test("the Thief scouts, and the lowest Dexterity decides the ambush", () => {
   const { x } = camp(5, ["thief-sniper", "fighter-great", "cleric-war", "wizard-blaster"]);
-  x.party.forEach((c, i) => (c.scores = { ...c.scores, DEX: [14, 16, 9, 12][i]! }));
+  x.party.forEach((c, i) => (c.scores = { ...c.scores, DEX: [14, 16, 9, 13][i]! }));
   expect(stealth(x.party[0]!)).toBe(4);
   expect(scoutOf(x.party)).toBe(x.party[0]);
   expect(clumsiest(x.party)).toBe(x.party[2]);
   x.party[0]!.hp = 0;
-  expect(scoutOf(x.party)).toBe(x.party[1]);
+  x.party[1]!.armour = "Studded Leather";
+  expect([loud(x.party[1]!), scoutOf(x.party) === x.party[1]]).toEqual([false, true]);
+  // 16 with Disadvantage is worse than 13 without (David: armour matters for the scout).
+  x.party[1]!.armour = "Plate";
+  x.party[3]!.armour = null;
+  expect([loud(x.party[1]!), scoutOf(x.party) === x.party[3]]).toEqual([true, true]);
 });
 
 const encounter = (monsters: Monster[]) => ({ monsters, wandering: false, kind: 1, slot: 0, dl: monsters[0]!.dl });
@@ -137,6 +142,7 @@ function scoutings(dex: number, monsters: Monster[], hp = 0) {
     c.hp = hp || (c.maxHp = 1000);
     c.weak = c.checks = 0;
     c.lucky = false;
+    c.armour = null;
   }
   return Array.from({ length: 2000 }, () => x.scout(5, encounter(monsters)));
 }

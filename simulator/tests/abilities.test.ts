@@ -472,10 +472,11 @@ test("the monsters David added on 2026-12-25", () => {
   fight.run([c], [by("Blackguard"), by("Blackguard")], cautious, new Stats(), null);
   expect(c.gloom).toEqual([]);
 
-  // Each skriaxit in the storm hurts everyone for 2d8 a turn, but the storm strips magic once.
+  // Each skriaxit in the storm hurts everyone for 1d8 a turn (David, 2026-12-26: it was 2d8), but the storm strips magic once.
   const still = idle({ kit: by("Skriaxit").kit });
   const [one, two] = [1, 2].map((n) => make(Array.from({ length: n }, () => still), {}, 4).stats);
   near(two!.trick.damage[abilityId("Skriaxit", "Sandstorm")]! / one!.trick.damage[abilityId("Skriaxit", "Sandstorm")]!, 2, 0.1);
+  expect(by("Skriaxit").kit.auras.Sandstorm!.effect.dmg?.slice(0, 2)).toEqual([1, 8]);
   near(used(two!, "Skriaxit", "Strips Magic") / used(one!, "Skriaxit", "Strips Magic"), 1, 0.05);
 
   // Reactions: the captain hides behind an ally, the champion steps in front of one, each once a round.
@@ -488,6 +489,8 @@ test("the monsters David added on 2026-12-25", () => {
   const champion = make([idle({ name: "Champion", kit: by("Champion").kit }), lord], {}, 3);
   expect(champion.log.some((x) => x.includes("Champion 1 steps in front of Lord 2"))).toBe(true);
   expect(champion.log.some((x) => x.includes("steps in front of Champion"))).toBe(false);
+
+  expect(by("Fire Giant Dreadnought").kit.charge!.dmg!.slice(0, 2)).toEqual([2, 8]); // 4d8 in the manual (David, 2026-12-26)
 
   // A shield wall is +2 for others beside it, once.
   const [wall, giant] = [by("Fire Giant Dreadnought"), by("Fire Giant")];

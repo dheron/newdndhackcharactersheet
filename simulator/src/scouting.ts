@@ -1,4 +1,5 @@
 // Scouting a room before going in (David, 2026-12-26).
+import { armour } from "../../src/rules";
 import { levelIn, type Character } from "./character";
 import type { Monster } from "./monsters";
 import { defence } from "./protect";
@@ -6,13 +7,21 @@ import { SPELLS, spellByName } from "./spells";
 
 /** What Stealth adds to a Dexterity check: +4 for a Thief, who is taken to have chosen it for Expertise, and +2 for a Wood Elf's Woodland Stealth. */
 export const stealth = (c: Character): number => (levelIn(c, "Thief") > 0 ? 4 : c.race.name.includes("Wood") ? 2 : 0);
+const LOUD = new Set(armour.filter((a) => /Stealth/.test(a.notes ?? "")).map((a) => a.name));
+/** Padded, Scale Mail, Brigandine, Halfplate and all heavy armour give Disadvantage on Stealth. That counts for the scout (David, 2026-12-26). */
+export const loud = (c: Character): boolean => c.armour !== null && LOUD.has(c.armour);
+/** The chance to look into a room unseen. */
+function unseenChance(c: Character): number {
+  const p = Math.min(1, Math.max(0, (c.scores.DEX + stealth(c) - c.weak - 1) / 20));
+  return loud(c) ? p * p : p;
+}
 /** Whoever has the best chance goes ahead. */
 export function scoutOf(party: Character[]): Character | null {
   let best: Character | null = null;
-  for (const c of party) if (c.hp > 0 && (!best || c.scores.DEX + stealth(c) - c.weak > best.scores.DEX + stealth(best) - best.weak)) best = c;
+  for (const c of party) if (c.hp > 0 && (!best || unseenChance(c) > unseenChance(best))) best = c;
   return best;
 }
-/** The lowest Dexterity decides whether everyone gets into place unheard. */
+/** The lowest Dexterity decides whether everyone gets into place unheard. Armour does not matter here (David). */
 export function clumsiest(party: Character[]): Character | null {
   let least: Character | null = null;
   for (const c of party) if (c.hp > 0 && (!least || c.scores.DEX - c.weak < least.scores.DEX - least.weak)) least = c;

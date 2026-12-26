@@ -34,6 +34,8 @@ Saves, XP and gold follow the new DL.
 | Champion | 4 melee weapon 2d8+3, plus 2d8 a hit while above half HP | 4 melee weapon **3d6+3**, plus **2d6** a hit while above half HP. Stays DL 12 |
 | Battle Horror | 4 melee weapon 6d6+4, HP 194 | 4 melee weapon **5d6+4**, **HP 210**. Stays DL 14 |
 | Rhinoceros | gore 3d8+4, HP 45 | gore **2d8+4**, **HP 50**. Charge stays 2d8. Stays DL 5 |
+| Skriaxit | Sandstorm 2d8 for each skriaxit in it | Sandstorm **1d8** for each skriaxit in it. Listed DL stays 15 |
+| Fire Giant Dreadnought | Charge deals an extra 4d8 | Charge deals an extra **2d8**. Stays DL 12 |
 
 Please recalculate the DL of these, and show David any that move.
 

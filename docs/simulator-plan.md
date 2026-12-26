@@ -529,7 +529,7 @@ These are from before the changes of 2026-12-26 below. The Cave Bear, Rhinoceros
 - **Scouting:** the best Dexterity check looks into each room first. A party that has seen the room leaves it alone if it would run on sight, and half the time if the monsters would do half of its hit points in two rounds. Before a dangerous fight everyone gets one protection spell or potion ready.
 - **Ambush:** after a scout succeeds, the lowest Dexterity makes a check without armour penalties. On a success the monsters are surprised 5 times in 6.
 - **Scrolls** now follow the handbook: any level in a class with the spell on its list, whatever the spell level, and no potency.
-- **Claude's assumptions:** a Thief has Stealth as one of its Expertise picks (+4), a Wood Elf gets +2, armour does not matter for the scout either, a crafted healing potion works from a slot of the level it was made at, and materials a spell uses up are paid for.
+- **Claude's assumptions:** a Thief has Stealth as one of its Expertise picks (+4), a Wood Elf gets +2, a crafted healing potion works from a slot of the level it was made at, and materials a spell uses up are paid for.
 
 | Share of parties reaching level | 10 | 13 | 15 | 20 |
 |---|---|---|---|---|
@@ -541,5 +541,7 @@ These are from before the changes of 2026-12-26 below. The Cave Bear, Rhinoceros
 | All three, but no scrolls at all (3,000) | 94% | 90% | 83% | 41% |
 
 Scouts go unseen 90% of the time, and parties creep up on about 4 rooms in 10 up to level 13. They leave 5 to 12% of rooms alone up to level 11, and 40% at levels 18 and 19. Parties make 25 to 40 scrolls a level from level 5. The Skriaxit is now 20% of all wipes, and 53% of wipes come before the party's first turn.
+
+**Later that day (David):** armour matters for the scout: Padded, Scale Mail, Brigandine, Halfplate and heavy armour give Disadvantage on the check to go unseen, but not on the ambush check. Scouts now go unseen about 87% of the time. The Skriaxit's Sandstorm went from 2d8 to 1d8 for each skriaxit, and the Fire Giant Dreadnought's Charge from 4d8 to 2d8. With all of this (10,000 campaigns), 94%, 91%, 85% and 44% of parties reach levels 10, 13, 15 and 20. Groups of Skriaxits wipe out 9.9% of the parties they meet (12.4% before), and groups of Dreadnoughts 1.4% (1.6% before).
 
 Claude's assumptions: monsters keep their place next to a character until they move or fall, moving along the front line does not provoke, and characters all count as Medium.
