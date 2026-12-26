@@ -29,7 +29,7 @@ The first try priced a wand at about 90 scrolls. That was too dear: Legendary it
 
 ## Rules as built
 
-- **6th level** is read as a 6th level slot, using the Spell Compendium's "Higher" line. Fireball does 11d6 and Cure Wounds heals 6d8. If David means a 6th level caster, as in AD&D, change `castAt` in `simulator/data/wands.json`.
+- **6th level** means a 6th level spell slot (David), using the Spell Compendium's "Higher" line. Fireball does 11d6 and Cure Wounds heals 6d8. The level is `castAt` in `simulator/data/wands.json`.
 - The 6d6 for the Wands of Fire, Frost and Lightning in the sheet's Claude Description column is no longer used.
 - The Wand of Magic Missiles spends a charge for each missile, as that column says, so eight at once.
 - A Wizard can use the Wizard spells in a themed wand, and so on. Each spell in it is checked by itself.
