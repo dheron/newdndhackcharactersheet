@@ -403,6 +403,9 @@ export const NOT_YET: Record<string, string> = {
 
 /** The class spells, then those that magic items cast (devices.ts adds them). Fights use this list. */
 export const CASTS: Spell[] = [...SPELLS];
+/** The spells on each class's list. */
+const LISTS = new Map(Object.entries(spells).map(([cls, c]) => [cls, new Set(Object.values(c!.levels).flat())]));
+export const onList = (cls: string, spell: string) => LISTS.get(cls)?.has(spell) ?? false;
 /** Every spell of each level on any class's list, built or not: what a scroll or a wand can hold. */
 export const EVERY: string[][] = Array.from({ length: 10 }, (_, l) => [...new Set(Object.values(spells).flatMap((c) => (l ? (c!.levels[String(l)] ?? []) : [])))].sort());
 export const spellByName = new Map(SPELLS.map((s, i) => [s.name, i]));

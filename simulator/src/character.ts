@@ -19,7 +19,7 @@ import { W, type Ward } from "./protect";
 import type { Dice } from "./rng";
 import { SETTINGS } from "./settings";
 import { learn, prepare, type Book } from "./spellbook";
-import { CASTS, type Damage, type SaveKind, type Spell } from "./spells";
+import { CASTS, onList, type Damage, type SaveKind, type Spell } from "./spells";
 
 export { BUILDS, LINES, type Build } from "./builds";
 export const RACES: RaceRules[] = races;
@@ -915,9 +915,13 @@ export function outfit(party: Character[], stash: Found[], pile: Found[], log: (
 }
 /** How many items of a kind one character can use. The docs do not say: one in each place, and two rings. */
 const ROOM = (place: Place) => (place === "wand" ? SETTINGS.wands : place === "ring" ? 2 : 1);
+/** A wand works for anyone with its spell on their class list, able to cast it yet or not, and for a Thief with Use Magic Device (David). Other items ask nothing. */
+export const canPoint = (c: Character, d: Device, cast: number): boolean =>
+  d.place !== "wand" || levelIn(c, "Thief") >= 10 || c.classes.some((cls) => onList(cls, CASTS[cast]!.name));
 /** How well an item suits this character: 0, not at all. Items that take an action go to whoever's own attack is worth least. */
 function suitsThing(c: Character, d: Device): number {
   if (c.dead || c.stone) return 0;
+  if (d.place === "wand" && !d.powers.some((p) => canPoint(c, d, p.cast))) return 0;
   if (d.recalls) return c.slotsMax.length || c.two ? 1 + c.level : 0;
   if (d.turns) return c.level > turnLevel(c) ? 100 + c.level - 2 * turnLevel(c) : 0;
   if (d.hellfire && !c.main.ranged) return 200 + c.attacks;

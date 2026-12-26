@@ -1,9 +1,9 @@
 // Spell scrolls. A scroll holds one spell and is used only by someone who can cast that spell (Loot and Magic Item Economy).
-import { spells, type ClassName } from "../../src/rules";
+import type { ClassName } from "../../src/rules";
 import { levelIn, type Character } from "./character";
 import type { Dice } from "./rng";
 import type { Book } from "./spellbook";
-import { EVERY, SPELLS, spellByName } from "./spells";
+import { EVERY, SPELLS, onList, spellByName } from "./spells";
 
 /** Spell levels of a scroll by rarity: the scroll lines of Tables A to F in Loot and Magic Item Economy, with their shares of the d100. */
 export const SCROLL_LEVELS: [level: number, share: number][][] = [
@@ -19,9 +19,7 @@ export function scroll(rarity: number, dice: Dice): Scroll {
   const name = dice.pick(EVERY[level]!);
   return { name, level, cast: spellByName.get(name) ?? -1 };
 }
-/** The spells on each class's list. */
-const LISTS = new Map(Object.entries(spells).map(([cls, c]) => [cls, new Set(Object.values(c!.levels).flat())]));
-const listed = (cls: ClassName, x: Scroll) => LISTS.get(cls)?.has(x.name) ?? false;
+const listed = (cls: ClassName, x: Scroll) => onList(cls, x.name);
 const reaches = (b: Book, x: Scroll) => b.slotsMax.length >= x.level;
 /** On the list of one of its classes, or in its spellbook, and of a level that class can cast. A Thief of 10th level can use any magic item. */
 export const canRead = (c: Character, x: Scroll) =>

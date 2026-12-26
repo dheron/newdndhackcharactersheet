@@ -19,8 +19,10 @@ const dummy = (over: Partial<Monster> = {}): Monster => ({ ...by("Ogre"), hp: 1e
 const cannotSave = { death: 99, petri: 99, blast: 99, spell: 99, item: 99 };
 const alwaysSaves = { death: -99, petri: -99, blast: -99, spell: -99, item: -99 };
 /** Someone with a poor weapon, no spells, and this in hand. */
-function holder(dice: Dice, name: string | null, over: Partial<Character> = {}): Character {
-  const c = newCharacter(dice, BUILDS.findIndex((b) => b.id === "fighter-great"));
+function holder(dice: Dice, name: string | null, over: Partial<Character> = {}, uses = name): Character {
+  // A wand needs someone with its spell on their class list (David).
+  const c = newCharacter(dice, BUILDS.findIndex((b) => b.id === (uses?.startsWith("Wand") ? "wizard-blaster" : "fighter-great")));
+  c.ready = [];
   if (name) c.things.push(build(deviceByName.get(name)!, dice));
   refresh(c);
   c.main.hit = -99;
@@ -50,7 +52,7 @@ function perUse(name: string, over: Partial<Monster>, power = 0): number {
   let n = 0;
   let uses = 0;
   for (let i = 0; i < 1500; i++) {
-    const c = holder(dice, null);
+    const c = holder(dice, null, {}, name);
     c.things.push({ device: { ...d, powers: [d.powers[power]!] }, charges: 99 });
     const s = play([c], [dummy(over)], 3, dice);
     n += s.spell.damage[d.powers[power]!.cast]!;
@@ -77,7 +79,7 @@ test("items built are in the sheet with the same tier, and those left out have a
   const tier = (name: string) => MISC_TIERS[MISC.indexOf(name)] ?? null;
   // A wand of one spell is a line of its own only by its level: "Wand - level 1 spell".
   for (const d of DEVICES) if (!BASE_WANDS.includes(d)) expect(tier(d.name), d.name).toBe(d.tier);
-  for (const d of BASE_WANDS) expect(tier(`Wand - level ${d.powers[0]!.slot} spell`), d.name).toBe(d.tier);
+  for (const d of BASE_WANDS) expect(tier(`Wand - level ${CASTS[d.powers[0]!.cast]!.level} spell`), d.name).toBe(d.tier);
   for (const n of STAFFS) expect(gearByName(n)!.tier).toBe(tier(n));
   for (const n of Object.keys(NOT_BUILT)) expect(MISC, n).toContain(n);
   expect(WANDS.length).toBe(7);
@@ -88,10 +90,11 @@ test("items built are in the sheet with the same tier, and those left out have a
 
 const only = (k: string, s: Monster["saves"]) => ({ ...s, [k]: s === cannotSave ? -99 : 99 });
 test.each([
-  ["Wand of Fire", { saves: cannotSave }, 21],
-  ["Wand of Lightning", { saves: only("item", cannotSave) }, 10.25],
-  ["Wand of Frost", { saves: only("item", alwaysSaves) }, 21],
-  ["Wand of Magic Missiles", {}, 10.5],
+  // The Spell Compendium's damage from a 6th level slot: 11d6, half of 11d6, and 9d8. Eight missiles.
+  ["Wand of Fire", { saves: cannotSave }, 38.5],
+  ["Wand of Lightning", { saves: only("item", cannotSave) }, 19],
+  ["Wand of Frost", { saves: only("item", alwaysSaves) }, 40.5],
+  ["Wand of Magic Missiles", {}, 28],
   ["Horn of Blasting", { saves: cannotSave }, 17.5],
   ["Hell Hound Cloak", { saves: cannotSave }, 14],
   // A breath is not a spell, so immunity to spells does not stop it.

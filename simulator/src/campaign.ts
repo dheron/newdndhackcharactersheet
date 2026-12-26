@@ -1,6 +1,6 @@
 // One campaign: a random party from level 1 until everyone reaches level 20 or everyone is dead.
 import { spells } from "../../src/rules";
-import { dieWorth, teach, bookFor, fillSlots, nearlyUp, regainDice, spendDie, xpFor, bestArmour, buyWeapon, drainStrength, equip, gain, handOut, levelUp, newCharacter, nextWeapon, levelIn, outfit, refresh, slotsOf, strip, wear, type Character } from "./character";
+import { canPoint, dieWorth, teach, bookFor, fillSlots, nearlyUp, regainDice, spendDie, xpFor, bestArmour, buyWeapon, drainStrength, equip, gain, handOut, levelUp, newCharacter, nextWeapon, levelIn, outfit, refresh, slotsOf, strip, wear, type Character } from "./character";
 import { GEAR, fromTable, gearByName, make, ofRarity, type Found, type Gear } from "./magic";
 import { COIN_SETS, MAX_DUNGEON_LEVEL, emptyRoomDl, primaryDl, topDl, rollCoins, rollEncounter, rollItems, rollRoom, rollWandering, type Encounter, type FightKind, type Item } from "./dungeon";
 import { check, mends, save } from "./conditions";
@@ -406,6 +406,7 @@ export class Campaign {
       last = m.id;
     }
     fight.hour = this.hours;
+    fight.canSurprise = e.wandering;
     fight.gold = this.gold;
     fight.bag = this.bag;
     fight.scrolls = this.scrolls;
@@ -902,7 +903,7 @@ export class Campaign {
       if (always) this.bind(c, spellByName.get(always) ?? -1);
       // Spells from wands and the like first, then the caster's own. Invisibility comes last: casting anything else would end it.
       const from: [id: number, slot: number, item: [Thing, Power] | null][] = [];
-      for (const t of this.options.noCharges ? [] : this.fight.things(c)) for (const p of powersOf(t)) if (SPELLS[p.cast]!.shelter?.when === "before") from.push([p.cast, p.slot, [t, p]]);
+      for (const t of this.options.noCharges ? [] : this.fight.things(c)) for (const p of powersOf(t)) if (SPELLS[p.cast]!.shelter?.when === "before" && canPoint(c, t.device, p.cast)) from.push([p.cast, p.slot, [t, p]]);
       for (const id of c.ready) if (SPELLS[id]!.shelter?.when === "before") from.push([id, 0, null]);
       if (from.length > 1) from.sort((a, b) => +(SPELLS[a[0]]!.shelter!.state === W.HIDDEN) - +(SPELLS[b[0]]!.shelter!.state === W.HIDDEN));
       for (const [id, power, item] of from) {
@@ -969,7 +970,7 @@ export class Campaign {
   /** Everything the party has that can cast a spell like this one. */
   private charged(which: (s: Spell) => boolean): [Character, Thing, Power][] {
     const out: [Character, Thing, Power][] = [];
-    if (!this.options.noCharges) for (const c of this.party) if (c.hp > 0 && c.things.length) for (const t of this.fight.things(c)) for (const p of powersOf(t)) if (t.charges >= p.cost && p.cost > 0 && which(SPELLS[p.cast]!)) out.push([c, t, p]);
+    if (!this.options.noCharges) for (const c of this.party) if (c.hp > 0 && c.things.length) for (const t of this.fight.things(c)) for (const p of powersOf(t)) if (t.charges >= p.cost && p.cost > 0 && which(SPELLS[p.cast]!) && canPoint(c, t.device, p.cast)) out.push([c, t, p]);
     return out;
   }
   /** Healing from wands, while someone is below this share of hit points. They come before Hit Dice and slots, and heal further than those do: a wand that only stopped the party from resting would do harm. */

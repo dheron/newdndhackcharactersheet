@@ -52,6 +52,8 @@ export const SETTINGS = {
   waitHoursPerCheck: 4,
   /** Between fights, healing wands bring everyone up to this share of hit points. */
   wandHealsTo: 0.9,
+  /** A caster uses a wand in place of a slot if it promises at least this share of what the slot would do. */
+  wandAsGood: 0.6,
   /** How many wands one character carries. The docs give no limit. */
   wands: 4,
   /** One long rest in 24 hours, 8 of them the rest itself (Player's Handbook v3). */
@@ -60,7 +62,7 @@ export const SETTINGS = {
   hoursPerRoom: 1 / 6,
   /** Each standing front line fighter holds back this many melee attackers. */
   heldByEachFront: 2,
-  /** One d6 for each fight: 1 the monsters are surprised, 6 the party is (David: 1 in 6 each). */
+  /** One d6 for each fight with wandering monsters, none for rooms (David): 1 the monsters are surprised, 6 the party is (David: 1 in 6 each). */
   surpriseDie: 6,
   /** Share of spell picks that are random combat spells instead of the build's next priority. */
   randomSpells: 0.5,

@@ -2,7 +2,7 @@
 // Positions are a front line and a back line. This is the party's side; the monsters' side is in foes.ts.
 import { ABILITIES, C, HEX_NAMES, type Effect } from "./abilities";
 import { CALM, F, FAR, FLACCID, IDLE, OUTSIDERS, MAMMALS, gripNames, type Control, type Grip, type Guard } from "./control";
-import { bookFor, levelIn, burnDie, ownAttack, wearWeapon, type Character, type Running, type Weapon } from "./character";
+import { canPoint, bookFor, levelIn, burnDie, ownAttack, wearWeapon, type Character, type Running, type Weapon } from "./character";
 import { LIMP, OUT, PINNED, SHAKY, check, clear, cure, mends, reachable, release, save } from "./conditions";
 import { MonsterSide, SHIELD, levelOf, sourceOf, type Foe, type Log } from "./foes";
 import { beheads, type Found, type Gear } from "./magic";
@@ -49,6 +49,8 @@ export class Fight extends MonsterSide {
   private readonly turning: Character[] = [];
   /** Left behind inside a monster or on another plane, so nobody can reach what they carry. */
   readonly beyond: Character[] = [];
+  /** Is surprise checked for? Only with wandering monsters (David). The campaign sets it. */
+  canSurprise = true;
   /** This is the party's first turn against surprised monsters, so Backstab works. */
   private unaware = false;
 
@@ -154,7 +156,7 @@ export class Fight extends MonsterSide {
     this.picky = monsters.some((m) => m.guard !== null);
     this.stumped = false;
     this.fresh = true;
-    const luck = dice.d(SETTINGS.surpriseDie);
+    const luck = this.canSurprise ? dice.d(SETTINGS.surpriseDie) : 0;
     this.ambush = luck === 1;
     this.surprised = luck === SETTINGS.surpriseDie;
     this.unaware = this.ambush;
@@ -350,7 +352,7 @@ export class Fight extends MonsterSide {
       const slot = slotFor(c, s, true);
       if (slot > 0 && this.spellValue(s, slot, f) > 0) return true;
     }
-    for (const x of this.things(c)) for (const p of powersOf(x)) if (this.charged(x, p) && SPELLS[p.cast]!.use === "attack" && this.spellValue(SPELLS[p.cast]!, p.slot, f) > 0) return true;
+    for (const x of this.things(c)) for (const p of powersOf(x)) if (this.charged(c, x, p) && SPELLS[p.cast]!.use === "attack" && this.spellValue(SPELLS[p.cast]!, p.slot, f) > 0) return true;
     return c.running.some((r) => SPELLS[r.id]!.use === "attack" && this.spellValue(SPELLS[r.id]!, SPELLS[r.id]!.level, f) > 0);
   }
 
@@ -1198,14 +1200,11 @@ export class Fight extends MonsterSide {
       }
       if (!list.length) continue;
       c.casting = this.dice.pick(list);
-      // A wand that does as much spares the slot.
-      if (c.things.length && !SPELLS[c.casting]!.heal && !SPELLS[c.casting]!.cure) {
-        const x = this.chooseThing(c);
-        const [a, b] = [SPELLS[c.casting]!, x && SPELLS[x[1].cast]!];
-        if (b && x![0].device.place === "wand" && b.level >= a.level && (a.use === b.use || b.use === "control")) {
-          c.casting = -1;
-          continue;
-        }
+      // A wand that does about as much spares the slot.
+      if (this.wandServes(c, low, foes, standing, high)) {
+        if (SPELLS[c.casting]!.heal) low--;
+        c.casting = -1;
+        continue;
       }
       if (SPELLS[c.casting]!.heal) low = SPELLS[c.casting]!.heal!.all ? 0 : low - 1;
       c.castSlot = slotFor(c, SPELLS[c.casting]!, high);
@@ -1278,6 +1277,26 @@ export class Fight extends MonsterSide {
 
   // ---- Items with charges, and potions ----
 
+  /** Would a wand do about as well as the spell this caster has in mind? Then the slot is kept for later. */
+  private wandServes(c: Character, low: number, foes: number, standing: number, high: boolean): boolean {
+    if (!c.things.some((t) => t.device.place === "wand" && t.charges > 0)) return false;
+    const x = this.chooseThing(c);
+    if (!x || x[0].device.place !== "wand") return false;
+    const own = SPELLS[c.casting]!;
+    const s = SPELLS[x[1].cast]!;
+    if (own.revive || own.cure) return false;
+    if (own.heal) return low > 0 && s.heal !== null && (this.mending(s, x[1].slot) >= SETTINGS.wandAsGood * this.mending(own, slotFor(c, own, high)));
+    if (own.use !== "attack" || s.use !== "attack") return (s.use === own.use || s.use === "control") && x[1].slot + 1 >= own.level;
+    return !this.serious(foes, standing) || this.promise(c, s, x[1].slot) >= SETTINGS.wandAsGood * this.promise(c, own, slotFor(c, own, high));
+  }
+  /** Hit points a healing spell would give back now, on average. */
+  private mending(s: Spell, slot: number): number {
+    const h = s.heal!;
+    const each = ((h.n + h.up * (slot - s.level)) * (h.s + 1)) / 2 + h.flat;
+    const gaps = this.party.filter((t) => this.canMend(t) && !t.shape && t.hp < t.maxHp).map((t) => Math.min(each, t.maxHp - Math.max(0, t.hp))).sort((a, b) => b - a);
+    return h.all ? gaps.reduce((a, b) => a + b, 0) : (gaps[0] ?? 0);
+  }
+
   /** The party's potions. The campaign sets it. Anyone can reach any of them. */
   bag: Potion[] = [];
   /** What this character could use: what it wears, and what its weapon can cast. */
@@ -1288,8 +1307,8 @@ export class Fight extends MonsterSide {
     const suit = c.worn.armour?.things;
     return staff?.length || suit?.length || c.inborn.length ? [...c.inborn, ...c.things, ...(staff ?? []), ...(suit ?? [])] : c.things;
   }
-  private charged(t: Thing, p: Power): boolean {
-    return t.device.charges === 0 || t.charges >= p.cost;
+  private charged(c: Character, t: Thing, p: Power): boolean {
+    return (t.device.charges === 0 || t.charges >= p.cost) && canPoint(c, t.device, p.cast);
   }
   /** Average damage of this character's own attacks this turn, against the enemy it would pick. */
   private swing(c: Character): number {
@@ -1389,7 +1408,7 @@ export class Fight extends MonsterSide {
     const worry = this.serious(foes, up);
     this.size(c, [], false);
     for (const t of things) for (const p of powersOf(t)) {
-      if (!this.charged(t, p)) continue;
+      if (!this.charged(c, t, p)) continue;
       const s = SPELLS[p.cast]!;
       if (s.revive || c.running.some((r) => r.id === p.cast)) continue;
       if (s.cure || s.special === "dispel" || s.special === "calm") {
@@ -1428,7 +1447,7 @@ export class Fight extends MonsterSide {
         continue;
       }
       if (s.use === "control") {
-        if (!worry || (s.stays && this.inside(p.cast, null))) continue;
+        if ((!worry && t.device.place !== "wand") || (s.stays && this.inside(p.cast, null))) continue;
         const f = this.controlTarget(c, s, p.slot);
         if (f && f.hp > own) holds.push([t, p]);
         continue;
@@ -1957,7 +1976,9 @@ export class Fight extends MonsterSide {
     for (let i = 0; i < this.n; i++) {
       const f = this.foes[i]!;
       if (f.hp <= 0 || f.held || f.grips.length > 0) continue;
-      if (!attacks.some((id) => this.spellValue(SPELLS[id]!, slotFor(c, SPELLS[id]!, high), f) >= f.hp)) c.tough.push(f);
+      if (attacks.some((id) => this.spellValue(SPELLS[id]!, slotFor(c, SPELLS[id]!, high), f) >= f.hp)) continue;
+      if (c.things.some((t) => t.device.place === "wand" && t.device.powers.some((p) => this.charged(c, t, p) && SPELLS[p.cast]!.use === "attack" && this.spellValue(SPELLS[p.cast]!, p.slot, f) >= f.hp))) continue;
+      c.tough.push(f);
     }
   }
   /** Wind and water spoil arrows for both sides, so only if the monsters shoot more. A shell keeps living melee attackers from the back line. */

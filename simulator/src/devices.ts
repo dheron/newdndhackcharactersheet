@@ -172,14 +172,15 @@ export const STAFF: Device[] = [
 ];
 // Wands. The charges are David's; what a charge does is in the Claude Description column only. The rarities are in data/wands.json.
 const WAND = [1, 20, 80] as const;
-const SIX = (type: Damage) => ({ parts: [D(6, 6, type)] });
-const wand = (name: string, powers: [number, number, number][], missing = "") => add(name, wands.themed[name as keyof typeof wands.themed], "wand", WAND, "none", powers, { missing });
+/** A wand casts its spell at 6th level or higher (David): as from a 6th level slot. */
+const at = (level: number) => Math.max(level, wands.castAt);
+const wand = (name: string, powers: [number, number, number][], missing = "") => add(name, wands.themed[name as keyof typeof wands.themed], "wand", WAND, "none", powers.map(([a, l, n]) => [a, at(l), n] as [number, number, number]), { missing });
 wand("Wand of Entangle", [[from("Entangle"), 1, 1]]);
 wand("Wand of Fear", [[from("Fear"), 3, 1]]);
-wand("Wand of Fire", [[from("Fireball", SIX("fire")), 3, 1], [from("Wall of Fire"), 4, 1]]);
-wand("Wand of Frost", [[from("Cone of Cold", SIX("cold")), 5, 1], [from("Ice Storm"), 4, 1], [from("Wall of Ice"), 6, 1]]);
-wand("Wand of Lightning", [[from("Lightning Bolt", SIX("lightning")), 3, 1]]);
-wand("Wand of Magic Missiles", [[from("Magic Missile"), 1, 3]], "how many missiles an action fires: three, as the spell, for three charges");
+wand("Wand of Fire", [[from("Fireball"), 3, 1], [from("Wall of Fire"), 4, 1]]);
+wand("Wand of Frost", [[from("Cone of Cold"), 5, 1], [from("Ice Storm"), 4, 1], [from("Wall of Ice"), 6, 1]]);
+wand("Wand of Lightning", [[from("Lightning Bolt"), 3, 1]]);
+wand("Wand of Magic Missiles", [[from("Magic Missile"), 1, 8]], "how many missiles an action fires: eight, as the spell at 6th level, for a charge each");
 wand("Wand of Web", [[from("Web"), 2, 1]]);
 export const WANDS = DEVICES.filter((d) => d.place === "wand");
 
@@ -190,7 +191,7 @@ export const notInWand = (name: string): string | null => {
   return !s ? "does nothing in the simulator" : s.use === "react" || s.shelter?.when === "react" ? "a reaction, or its own condition" : s.trap ? "uses up costly dust each time" : s.revive ? "raises the dead: it uses up a diamond each time" : null;
 };
 for (let level = 1; level <= 5; level++) for (const s of EVERY[level]!) if (!notInWand(s) && !deviceByName.has(`Wand of ${s}`))
-  add(`Wand of ${s}`, wands.base[String(level) as keyof typeof wands.base], "wand", WAND, "none", [[from(s), level, 1]], { missing: SPELLS[spellByName.get(s)!]!.missing });
+  add(`Wand of ${s}`, wands.base[String(level) as keyof typeof wands.base], "wand", WAND, "none", [[from(s), at(level), 1]], { missing: SPELLS[spellByName.get(s)!]!.missing });
 /** Every wand of one spell. */
 export const BASE_WANDS = DEVICES.filter((d) => d.place === "wand" && !WANDS.includes(d));
 const BASE = /^Wand - level (\d) spell$/;

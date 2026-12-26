@@ -148,7 +148,9 @@ Filled in by Claude, to be confirmed:
 
 David's rule: in 1 fight in 6 the party surprises the monsters, and in 1 fight in 6 the party is surprised. Light and scouting do not matter. This is simpler than the handbook, which gives each side 2 in 6 and says a light ruins any chance of surprising the other side.
 
-The simulator rolls one d6 for each fight: 1 surprises the monsters, 6 surprises the party. It applies to rooms and wandering monsters.
+**Changed by David, 2026-12-26: surprise is checked for only with wandering monsters.** Nobody is surprised in a room, so Backstab in a room needs an invisible Thief or a blinded enemy.
+
+The simulator rolls one d6 for each fight with wandering monsters: 1 surprises the monsters, 6 surprises the party.
 
 A party that surprises the monsters gets a bonus round, and then initiative counts as usual (David). Backstab works only in that bonus round. Monsters that surprise the party get the same.
 
@@ -330,7 +332,7 @@ If most parties die early, few will reach the high levels. The report always sho
 
 - **Sleep:** only 3 of 23 undead and none of the 11 constructs in the Monster Manual list sleep as an immunity. David wants all of them immune, so the manual needs changing.
 - **Magic weapons and armour:** the baseline assumes rarity decides the bonus, and the Magic Items sheet does not work that way. Armour falls well short. See [`loot-tables-findings.md`](loot-tables-findings.md).
-- **Wands:** the sheet gives no wand a rarity or a price. Claude has proposed rarities, tested in [`wands.md`](wands.md), in `simulator/data/wands.json`. Their effects are in the Claude Description column only. The sheet does not say who can use a wand: anyone can here.
+- **Wands:** the sheet gives no wand a rarity or a price. Claude has proposed rarities, tested in [`wands.md`](wands.md), in `simulator/data/wands.json`. Their effects are in the Claude Description column only. A wand is for anyone with its spell on their class list, able to cast it or not, and for a Thief with Use Magic Device. It casts at 6th level or higher (David).
 - **Backstab:** the handbook still says it works only on a target unaware of the Thief. David (2026-12-25): also when the Thief is invisible, and on a blinded enemy.
 - **Turn Undead:** the handbook does not say what turned undead do, or for how long. David: they flee for good and give full XP.
 - **Wild Shape:** the class table says "larger forms" at 3rd level, and nothing says how large a form can be before that. Medium at most is assumed.
@@ -398,7 +400,9 @@ If most parties die early, few will reach the high levels. The report always sho
 | The same, with many weaker monsters from dungeon level 10 (10,000 campaigns) | 97% | 94% | 84% | 55% |
 | The same, from dungeon level 8 (10,000 campaigns) | 97% | 94% | 84% | 69% |
 | The same, with the 11 monsters published on 2026-12-25 (10,000 campaigns) | 97% | 94% | 84% | 69% |
-| The same, with what is left in `monster-suggestions.md` (5,000 campaigns) | 95% | 92% | 67% | 29% |
+| With every combat ability and item, and wands at 6th level (10,000 campaigns) | 97% | 94% | 84% | 70% |
+| The same, with surprise only from wandering monsters (10,000 campaigns) | 97% | 95% | 86% | 74% |
+| With what was then left in `monster-suggestions.md` (5,000 campaigns) | 95% | 92% | 67% | 29% |
 
 **Class abilities**, in a fixed party of the class with a Two-handed Sword Fighter, a War Cleric and a Blaster Wizard, reaching level 8 with the ability and without (5,000 campaigns each, so about a point either way is luck): Bardic Inspiration 50% and 47%, Wild Shape 51% and 50%, Aura of Protection 57% and 57%. Scrolls and Divine Intervention make no difference that shows in random parties.
 

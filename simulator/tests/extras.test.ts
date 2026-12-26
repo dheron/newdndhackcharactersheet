@@ -3,7 +3,7 @@
 import { expect, test } from "vitest";
 import wands from "../data/wands.json";
 import { Campaign } from "../src/campaign";
-import { BUILDS, newCharacter, refresh, teach, type Character } from "../src/character";
+import { BUILDS, canPoint, handOut, newCharacter, refresh, teach, type Character } from "../src/character";
 import { F } from "../src/control";
 import { BASE_WANDS, build, baseWand, deviceByName, notInWand, racePowers } from "../src/devices";
 import { Fight } from "../src/fight";
@@ -13,7 +13,7 @@ import { MONSTERS, type Monster } from "../src/monsters";
 import { W, shelter } from "../src/protect";
 import { Dice } from "../src/rng";
 import { STYLES } from "../src/settings";
-import { EVERY, SPELLS, spellByName } from "../src/spells";
+import { CASTS, EVERY, SPELLS, spellByName } from "../src/spells";
 import { Stats } from "../src/stats";
 import { conjure } from "../src/summons";
 
@@ -96,7 +96,9 @@ test("every wand of one spell holds a spell that a wand can cast, at the rarity 
   for (const d of BASE_WANDS) {
     const { cast, slot, cost } = d.powers[0]!;
     expect(cost).toBe(1);
-    expect(d.tier).toBe(wands.base[String(slot) as keyof typeof wands.base]);
+    // A wand casts at 6th level or higher (David). Its rarity goes by the level of the spell.
+    expect(slot).toBe(6);
+    expect(d.tier).toBe(wands.base[String(CASTS[cast]!.level) as keyof typeof wands.base]);
     expect(notInWand(d.name.slice(8)), d.name).toBeNull();
     expect(cast).toBeGreaterThan(0);
   }
@@ -108,6 +110,47 @@ test("every wand of one spell holds a spell that a wand can cast, at the rarity 
   }
   expect(baseWand("Wand of Fire", dice)).toBeNull();
   for (const s of ["Shield", "Counterspell", "Raise Dead", "Glyph of Warding"]) expect(deviceByName.has(`Wand of ${s}`), s).toBe(false);
+});
+
+test("a wand is for those with its spell on their class list, able to cast it or not, and for Thieves from level 10", () => {
+  const dice = seeded(6);
+  const can = (b: string, wand: string, level = 1) => {
+    const c = hero(dice, b);
+    c.levels[0] = level;
+    const d = deviceByName.get(`Wand of ${wand}`)!;
+    return d.powers.map((p) => canPoint(c, d, p.cast));
+  };
+  // A 1st level Wizard is nowhere near casting Fireball.
+  expect(can("wizard-blaster", "Fireball")).toEqual([true]);
+  expect(can("wizard-blaster", "Mass Cure Wounds")).toEqual([false]);
+  expect(can("fighter-great", "Fireball", 20)).toEqual([false]);
+  const thief = BUILDS.find((b) => b.classes.join() === "Thief")!.id;
+  expect(can(thief, "Fireball", 9)).toEqual([false]);
+  expect(can(thief, "Fireball", 10)).toEqual([true]);
+  // Nobody can use it: the party keeps it for later.
+  const pile = [build(deviceByName.get("Wand of Fireball")!, dice)];
+  const party = [hero(dice, "fighter-great")];
+  handOut(party, pile, () => 1);
+  expect(pile.length).toBe(1);
+  party.push(hero(dice, "wizard-blaster"));
+  handOut(party, pile, () => 1);
+  expect(party[1]!.things.map((t) => t.device.name)).toEqual(["Wand of Fireball"]);
+});
+
+test("a caster uses a wand that does as well as a spell, and keeps the slot", () => {
+  const dice = seeded(7);
+  let used = 0;
+  let cast = 0;
+  for (let i = 0; i < 40; i++) {
+    const c = hero(dice, "wizard-blaster", { ready: [spellByName.get("Fireball")!], slots: [0, 0, 5], slotsMax: [0, 0, 5] });
+    const t = build(deviceByName.get("Wand of Fireball")!, dice);
+    c.things.push(t);
+    const s = play([c, hero(dice, "fighter-great")], [dummy(), dummy(), dummy()], 4, dice).stats;
+    used += s.thing.uses[t.device.id]!;
+    cast += s.spell.casts[spellByName.get("Fireball")!]!;
+  }
+  expect(used).toBeGreaterThan(100);
+  expect(cast).toBe(0);
 });
 
 test("wands heal, protect, summon and strengthen a weapon", () => {
@@ -122,8 +165,8 @@ test("wands heal, protect, summon and strengthen a weapon", () => {
     }
     return n;
   };
-  for (const s of ["Cure Wounds", "Haste", "Conjure Animals"]) expect(uses(`Wand of ${s}`), s).toBeGreaterThan(5);
-  expect(uses("Wand of Divine Favor", {}, "fighter-great")).toBeGreaterThan(5);
+  const by = (cls: string) => BUILDS.find((b) => b.classes.join() === cls)!.id;
+  for (const [s, cls] of [["Cure Wounds", "Cleric"], ["Haste", "Wizard"], ["Conjure Animals", "Druid"], ["Divine Favor", "Paladin"]] as const) expect(uses(`Wand of ${s}`, {}, by(cls)), s).toBeGreaterThan(5);
 });
 
 test("races use their powers, with the uses the handbook gives", () => {
@@ -239,4 +282,27 @@ test("a summoned creature that wins alone does not save a party of the dead and 
   const c = new Campaign(s);
   for (let i = 230; i < 240; i++) c.run(i, STYLES[i % 2]!);
   expect(s.level.wipes.reduce((a, b) => a + b, 0) + s.finished + s.stalled).toBe(10);
+});
+
+test("surprise is checked for only with wandering monsters", () => {
+  const s = new Stats();
+  const c = new Campaign(s);
+  const inside = c as unknown as { fight: Fight; battle(level: number, e: { wandering: boolean }): boolean };
+  const battle = inside.battle.bind(c);
+  const met = { room: 0, wandering: 0 };
+  const surprised = { room: 0, wandering: 0 };
+  inside.battle = (level, e) => {
+    const [party, monsters] = [s.surprisedFights, s.ambushFights];
+    const ok = battle(level, e);
+    const k = e.wandering ? "wandering" : "room";
+    met[k]++;
+    if (s.surprisedFights > party || s.ambushFights > monsters) surprised[k]++;
+    return ok;
+  };
+  for (let i = 0; i < 60; i++) c.run(i, STYLES[i % 2]!);
+  expect(met.wandering).toBeGreaterThan(200);
+  expect(surprised.wandering / met.wandering).toBeGreaterThan(0.28);
+  expect(surprised.wandering / met.wandering).toBeLessThan(0.4);
+  // Not quite none: wandering monsters can come while the wounded recover, and that counts here with the room's own fight.
+  expect(surprised.room / met.room).toBeLessThan(0.02);
 });

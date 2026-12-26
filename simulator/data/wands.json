@@ -1,6 +1,7 @@
 {
   "source": "Magic Items sheet, Misc tabs: wands and their charges (1d20+80) are David's. The sheet gives them no rarity.",
   "note": "The rarities here are Claude's suggestion, asked for by David on 2026-12-25 and tested with the simulator (docs/wands.md). Change them here. base: a wand that casts one spell, by the spell's level. themed: the wands the sheet names.",
+  "castAt": 6,
   "base": {
     "1": "Uncommon D",
     "2": "Rare A",
