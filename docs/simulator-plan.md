@@ -544,4 +544,6 @@ Scouts go unseen 90% of the time, and parties creep up on about 4 rooms in 10 up
 
 **Later that day (David):** armour matters for the scout: Padded, Scale Mail, Brigandine, Halfplate and heavy armour give Disadvantage on the check to go unseen, but not on the ambush check. Scouts now go unseen about 87% of the time. The Skriaxit's Sandstorm went from 2d8 to 1d8 for each skriaxit, and the Fire Giant Dreadnought's Charge from 4d8 to 2d8. With all of this (10,000 campaigns), 94%, 91%, 85% and 44% of parties reach levels 10, 13, 15 and 20. Groups of Skriaxits wipe out 9.9% of the parties they meet (12.4% before), and groups of Dreadnoughts 1.4% (1.6% before).
 
+Then (David): the Sandstorm gets one SPELL save for half against the whole storm, the Skriaxit has 256 HP to stay DL 15, and Skriaxits and Dreadnoughts come at most 2 together. Neither is on the lists of monsters that stand out any more, and 51% of parties reach level 20 (94%, 91% and 85% reach 10, 13 and 15).
+
 Claude's assumptions: monsters keep their place next to a character until they move or fall, moving along the front line does not provoke, and characters all count as Medium.

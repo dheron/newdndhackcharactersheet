@@ -716,12 +716,20 @@ export abstract class MonsterSide {
         const key = i * 1000 + f.kit.owner[name]!;
         if (a.immune && c.immune.includes(key)) continue;
         if (a.each && f.state & F.ASLEEP) continue;
-        if (!a.gaze && !a.each) {
+        if (!a.gaze) {
           if (this.felt.includes(name)) continue;
           this.felt.push(name);
         }
         this.S.trick.uses[f.kit.owner[name]!]!++;
-        if (!this.suffer(f, c, a.effect, f.kit.owner[name]!) && a.immune) c.immune.push(key);
+        let { effect } = a;
+        // Storms that touch are one storm: the dice of each add up, for one save (David).
+        if (a.each && effect.dmg) {
+          let n = 0;
+          for (let j = 0; j < this.n; j++) { const o = this.foes[j]!; if (o.hp > 0 && !(o.state & (F.GONE | F.ASLEEP)) && o.kit.auras[name]) n++; }
+          const [dice, sides, flat, type] = effect.dmg;
+          if (n > 1) effect = { ...effect, dmg: [dice * n, sides, flat * n, type] };
+        }
+        if (!this.suffer(f, c, effect, f.kit.owner[name]!) && a.immune) c.immune.push(key);
         if (c.hp <= 0) return;
       }
     }

@@ -472,11 +472,14 @@ test("the monsters David added on 2026-12-25", () => {
   fight.run([c], [by("Blackguard"), by("Blackguard")], cautious, new Stats(), null);
   expect(c.gloom).toEqual([]);
 
-  // Each skriaxit in the storm hurts everyone for 1d8 a turn (David, 2026-12-26: it was 2d8), but the storm strips magic once.
+  // Each skriaxit in the storm hurts everyone for 1d8 a turn (David, 2026-12-26: it was 2d8), with one save for half, but the storm strips magic once.
   const still = idle({ kit: by("Skriaxit").kit });
   const [one, two] = [1, 2].map((n) => make(Array.from({ length: n }, () => still), {}, 4).stats);
   near(two!.trick.damage[abilityId("Skriaxit", "Sandstorm")]! / one!.trick.damage[abilityId("Skriaxit", "Sandstorm")]!, 2, 0.1);
   expect(by("Skriaxit").kit.auras.Sandstorm!.effect.dmg?.slice(0, 2)).toEqual([1, 8]);
+  expect([by("Skriaxit").hp, by("Skriaxit").kit.auras.Sandstorm!.effect.save, by("Skriaxit").kit.auras.Sandstorm!.effect.half]).toEqual([256, "spell", true]);
+  // Storms that touch are one storm: as many saves for two as for one.
+  near(used(two!, "Skriaxit", "Sandstorm") / used(one!, "Skriaxit", "Sandstorm"), 1, 0.05);
   near(used(two!, "Skriaxit", "Strips Magic") / used(one!, "Skriaxit", "Strips Magic"), 1, 0.05);
 
   // Reactions: the captain hides behind an ally, the champion steps in front of one, each once a round.

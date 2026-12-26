@@ -14,6 +14,6 @@
   "Ghast": {"options": [[{"count": 1, "name": "bite", "hit": 5, "ranged": false, "dice": [[1, 6]], "flat": 2}, {"count": 1, "name": "claw", "hit": 5, "ranged": false, "dice": [[1, 6]], "flat": 2}]]},
   "Pteranodon": {"options": [[{"count": 1, "name": "bite", "hit": 3, "ranged": false, "dice": [[1, 8]], "flat": 0}]]},
   "Deinonychus": {"abilities": {"Pounce": {"charge": {"on": "claw", "prone": true, "extra": {"hit": 5, "dmg": [2, 6, 1, "slashing"], "replaces": "bite"}}}}},
-  "Skriaxit": {"abilities": {"Sandstorm": {"dmg": [1, 8, 0, "slashing"]}}},
+  "Skriaxit": {"hp": 256, "abilities": {"Sandstorm": {"dmg": [1, 8, 0, "slashing"], "save": "spell", "half": true}}},
   "Fire Giant Dreadnought": { "abilities": { "Charge": { "charge": { "on": "shield bash", "dmg": [2, 8, 0, "bludgeoning"], "prone": true } } } }
 }
