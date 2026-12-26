@@ -1,19 +1,8 @@
 {
-  "Gelatinous Cube": {"dl": 6},
-  "Ankheg": {"dl": 4, "abilities": {"Acid Spray": {"dmg": [3, 6, 0, "acid"]}}},
-  "Archmage": {"dl": 9},
-  "Templar": {"dl": 6},
-  "Archpriest": {"dl": 13},
-  "Banshee": {"dl": 5},
-  "Treant": {"dl": 14},
-  "Champion": {"options": [[{"count": 4, "name": "melee weapon", "hit": 13, "ranged": false, "dice": [[3, 6]], "flat": 3}], [{"count": 1, "name": "longbow", "hit": 11, "ranged": true, "dice": [[1, 8]], "flat": 0}]], "abilities": {"Above half HP": {"bonus": {"when": "bloodless", "dmg": [2, 6, 0, "slashing"], "every": true}}}},
-  "Battle Horror": {"hp": 210, "options": [[{"count": 4, "name": "melee weapon", "hit": 14, "ranged": false, "dice": [[5, 6]], "flat": 4}]]},
-  "Rhinoceros": {"hp": 50, "options": [[{"count": 1, "name": "gore", "hit": 9, "ranged": false, "dice": [[2, 8]], "flat": 4}]]},
-  "Minotaur": {"abilities": {"Charge": {"charge": {"on": "gore", "dmg": [2, 6, 0, "piercing"], "prone": true}}}},
-  "Triceratops": {"options": [[{"count": 1, "name": "gore", "hit": 12, "ranged": false, "dice": [[4, 12]], "flat": 4}, {"count": 1, "name": "bite", "hit": 12, "ranged": false, "dice": [[1, 8]], "flat": 4}]], "abilities": {"Trample": {"trample": {"on": "bite", "effect": {"save": "blast", "dmg": [4, 10, 4, "bludgeoning"], "half": true}}}}},
-  "Ghast": {"options": [[{"count": 1, "name": "bite", "hit": 5, "ranged": false, "dice": [[1, 6]], "flat": 2}, {"count": 1, "name": "claw", "hit": 5, "ranged": false, "dice": [[1, 6]], "flat": 2}]]},
-  "Pteranodon": {"options": [[{"count": 1, "name": "bite", "hit": 3, "ranged": false, "dice": [[1, 8]], "flat": 0}]]},
-  "Deinonychus": {"abilities": {"Pounce": {"charge": {"on": "claw", "prone": true, "extra": {"hit": 5, "dmg": [2, 6, 1, "slashing"], "replaces": "bite"}}}}},
-  "Skriaxit": {"hp": 256, "abilities": {"Sandstorm": {"dmg": [1, 8, 0, "slashing"], "save": "spell", "half": true}}},
-  "Fire Giant Dreadnought": { "abilities": { "Charge": { "charge": { "on": "shield bash", "dmg": [2, 8, 0, "bludgeoning"], "prone": true } } } }
+  "Drow Priestess": {"dl": 5, "saves": {"death": 14, "item": 12, "petri": 13, "blast": 15, "spell": 10}, "options": [[{"count": 1, "name": "melee weapon", "hit": 5, "ranged": false, "dice": [[1, 4], [3, 6]], "flat": 0, "other": {"1": "poison"}}], [{"count": 1, "name": "dagger", "hit": 6, "ranged": true, "dice": [[1, 4], [3, 6]], "flat": 0, "other": {"1": "poison"}}], [{"count": 1, "name": "hand crossbow", "hit": 6, "ranged": true, "dice": [[1, 3]], "flat": 0}]]},
+  "Cult Leader": {"dl": 6, "saves": {"death": 14, "item": 11, "petri": 13, "blast": 15, "spell": 10}, "options": [[{"count": 1, "name": "melee weapon", "hit": 6, "ranged": false, "dice": [[1, 6]], "flat": 0}]]},
+  "Druid": {"dl": 4, "saves": {"death": 15, "item": 12, "petri": 14, "blast": 16, "spell": 11}, "options": [[{"count": 1, "name": "melee weapon", "hit": 4, "ranged": false, "dice": [[1, 6]], "flat": 0}]]},
+  "Phantom Warrior": {"dl": 3, "saves": {"death": 13, "item": 17, "petri": 13, "blast": 15, "spell": 17}},
+  "Orc Shaman": {"dl": 2, "saves": {"death": 16, "item": 13, "petri": 15, "blast": 17, "spell": 12}, "options": [[{"count": 1, "name": "melee weapon", "hit": 3, "ranged": false, "dice": [[1, 6]], "flat": 0}]]},
+  "Cult Fanatic": {"dl": 1, "saves": {"death": 16, "item": 14, "petri": 15, "blast": 17, "spell": 12}, "options": [[{"count": 1, "name": "melee weapon", "hit": 3, "ranged": false, "dice": [[1, 4]], "flat": 0}]]}
 }

@@ -130,6 +130,8 @@ export interface Kit {
   gloom?: number;
   /** Characters' ranged attacks have disadvantage. */
   storm?: boolean;
+  /** Flying out of reach provokes no opportunity attack. */
+  flyby?: boolean;
   /** Attacks on characters who have not noticed it, in the monsters' bonus round. */
   ambush?: { times?: number; dmg?: Dmg; crit?: boolean; all?: boolean };
   /** Other monsters: a bonus to hit and save, or pack tactics. who: a monster name, or everyone. */
@@ -240,6 +242,9 @@ export const KITS: Record<string, Record<string, Part>> = {
   Kobold: { "Pack Tactics": pack },
   Mastiff: { Knockdown: on("bite", prone) },
   Stirge: { "Blood Drain": { latch: { dmg: [2, 4, 0, "piercing"], limit: 10 } } },
+  Owl: { Flyby: { flyby: true } },
+  "Giant Bat": { Flyby: { flyby: true } },
+  "Giant Wasp": { Flyby: { flyby: true } },
   Aarakocra: { Dive: { charge: { on: "melee weapon", hit: 4, dive: true } } },
   "Animated Sword": { Parry: { parry: { n: 2 } } },
   Boar: { Charge: charge("gore", 1, 6, "piercing") },
@@ -288,7 +293,7 @@ export const KITS: Record<string, Record<string, Part>> = {
   "Swarm of Snakes": { "Reduced Swarm": { swarm: [[1, 4, 0, "piercing"], [1, 6, 0, "poison"]] } },
   Tiger: { Knockdown: on("rend", prone) },
   Warhorse: { Charge: charge("hooves", 2, 4, "bludgeoning") },
-  Ankheg: { Hold: on("bite", held), "Acid Spray": act("Acid Spray", "two", e("blast", { dmg: [4, 6, 0, "acid"], half: true }), { uses: 1 }) },
+  Ankheg: { Hold: on("bite", held), "Acid Spray": act("Acid Spray", "two", e("blast", { dmg: [3, 6, 0, "acid"], half: true }), { uses: 1 }) },
   Bugbear: { Ambush: { ambush: { dmg: [2, 6, 0, "piercing"] } } },
   "Cult Fanatic": { Spells: casts(0, 0, "3,1", "Bane, Command, Inflict Wounds, Hold Person, Spiritual Hammer") },
   Duelist: { Duel: { edge: ["duel"] } },
@@ -301,7 +306,7 @@ export const KITS: Record<string, Record<string, Part>> = {
   Banshee: { Keening: act("Keening", "all", e("death", { odd: "banshee", dmg: [3, 6, 0, "psychic"] }), { recharge: 3, delay: true }) },
   "Carrion Crawler": { "Paralyzing Tentacle": on("tentacle", e("death", { ail: paralyzed([2, 6]) })), Bite: { needs: { bite: C.PARALYZED } } },
   "Carrion Ghast": { "Paralyzing Claw": on("claw", paralysis), "Savage Hunger": { ambush: { crit: true } }, Feast: { feasts: true } },
-  Deinonychus: { Pounce: { charge: { on: "claw", prone: true, extra: { hit: 5, dmg: [2, 6, 1, "slashing"] } } }, "Pack Tactics": pack },
+  Deinonychus: { Pounce: { charge: { on: "claw", prone: true, extra: { hit: 5, dmg: [2, 6, 1, "slashing"], replaces: "bite" } } }, "Pack Tactics": pack },
   "Gelatinous Cube": {
     "Corroding Pseudopod": on("pseudopod", corrode), "Paralyzing Pseudopod": on("pseudopod", e("death", { ail: paralyzed([5, 4]) })),
     Engulf: act("Engulf", "one", e("death", { ail: { state: C.HELD | C.RESTRAINED, escape: true, dot: { dmg: [3, 6, 0, "acid"], on: "foe" }, pull: [3, 6, 0, "acid"] } }), { free: true }),
@@ -321,7 +326,7 @@ export const KITS: Record<string, Record<string, Part>> = {
   "Ochre Jelly": { Envelop: on("pseudopod", { save: "STR", ail: { ...HELD, dot: { dmg: [3, 4, 0, "acid"], on: "foe" } } }), Split: { splits: 2 } },
   Templar: { Spells: casts(0, -1, "3,3,2", "Command, Hold Person, Spiritual Hammer, Dispel Magic") },
   "Orc Shaman": { Spells: casts(0, 0, "4,2", "Charm Person, Ray of Sickness, Entangle, Heat Metal, Blindness/Deafness") },
-  Peryton: { Dive: { charge: { on: "gore", dmg: [2, 8, 0, "piercing"], dive: true } } },
+  Peryton: { Flyby: { flyby: true }, Dive: { charge: { on: "gore", dmg: [2, 8, 0, "piercing"], dive: true } } },
   "Phantom Warrior": { "Reckless Fury": { edge: ["reckless"] } },
   Wight: { "Life Drain": on("longsword#1", { odd: "drain" }) },
   "Bearded Devil": {
@@ -354,7 +359,7 @@ export const KITS: Record<string, Record<string, Part>> = {
   "Giant Scorpion": { Grab: on("claw", held) },
   Griffon: { Pounce: { charge: { on: "claw", prone: true, again: "claw" } } },
   "Mercenary Captain": { Leader: { leads: { flat: 1 } } },
-  Minotaur: { Charge: charge("gore", 3, 6, "piercing") },
+  Minotaur: { Charge: charge("gore", 2, 6, "piercing") },
   Otyugh: { Hold: on("tentacle", held), "Rotting Bite": on("bite", e("spell", { odd: "rot" })) },
   Owlbear: { Hug: { combo: { on: "claw", effect: { ail: { ...HELD, dot: { dmg: [2, 6, 0, "bludgeoning"], on: "foe" } } } } } },
   Unicorn: { Charge: { charge: { on: "horn", dmg: [2, 6, 0, "piercing"] } }, "Unicorn's Blessing": { blesses: 3 } },
@@ -412,7 +417,7 @@ export const KITS: Record<string, Record<string, Part>> = {
     Poison: on("bite", e("spell", { tag: "poison", dmg: [7, 8, 0, "poison"], half: true })),
     Spells: { magic: [...casts(4, -1, "4,4,3,3,2", "Charm Person, Sleep, Hold Person, Lightning Bolt, Suggestion, Blight, Dominate Person").magic!, ...casts(0, -1, "3,2", "Bane, Command, Inflict Wounds, Blindness/Deafness").magic!] },
   },
-  Triceratops: { Charge: { charge: { on: "gore", prone: true } }, Trample: { trample: { on: "gore", effect: e("blast", { dmg: [4, 10, 4, "bludgeoning"], half: true }) } } },
+  Triceratops: { Charge: { charge: { on: "gore", prone: true } }, Trample: { trample: { on: "bite", effect: e("blast", { dmg: [4, 10, 4, "bludgeoning"], half: true }) } } },
   "Young White Dragon": { "Cold Breath": breath("Cold Breath", 0, [5, 6, 5, "cold"], { tag: "cold", ...ice }), "Frightful Presence": presence(0) },
   "Frost Giant Shaman": { Spells: casts(0, -1, "3,3,3,2", "Cure Wounds, Thunderwave, Moonbeam, Call Lightning, Erupting Earth, Wind Wall, Ice Storm") },
   "Giant Ape": { "Boulder Toss": act("Boulder Toss", "two", e("blast", { dmg: [7, 6, 0, "bludgeoning"], half: true, then: prone }), { uses: 1 }) },
@@ -445,7 +450,7 @@ export const KITS: Record<string, Record<string, Part>> = {
     "Lightning Breath": breath("Lightning Breath", 0, [10, 10, 0, "lightning"], { tag: "lightning" }),
   },
   Efreeti: { "Innate Spells": innate(0, { "Wall of Fire": 1 }) },
-  "Fire Giant Warmaster": { Charge: charge("melee weapon", 4, 8, "bludgeoning"), "Legendary Actions": legend(2, { cost: 1, attack: "melee weapon" }) },
+  "Fire Giant Warmaster": { Charge: charge("melee weapon", 2, 8, "bludgeoning"), "Legendary Actions": legend(2, { cost: 1, attack: "melee weapon" }) },
   "Frost Giant Jarl": {
     Reckless: { edge: ["reckless"] }, "Battle Cry": { battleCry: true },
     Kick: act("Kick", "one", { dmg: [3, 6, 6, "bludgeoning"], then: prone }, { uses: 0 }),
@@ -591,7 +596,7 @@ Object.assign(KITS, {
     "Sleep Dart": on("hand crossbow", e("spell", { mod: -4, ail: { state: C.ASLEEP, fragile: true, shake: true } })),
     "Innate Spells": half(innate(0, { "Faerie Fire": 1 })),
   },
-  Champion: { "Above half HP": { bonus: { when: "bloodless", dmg: [2, 8, 0, "slashing"], every: true } }, Bodyguard: { bodyguard: true } },
+  Champion: { "Above half HP": { bonus: { when: "bloodless", dmg: [2, 6, 0, "slashing"], every: true } }, Bodyguard: { bodyguard: true } },
   "Grand Templar": {
     "Holy Smite": { smite: { n: 3, dmg: [6, 8, 0, "radiant"] } }, "Lay on Hands": { touch: { n: 3, dice: [4, 8] } },
     Spells: half(casts(0, -2, "5,4,4,3,2,1", "Command, Spiritual Hammer, Dispel Magic, Banishment, Flame Strike, Heal")),
@@ -601,10 +606,10 @@ Object.assign(KITS, {
     "Poisoned Blade": on("melee weapon", e("spell", { tag: "poison", ail: { state: C.POISONED, repeat: "spell", dot: { dmg: [4, 6, 0, "poison"], on: "own" } } })),
     Spells: half(casts(0, 0, "4,3,2", "Command, Bestow Curse, Dispel Magic")),
   },
-  "Fire Giant Dreadnought": { Charge: charge("shield bash", 4, 8, "bludgeoning"), "Shield Wall": { wall: 2 } },
+  "Fire Giant Dreadnought": { Charge: charge("shield bash", 2, 8, "bludgeoning"), "Shield Wall": { wall: 2 } },
   Planetar: { Regeneration: { regen: { n: 10, stops: [] } }, "Innate Spells": half(innate(-3, { "Dispel Magic": 3, "Flame Strike": 3 })) },
   Skriaxit: {
-    Sandstorm: aura("Sandstorm", "all", { dmg: [2, 8, 0, "slashing"] }, { each: true }), "Strips Magic": aura("Strips Magic", "all", { odd: "strip" }), "Ruins Missiles": { storm: true },
+    Sandstorm: aura("Sandstorm", "all", e("spell", { dmg: [1, 8, 0, "slashing"], half: true }), { each: true }), "Strips Magic": aura("Strips Magic", "all", { odd: "strip" }), "Ruins Missiles": { storm: true },
   },
   Marilith: {
     Constrict: { ...on("tail", { save: "STR", ail: { ...HELD, dot: { dmg: [4, 6, 0, "bludgeoning"], on: "foe" } } }), grip: "tail" },
@@ -660,7 +665,7 @@ export const HEXES: Record<string, Hex> = {
 /** Abilities that change nothing here, by name, and why. Any monster. */
 export const NO_EFFECT: Record<string, string> = {};
 const skip = (why: string, names: string) => names.split("|").forEach((n) => (NO_EFFECT[n] = why));
-skip("moving about: there is no map", "Flyby|Agile|Skirmisher|Swarm|Reel|Leap|Standing Leap|Snow Burst|Reactive Heads|Incorporeal Movement|Slippery|Teleport|Heat and Noise|Flapping Cloud|Web Walker|Swamp Strider|Amorphous|Spider Climb|Strong Swimmer|Squeeze|Tunneler|Ice Walk|Poor Depth Perception|Siege|Eats Metal and Wood");
+skip("moving about: there is no map", "Agile|Skirmisher|Swarm|Reel|Leap|Standing Leap|Snow Burst|Reactive Heads|Incorporeal Movement|Slippery|Teleport|Heat and Noise|Flapping Cloud|Web Walker|Swamp Strider|Amorphous|Spider Climb|Strong Swimmer|Squeeze|Tunneler|Ice Walk|Poor Depth Perception|Siege|Eats Metal and Wood");
 skip("holding someone does nothing by itself without a map", "Net");
 skip("darkness and hiding: light is not tracked", "Fog Sight|Blinding Sand|Shadow Cloak|Invisibility|Variable Illumination|Sunlight|Sunlight Sensitive|Sunlight Weakness|Sunlight Sensitivity|Sunlight Hypersensitivity|Light Sensitivity|Light Blindness|Clear Water");
 skip("surprise is one d6 for everyone (David)", "Keen Sight|Keen Smell|Keen Sight and Smell|False Appearance|Transparent|Vigilant|Iron Scent|Echolocation|Detect Sentience");

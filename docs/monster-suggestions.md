@@ -15,9 +15,9 @@ These two lines are from 5,000 campaigns each.
 
 ## Decided or in hand (David)
 
-- **2026-12-26:** Templar is DL 6, Archpriest DL 13, Banshee DL 5, and Treant DL 14 (David said to raise it; the number is Claude's, from the trial below). All are in `rulings.json`. The Treant keeps its trees. Templars never come in numbers, in a group or as followers. The other suggested DLs in the table of outsized danger were turned down: Harpy, Intellect Devourer, Gorgon, Owlbear and Triceratops stay. Damage of the hardest hitters is looked at in `docs/alpha-strikers.md`.
-- **Gelatinous Cube** is DL 6 and **Ankheg** DL 4. The simulator uses these from `simulator/data/rulings.json` until the Monster Manual has them. At DL 6 the Cube wipes out 3.4% of parties (x1.8), and at DL 4 the Ankheg 0.7% (x0.7).
-- **Archmage** is DL 9, also in `rulings.json`.
+- **2026-12-26:** Templar is DL 6, Archpriest DL 13, Banshee DL 5, and Treant DL 14 (David said to raise it; the number is Claude's, from the trial below). All are in the Monster Manual since 2026-12-26. The Treant keeps its trees. Templars never come in numbers, in a group or as followers. The other suggested DLs in the table of outsized danger were turned down: Harpy, Intellect Devourer, Gorgon, Owlbear and Triceratops stay. Damage of the hardest hitters is looked at in `docs/alpha-strikers.md`.
+- **Gelatinous Cube** is DL 6 and **Ankheg** DL 4. Both are in the Monster Manual since 2026-12-26. At DL 6 the Cube wipes out 3.4% of parties (x1.8), and at DL 4 the Ankheg 0.7% (x0.7).
+- **Archmage** is DL 9, in the Monster Manual since 2026-12-26.
 - **Court Wizard** and **Hedge Wizard**: still as they are in the manual. An earlier version of this page wrongly said that David was changing them.
 - **Hold Person** from a higher slot takes more targets, as its Higher line says. Monsters keep casting it that way.
 - **Priest** at caster level 4: 0.8% (x4.5) at DL 2, against 7.3% before.

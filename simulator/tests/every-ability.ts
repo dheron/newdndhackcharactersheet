@@ -48,7 +48,8 @@ export const everyAbility = (part: number) => test(`every ability that is modell
   rounds(0, 32, mine);
   const unused = () => mine.flatMap((m) => Object.entries(KITS[m.name] ?? {}).filter(([k]) => counted(m.name, k) && stats.trick.uses[abilityId(m.name, k)] === 0).map(([k]) => `${m.name}: ${k}`));
   // Too rare to count on here. The Balor's Sword needs a critical hit, and Create Specter needs a wraith to kill someone while the others fight on: both have a test below, as does the Thief's Backstab, which needs surprise, and the Goblin Boss's Opportunist, which needs advantage and comes up in about 1 fight in 16. The Barbed Devil throws flame only when a control spell keeps it from reaching anyone: its claws and tail are better.
-  const rare = ["Death Knight: Reflect Spell", "Carrion Ghast: Feast", "Goblin Boss: Redirect Attack", "Goblin Boss: Opportunist", "Spirit Naga: Poison", "Drow House Captain: Sleep Dart", "Drow Priestess: Sleep Dart", "Will-o'-Wisp: Consume Life", "Stirge: Blood Drain", "Gnoll: Rampage", "Assassin: Backstab", "Barbed Devil: Hurl Flame", "Balor: Balor's Sword", "Wraith: Create Specter", "Thief: Backstab"];
+  // Flyby only matters to these when the front line is full, which takes more of them: crowding.test.ts has that.
+  const rare = ["Owl: Flyby", "Giant Bat: Flyby", "Giant Wasp: Flyby", "Death Knight: Reflect Spell", "Carrion Ghast: Feast", "Goblin Boss: Redirect Attack", "Goblin Boss: Opportunist", "Spirit Naga: Poison", "Drow House Captain: Sleep Dart", "Drow Priestess: Sleep Dart", "Will-o'-Wisp: Consume Life", "Stirge: Blood Drain", "Gnoll: Rampage", "Assassin: Backstab", "Barbed Devil: Hurl Flame", "Balor: Balor's Sword", "Wraith: Create Specter", "Thief: Backstab"];
   // Only slashing weapons split them, which do them no damage, so characters switch to something blunt.
   rare.push("Ochre Jelly: Split", "Black Pudding: Split");
   const quiet = () => unused().filter((x) => !rare.includes(x));

@@ -493,7 +493,7 @@ test("the monsters David added on 2026-12-25", () => {
   expect(champion.log.some((x) => x.includes("Champion 1 steps in front of Lord 2"))).toBe(true);
   expect(champion.log.some((x) => x.includes("steps in front of Champion"))).toBe(false);
 
-  expect(by("Fire Giant Dreadnought").kit.charge!.dmg!.slice(0, 2)).toEqual([2, 8]); // 4d8 in the manual (David, 2026-12-26)
+  expect(by("Fire Giant Dreadnought").kit.charge!.dmg!.slice(0, 2)).toEqual([2, 8]); // It was 4d8 (David, 2026-12-26).
 
   // A shield wall is +2 for others beside it, once.
   const [wall, giant] = [by("Fire Giant Dreadnought"), by("Fire Giant")];

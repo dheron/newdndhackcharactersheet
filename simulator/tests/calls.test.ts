@@ -177,6 +177,15 @@ test("a killed caster's ongoing spells end, and what they left behind stays (Dav
   expect([b.wards & W.HASTE, b.wards & W.MAGE]).toEqual([0, W.MAGE]);
 });
 
+test("the Monster Manual of 2026-12-26 has David's decisions from the simulator", () => {
+  const dls = { Ankheg: 4, Banshee: 5, "Gelatinous Cube": 6, Templar: 6, "War Priest": 7, Archmage: 9, Archpriest: 13, Treant: 14, Skriaxit: 15 };
+  for (const [name, dl] of Object.entries(dls)) expect(by(name).dl, name).toBe(dl);
+  expect(["Pteranodon", "Deinonychus", "Rhinoceros", "Battle Horror", "Skriaxit"].map((n) => by(n).hp)).toEqual([16, 28, 50, 210, 256]);
+  // Attack bonuses go up with the DL.
+  expect(["Banshee", "Gelatinous Cube", "Templar", "Archmage", "Archpriest"].map((n) => by(n).melee!.attacks[0]!.hit)).toEqual([5, 6, 7, 8, 10]);
+  for (const n of ["Fire Giant Warmaster", "Fire Giant Dreadnought"]) expect(by(n).kit.charge!.dmg, n).toEqual([2, 8, 0, "bludgeoning"]);
+});
+
 test("David's rulings on monsters are used until the Monster Manual has them", () => {
   for (const [name, r] of Object.entries(rulings as Record<string, { dl?: number }>)) {
     const m = by(name);

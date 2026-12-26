@@ -1410,7 +1410,8 @@ export abstract class MonsterSide {
     if (past) return pick(2);
     // With no room at the front line it goes for the back line, and half the time someone gets an opportunity attack (David).
     if (!this.party.some((c) => !c.front && this.fair(c) && this.room(f, c))) return null;
-    if (this.dice.next() < SETTINGS.slipHit) {
+    if (f.kit.flyby) this.S.trick.uses[f.kit.owner.Flyby!]!++;
+    else if (this.dice.next() < SETTINGS.slipHit) {
       const near = this.party.filter((c) => c.front && this.fair(c));
       while (near.length && !this.swipe(near.splice((this.dice.next() * near.length) | 0, 1)[0]!, f));
       if (f.hp <= 0) return null;
@@ -1426,10 +1427,11 @@ export abstract class MonsterSide {
     const melee = !option.attacks[0]!.ranged;
     if (kit.charge && melee) {
       if (kit.charge.dive) {
-        // It flies off and dives again, past the weapons of whoever it was fighting (David).
+        // It flies off and dives again, past the weapons of whoever it was fighting (David). With Flyby nobody gets to strike: specific beats general (David).
         if (!(f.state & (F.RESTRAINED | F.PRONE)) && f.slowed <= 0) {
           for (const c of this.party) if (this.beside(f, c) || c.near === f) {
-            this.swipe(c, f);
+            if (kit.flyby) this.S.trick.uses[kit.owner.Flyby!]!++;
+            else this.swipe(c, f);
             c.near = null;
             if (f.hp <= 0) return;
           }

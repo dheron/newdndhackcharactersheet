@@ -67,6 +67,14 @@ test("monsters go for the back line only once the front line is full, and half t
   expect(Math.abs(swipes / past - 0.5)).toBeLessThan(0.13);
 });
 
+test("Flyby: a Peryton dives again, and flyers get past the front line, without opportunity attacks (David: specific beats general)", () => {
+  for (const [name, n] of [["Peryton", 4], ["Owl", 9], ["Giant Bat", 9], ["Giant Wasp", 9]] as const) {
+    const { log, stats } = brawl(Array.from({ length: n }, () => by(name)), 2);
+    expect(stats.trick.uses[abilityId(name, "Flyby")], name).toBeGreaterThan(0);
+    expect(log, name).not.toContain("gets an opportunity attack");
+  }
+});
+
 test("each character makes at most one opportunity attack a round", () => {
   const { log } = brawl(Array.from({ length: 12 }, () => by("Pteranodon")), 2);
   expect(log).toContain("gets an opportunity attack");
