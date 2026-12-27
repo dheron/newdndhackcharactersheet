@@ -2224,14 +2224,24 @@ export class Fight extends MonsterSide {
   /** Counterspell, as a reaction once a round, by anyone who has it ready. */
   protected countered(name: string, slot: number): boolean {
     for (const c of this.party) {
-      if (c.hp <= 0 || c.away || c.countered === this.rounds || !c.ready.includes(COUNTER) || c.state & (OUT | C.SWALLOWED | C.BLINDED | C.DOMINATED | C.CONFUSED | C.SLOWED)) continue;
+      if (c.hp <= 0 || c.away || c.countered === this.rounds || c.state & (OUT | C.SWALLOWED | C.BLINDED | C.DOMINATED | C.CONFUSED | C.SLOWED)) continue;
       // The slot for the spell it is already casting is taken.
-      const own = this.spare(c, COUNTER, slot);
-      if (!own) continue;
+      let own = 0;
+      // A wand spares the caster's slots.
+      const wand = this.things(c).find((t) => t.device.powers.some((p) => SPELLS[p.cast]!.name === "Counterspell" && this.charged(c, t, p)));
+      if (wand) {
+        const p = wand.device.powers[0]!;
+        own = p.slot;
+        wand.charges -= p.cost;
+        this.S.thing.uses[wand.device.id]!++;
+      } else {
+        own = c.ready.includes(COUNTER) ? this.spare(c, COUNTER, slot) : 0;
+        if (!own) continue;
+        this.spend(c, COUNTER, own, this.S);
+      }
       c.countered = this.rounds;
-      this.spend(c, COUNTER, own, this.S);
       this.S.spell.tries[COUNTER]!++;
-      const ok = own >= slot || slot <= 3 || this.dice.d(20) < c.scores[castingStat(c, SPELLS[COUNTER]!)] - c.weak - slot;
+      const ok = own >= slot || slot <= 3 || this.dice.d(20) < c.scores[wand && !c.caster ? "INT" : castingStat(c, SPELLS[COUNTER]!)] - c.weak - slot;
       if (ok) this.S.spell.landed[COUNTER]!++;
       if (this.L) this.L(`    ${c.build.name} ${ok ? "counters" : "fails to counter"} ${name}`);
       if (ok) return true;

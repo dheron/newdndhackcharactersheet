@@ -6,6 +6,18 @@ David, 2026-12-25: give the base wands, those that copy a single spell, a rarity
 
 **Everything else here is Claude's:** the rarities, that one character carries up to four, and that a wand uses up no materials (as David ruled for scrolls).
 
+## Which spells
+
+**David, 2026-12-27:** a wand of one spell holds a spell from the tab "Valid Wand Spells" of the Magic Items sheet, and a spell with more stars there is found more often. 142 spells, levels 1 to 6. The list is copied to `simulator/data/wands.json`.
+
+**Claude's, to check:**
+
+- Each star adds as much as the first chance: no star 1, one star 2, four stars 5. So of level 3 wands about 1 in 10 is Fireball, and 1 in 49 is Sleet Storm. It is `perStar` in `wands.json`.
+- The list has level 6 spells, but the wands tab has no "Wand - level 6 spell" and no rarity for one. It is Very Rare D for now, the next step up.
+- A wand of Counterspell works as a reaction, once a round, for a charge.
+- The seven wands the sheet names (Fire, Frost, Web and so on) are as before.
+- 25 of the spells do nothing in the simulator, such as Fly and Knock. Those wands are found but not used.
+
 ## Proposed rarities
 
 They are in `simulator/data/wands.json`. Change them there.
@@ -17,6 +29,7 @@ They are in `simulator/data/wands.json`. Change them there.
 | Any level 3 spell | Very Rare D | Rare C |
 | Any level 4 spell | Legendary A | Very Rare A |
 | Any level 5 spell | Legendary E | Very Rare C |
+| Any level 6 spell (2026-12-27) | | Very Rare D |
 | Magic Missiles | Rare B | Uncommon D |
 | Entangle | Rare B | Rare B |
 | Web | Rare D | Rare D |
@@ -37,7 +50,7 @@ The first try priced a wand at about 90 scrolls. That was too dear: Legendary it
 
 ## How far a wand takes a party
 
-A party gets one wand at level 5. The figures are parties in 100 that reach each level (2,000 campaigns each, so 2 or 3 points either way is luck). Surprise is checked for only with wandering monsters.
+These were run before the list of 2026-12-27: Stoneskin and Aura of Vitality are not on it. A party gets one wand at level 5. The figures are parties in 100 that reach each level (2,000 campaigns each, so 2 or 3 points either way is luck). Surprise is checked for only with wandering monsters.
 
 | Wand | Level 10 | Level 12 | Level 15 |
 |---|---|---|---|

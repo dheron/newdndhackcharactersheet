@@ -92,7 +92,7 @@ test("a manual raises a score for good", () => {
 });
 
 test("every wand of one spell holds a spell that a wand can cast, at the rarity in wands.json", () => {
-  expect(BASE_WANDS.length).toBeGreaterThan(120);
+  expect(BASE_WANDS.length).toBeGreaterThan(105);
   for (const d of BASE_WANDS) {
     const { cast, slot, cost } = d.powers[0]!;
     expect(cost).toBe(1);
@@ -105,11 +105,56 @@ test("every wand of one spell holds a spell that a wand can cast, at the rarity 
   const dice = seeded(4);
   for (let i = 0; i < 200; i++) {
     const w = baseWand("Wand - level 2 spell", dice)!;
-    expect(EVERY[2]).toContain(w.name.slice(8));
+    expect(Object.keys(wands.spells[2])).toContain(w.name.slice(8));
     if (w.device) expect(build(w.device, dice).charges).toBeGreaterThan(80);
   }
   expect(baseWand("Wand of Fire", dice)).toBeNull();
-  for (const s of ["Shield", "Counterspell", "Raise Dead", "Glyph of Warding"]) expect(deviceByName.has(`Wand of ${s}`), s).toBe(false);
+  for (const s of ["Shield", "Raise Dead", "Glyph of Warding", "Stoneskin", "Aura of Vitality"]) expect(deviceByName.has(`Wand of ${s}`), s).toBe(false);
+});
+
+test("wands hold only the spells David listed, and those with more stars turn up more often", () => {
+  for (const [level, list] of Object.entries(wands.spells)) for (const s of Object.keys(list)) expect(EVERY[Number(level)], s).toContain(s);
+  const dice = seeded(8);
+  for (const [level, list] of Object.entries(wands.spells)) {
+    const found: Record<string, number> = {};
+    const n = 40_000;
+    for (let i = 0; i < n; i++) {
+      const s = baseWand(`Wand - level ${level} spell`, dice)!.name.slice(8);
+      found[s] = (found[s] ?? 0) + 1;
+    }
+    expect(Object.keys(found).sort()).toEqual(Object.keys(list).sort());
+    const all = Object.values(list).reduce((a, stars) => a + 1 + stars, 0);
+    for (const [s, stars] of Object.entries(list)) expect(found[s]! / n, s).toBeCloseTo((1 + stars) / all, 1.9);
+  }
+});
+
+test("a wand of Counterspell stops a spell as a reaction, without a slot, for whoever can use it", () => {
+  const dice = seeded(9);
+  const mage = { ...by("Archmage"), hp: 1e6, ac: 1 };
+  const go = (b: string, level: number) => {
+    let n = 0;
+    let said = 0;
+    for (let i = 0; i < 10; i++) {
+      const c = hero(dice, b, { ready: [], attacks: 0 });
+      c.levels[0] = level;
+      const t = build(deviceByName.get("Wand of Counterspell")!, dice);
+      const full = t.charges;
+      c.things.push(t);
+      const r = play([c, hero(dice, "fighter-great", { attacks: 0 })], [mage], 6, dice);
+      const uses = r.stats.thing.uses[t.device.id]!;
+      expect(t.charges).toBe(full - uses);
+      n += uses;
+      said += r.log.filter((l) => / counters /.test(l)).length;
+    }
+    // From a 6th level slot it always stops a spell up to 6th level.
+    return [n, said];
+  };
+  const [n, said] = go("wizard-blaster", 1);
+  expect(n).toBeGreaterThan(5);
+  expect(said).toBeGreaterThan(5);
+  expect(go("thief-sniper", 10)[0]).toBeGreaterThan(5);
+  expect(go("thief-sniper", 5)[0]).toBe(0);
+  expect(go("fighter-shield", 20)[0]).toBe(0);
 });
 
 test("a wand is for those with its spell on their class list, able to cast it or not, and for Thieves from level 10", () => {
@@ -166,7 +211,7 @@ test("wands heal, protect, summon and strengthen a weapon", () => {
     return n;
   };
   const by = (cls: string) => BUILDS.find((b) => b.classes.join() === cls)!.id;
-  for (const [s, cls] of [["Cure Wounds", "Cleric"], ["Haste", "Wizard"], ["Conjure Animals", "Druid"], ["Divine Favor", "Paladin"]] as const) expect(uses(`Wand of ${s}`, {}, by(cls)), s).toBeGreaterThan(5);
+  for (const [s, cls] of [["Cure Wounds", "Cleric"], ["Haste", "Wizard"], ["Conjure Animals", "Druid"], ["Enlarge/Reduce", "Wizard"]] as const) expect(uses(`Wand of ${s}`, {}, by(cls)), s).toBeGreaterThan(5);
 });
 
 test("races use their powers, with the uses the handbook gives", () => {

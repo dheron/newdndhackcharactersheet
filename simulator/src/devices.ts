@@ -5,7 +5,7 @@ import tables from "../data/tables.json";
 import misc from "../data/misc-items.json";
 import wands from "../data/wands.json";
 import type { Stat } from "../../src/rules";
-import type { Dice } from "./rng";
+import { cumulative, type Dice } from "./rng";
 import { C } from "./abilities";
 import { CASTS, EVERY, SPELLS, spellByName, type Damage, type Part, type SaveKind, type Spell } from "./spells";
 
@@ -184,22 +184,25 @@ wand("Wand of Magic Missiles", [[from("Magic Missile"), 1, 8]], "how many missil
 wand("Wand of Web", [[from("Web"), 2, 1]]);
 export const WANDS = DEVICES.filter((d) => d.place === "wand");
 
-// Wands of a single spell: "Wand - level 1 spell" to "level 5" in the sheet.
-/** Why a wand cannot hold a spell, or null if it can. Reactions are over before anyone could point a wand. */
+// Wands of a single spell: "Wand - level 1 spell" to "level 5" in the sheet, and level 6, which only the tab "Valid Wand Spells" has.
+/** Why a wand, or another item with a spell, does nothing here, or null if it works. Reactions are over before anyone could point a wand, but for Counterspell, which David lists. */
 export const notInWand = (name: string): string | null => {
   const s = SPELLS[spellByName.get(name) ?? -1];
-  return !s ? "does nothing in the simulator" : s.use === "react" || s.shelter?.when === "react" ? "a reaction, or its own condition" : s.trap ? "uses up costly dust each time" : s.revive ? "raises the dead: it uses up a diamond each time" : null;
+  return !s ? "does nothing in the simulator" : s.name === "Counterspell" ? null : s.use === "react" || s.shelter?.when === "react" ? "a reaction, or its own condition" : s.trap ? "uses up costly dust each time" : s.revive ? "raises the dead: it uses up a diamond each time" : null;
 };
-for (let level = 1; level <= 5; level++) for (const s of EVERY[level]!) if (!notInWand(s) && !deviceByName.has(`Wand of ${s}`))
+/** The spells a wand can hold and how likely each is: David's list, with more stars found more often. */
+export const WAND_SPELLS = Object.values(wands.spells).map((list) => ({ names: Object.keys(list), odds: cumulative(Object.values(list).map((stars) => 1 + stars * wands.perStar)) }));
+for (let level = 1; level <= WAND_SPELLS.length; level++) for (const s of WAND_SPELLS[level - 1]!.names) if (!notInWand(s) && !deviceByName.has(`Wand of ${s}`))
   add(`Wand of ${s}`, wands.base[String(level) as keyof typeof wands.base], "wand", WAND, "none", [[from(s), at(level), 1]], { missing: SPELLS[spellByName.get(s)!]!.missing });
 /** Every wand of one spell. */
 export const BASE_WANDS = DEVICES.filter((d) => d.place === "wand" && !WANDS.includes(d));
 const BASE = /^Wand - level (\d) spell$/;
-/** A wand of any spell of the level. The spell may be one that does nothing here: then there is no device. */
+/** A wand of a spell of the level, from David's list. The spell may be one that does nothing here: then there is no device. */
 export function baseWand(line: string, dice: Dice): { name: string; device: Device | null } | null {
   const m = BASE.exec(line);
   if (!m) return null;
-  const s = dice.pick(EVERY[Number(m[1])]!);
+  const list = WAND_SPELLS[Number(m[1]) - 1]!;
+  const s = list.names[dice.weighted(list.odds)]!;
   // "Web" and "Entangle" are in the sheet twice: as wands of their own, which are the same thing.
   return { name: `Wand of ${s}`, device: deviceByName.get(`Wand of ${s}`) ?? null };
 }

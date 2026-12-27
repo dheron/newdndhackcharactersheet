@@ -1,13 +1,14 @@
 {
-  "source": "Magic Items sheet, Misc tabs: wands and their charges (1d20+80) are David's. The sheet gives them no rarity.",
-  "note": "The rarities here are Claude's suggestion, asked for by David on 2026-12-25 and tested with the simulator (docs/wands.md). Change them here. base: a wand that casts one spell, by the spell's level. themed: the wands the sheet names.",
+  "source": "Magic Items sheet, Misc tabs: wands and their charges (1d20+80) are David's. The sheet gives them no rarity. The spells and their stars are David's: tab \"Valid Wand Spells\" of the same sheet, read 2026-12-27.",
+  "note": "The rarities here are Claude's suggestion, asked for by David on 2026-12-25 and tested with the simulator (docs/wands.md). Change them here. base: a wand that casts one spell, by the spell's level. themed: the wands the sheet names. The sheet has no line for a wand of a level 6 spell and gives no rarity, so that one is Claude's too, 2026-12-27. spells: what a wand of one spell can hold, by level, with the number of stars David gave it. More stars are found more often. perStar: how much each star adds to a chance that starts at 1 (Claude's number).",
   "castAt": 6,
   "base": {
     "1": "Uncommon D",
     "2": "Rare A",
     "3": "Rare C",
     "4": "Very Rare A",
-    "5": "Very Rare C"
+    "5": "Very Rare C",
+    "6": "Very Rare D"
   },
   "themed": {
     "Wand of Magic Missiles": "Uncommon D",
@@ -17,5 +18,14 @@
     "Wand of Fear": "Very Rare B",
     "Wand of Fire": "Very Rare C",
     "Wand of Frost": "Very Rare D"
+  },
+  "perStar": 1,
+  "spells": {
+    "1": {"Bane": 0, "Bless": 2, "Burning Hands": 0, "Catapult": 0, "Cause Fear": 0, "Charm Person": 0, "Chromatic Orb": 1, "Color Spray": 0, "Cure Wounds": 3, "Dissonant Whispers": 0, "Endure Heat/Endure Cold": 0, "Enhance Ability": 0, "Enlarge/Reduce": 1, "Entangle": 1, "Faerie Fire": 0, "Find Traps": 1, "Fog Cloud": 0, "Grease": 0, "Heroism": 0, "Ice Knife": 0, "Mage Armor": 0, "Magic Missile": 3, "Protection from Evil and Good": 0, "Ray of Sickness": 0, "Silent Image": 0, "Sleep": 1, "Tasha's Hideous Laughter": 0, "Tenser's Floating Disk": 0, "Thunderwave": 0, "Witch Bolt": 0},
+    "2": {"Aganazzar's Scorcher": 0, "Aid": 1, "Blindness/Deafness": 0, "Cloud of Daggers": 0, "Crown of Madness": 0, "Darkness": 0, "Darkvision": 0, "Dragon's Breath": 0, "Earthbind": 0, "Flaming Sphere": 0, "Gust of Wind": 0, "Heat Metal": 0, "Hold Person": 1, "Invisibility": 2, "Knock": 0, "Lesser Restoration": 0, "Levitate": 0, "Maximilian's Earthen Grasp": 0, "Melf's Acid Arrow": 0, "Moonbeam": 0, "Phantasmal Force": 0, "Prayer of Healing": 0, "Pyrotechnics": 0, "Ray of Enfeeblement": 0, "Scorching Ray": 1, "Shatter": 0, "Silence": 0, "Snilloc's Snowball Swarm": 0, "Stinking Cloud": 0, "Web": 0},
+    "3": {"Animate Dead": 0, "Bestow Curse": 0, "Call Lightning": 0, "Conjure Animals": 0, "Conjure Barrage": 0, "Counterspell": 1, "Daylight": 0, "Dispel Magic": 3, "Erupting Earth": 0, "Fear": 0, "Fireball": 4, "Fly": 2, "Haste": 2, "Hold Animal": 0, "Hypnotic Pattern": 0, "Invisibility Purge": 0, "Lightning Bolt": 3, "Major Image": 0, "Mass Healing Word": 3, "Melf's Minute Meteors": 0, "Plant Growth": 0, "Prayer": 0, "Protection from Energy": 0, "Remove Curse": 0, "Sleet Storm": 0, "Slow": 1, "Tidal Wave": 0, "Wall of Sand": 0, "Wall of Water": 0, "Wind Wall": 0},
+    "4": {"Banishment": 0, "Blight": 0, "Charm Monster": 0, "Confusion": 0, "Control Water": 0, "Dimension Door": 0, "Dominate Beast": 0, "Evard's Black Tentacles": 0, "Freedom of Movement": 0, "Greater Invisibility": 1, "Hallucinatory Terrain": 0, "Ice Storm": 0, "Phantasmal Killer": 0, "Polymorph": 2, "Storm Sphere": 0, "Vitriolic Sphere": 0, "Wall of Fire": 2, "Watery Sphere": 0},
+    "5": {"Animate Objects": 0, "Bigby's Hand": 1, "Cloudkill": 0, "Cone of Cold": 2, "Danse Macabre": 0, "Dawn": 0, "Dispel Evil and Good": 0, "Dominate Person": 0, "Flame Strike": 0, "Greater Restoration": 1, "Hold Monster": 0, "Immolation": 0, "Insect Plague": 0, "Mass Cure Wounds": 2, "Passwall": 0, "Telekinesis": 0, "Wall of Force": 1, "Wall of Stone": 0},
+    "6": {"Blade Barrier": 0, "Chain Lightning": 0, "Circle of Death": 0, "Disintegrate": 3, "Eyebite": 0, "Find the Path": 0, "Flesh to Stone": 0, "Heal": 0, "Mental Prison": 0, "Move Earth": 0, "Otiluke's Freezing Sphere": 0, "Otto's Irresistible Dance": 0, "Scatter": 0, "Sunbeam": 0, "Wall of Ice": 0, "Wall of Thorns": 0}
   }
 }

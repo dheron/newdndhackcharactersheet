@@ -108,7 +108,7 @@ test("a Triceratops tramples in place of its bite, and only someone who failed t
   expect(by("Triceratops").kit.trample).toMatchObject({ on: "bite", effect: { save: "blast", half: true } });
 });
 
-test("bears never come in more than twos and Minotaurs in more than threes", () => {
+test("bears and monsters that hold or petrify never come in more than twos, and Minotaurs in more than threes", () => {
   const dice = new Dice();
   dice.seed(9);
   const seen = new Map<string, number>();
@@ -116,5 +116,6 @@ test("bears never come in more than twos and Minotaurs in more than threes", () 
     const { monsters } = rollEncounter(level, (1 + (i % 2)) as FightKind, false, false, dice);
     for (const n of Object.keys(groups.atMost)) seen.set(n, Math.max(seen.get(n) ?? 0, monsters.filter((m) => m.name === n).length));
   }
-  expect(Object.fromEntries(seen)).toEqual(groups.atMost);
+  // DL 5 or more is too high to come in numbers before dungeon level 8, and from there these come alone.
+  expect(Object.fromEntries(seen)).toEqual({ ...groups.atMost, Mummy: 1, Basilisk: 1, "War Priest": 1, Gorgon: 1 });
 });
