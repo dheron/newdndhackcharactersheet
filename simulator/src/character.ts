@@ -158,7 +158,11 @@ export class Character {
   unseen = false;
   /** How many an item of flying carries, 0 without one. */
   flies = 0;
-  /** Under a Fly spell. */
+  /** The ceiling of this room is too low to fly under. */
+  low = false;
+  /** Casting Levitate on one of the party, not on an enemy. */
+  lifts = false;
+  /** Under a Fly or Levitate spell. */
   flying = false;
   /** Riding along on someone's Carpet of Flying. */
   carried = false;

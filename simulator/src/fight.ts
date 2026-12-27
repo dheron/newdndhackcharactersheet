@@ -60,6 +60,9 @@ export class Fight extends MonsterSide {
   /** This is the party's first turn against surprised monsters, so Backstab works. */
   private unaware = false;
 
+  /** Is there always the height to fly? Null: by chance, for each fight. Tests set it. */
+  headroom: boolean | null = null;
+
   constructor(dice: Dice, readonly retreats = true) {
     super(dice);
   }
@@ -130,7 +133,7 @@ export class Fight extends MonsterSide {
       c.casting = -1;
       c.countered = 0;
       c.near = null;
-      c.closed = c.carried = false;
+      c.closed = c.carried = c.lifts = false;
       c.running.length = 0;
       c.parry = c.shieldUp = 0;
       c.temp = c.life;
@@ -147,6 +150,8 @@ export class Fight extends MonsterSide {
       c.veiled = c.displaces;
       if (!c.pet) stats.build.fights[c.buildId]!++;
     }
+    const low = !(this.headroom ?? dice.next() < SETTINGS.headroom);
+    for (const c of party) c.low = low;
     // A carpet takes two more from the back line along.
     for (const c of party) for (let seats = c.front || c.shape || c.hp <= 0 ? 0 : c.flies - 1; seats > 0; seats--) {
       const t = party.find((x) => !x.front && !x.pet && x.hp > 0 && !aloft(x));
@@ -1193,6 +1198,7 @@ export class Fight extends MonsterSide {
       if (turns) this.turning.push(c); // unless there is healing to do
       if (c.hp <= 0 || c.lost || c.state & C.SWALLOWED || c.ready.length === 0 || c.boons.some((b) => b.arm.temp) || !(c.slots.some((n) => n > 0) || c.two?.slots.some((n) => n > 0) || c.reads.length || c.copies.length)) continue;
       let list: number[] = [];
+      let lifting = false;
       if (dead > 0 && (list = this.healChoices(c, true)).length) dead--;
       if (!list.length && low > 0) list = this.healChoices(c, false);
       if (!list.length && numb > 0 && (list = this.cures(c, false)).length) numb--;
@@ -1220,7 +1226,8 @@ export class Fight extends MonsterSide {
         // Then a protection spell, in the first two rounds, if the enemy is dangerous and will not fall to an attack spell. One to a fight.
         if (!list.length && this.rounds <= 2 && c.tough.length > 0 && !c.guarded && this.serious(foes, standing)) {
           const guards = this.guardChoices(c);
-          const fly = guards.filter((id) => SPELLS[id]!.name === "Fly");
+          const fly = guards.filter((id) => SPELLS[id]!.name === "Fly" || raises(SPELLS[id]!));
+          lifting = true;
           // More of them than fit around the front line will come for the back line.
           list = fly.length && this.walkers() > this.party.filter((t) => t.front && t.hp > 0 && !(t.state & OUT)).length ? fly : [...guards, ...this.summonChoices(c)];
         }
@@ -1230,14 +1237,16 @@ export class Fight extends MonsterSide {
       }
       if (!list.length) continue;
       c.casting = this.dice.pick(list);
+      const lifts = lifting && raises(SPELLS[c.casting]!);
       // A wand that does about as much spares the slot.
-      if (this.wandServes(c, low, foes, standing, high)) {
+      if (!lifts && this.wandServes(c, low, foes, standing, high)) {
         if (SPELLS[c.casting]!.heal) low--;
         c.casting = -1;
         continue;
       }
       if (SPELLS[c.casting]!.heal) low = SPELLS[c.casting]!.heal!.all ? 0 : low - 1;
       c.castSlot = slotFor(c, SPELLS[c.casting]!, high);
+      c.lifts = lifts; // last, as weighing up a wand sets it too
       if (log) log(`    ${c.build.name} starts casting ${SPELLS[c.casting]!.name}`);
     }
   }
@@ -1426,6 +1435,7 @@ export class Fight extends MonsterSide {
     if (c.shape || c.state & C.SWALLOWED) return null;
     const things = this.things(c).filter((t) => powersOf(t).length > 0);
     if (!things.length) return null;
+    c.lifts = false;
     const own = this.swing(c);
     const hurt = this.party.some((t) => this.canMend(t) && !t.shape && t.hp < t.maxHp * SETTINGS.healBelow);
     let foes = 0;
@@ -1482,6 +1492,7 @@ export class Fight extends MonsterSide {
         if ((!worry && t.device.place !== "wand") || (s.stays && this.inside(p.cast, null))) continue;
         const f = this.controlTarget(c, s, p.slot);
         if (f && f.hp > own) holds.push([t, p]);
+        else if (s.shelter && !this.unprotected && worry && this.rounds <= 2 && !c.guarded && this.wards(c, p.cast, p.slot).length) wards.push([t, p]);
         continue;
       }
       if (s.stays && this.inside(p.cast, null)) continue;
@@ -1489,7 +1500,12 @@ export class Fight extends MonsterSide {
       if (n > top) [best, top] = [[t, p], n];
     }
     // In the order spells go in: whoever needs help, control, then protection for an enemy that will take more than this turn, then damage.
-    return mends.length ? this.dice.pick(mends) : holds.length ? this.dice.pick(holds) : wards.length && this.foes.some((f, i) => i < this.n && f.hp > top && !(f.state & (F.GONE | CALM))) ? this.dice.pick(wards) : best;
+    if (mends.length) return this.dice.pick(mends);
+    if (holds.length) return this.dice.pick(holds);
+    if (!wards.length || !this.foes.some((f, i) => i < this.n && f.hp > top && !(f.state & (F.GONE | CALM)))) return best;
+    const ward = this.dice.pick(wards);
+    c.lifts = raises(SPELLS[ward[1].cast]!);
+    return ward;
   }
   /** What hiding a Thief adds to its next attack, less what it gives up for it. */
   private veilWorth(c: Character, id: number, slot: number): number {
@@ -1519,7 +1535,7 @@ export class Fight extends MonsterSide {
       c.castSlot = p.slot;
       this.cureOne(c, this.party, p.cast, S, this.L);
     } else if (s.use === "heal") this.healOne(c, this.party, p.cast, p.slot, S, this.L);
-    else if (s.use === "guard") this.protect(c, p.cast, p.slot);
+    else if (s.use === "guard" || c.lifts) this.protect(c, p.cast, p.slot);
     else if (s.use === "weapon") this.bless(c, p.cast, p.slot);
     else if (s.use === "summon") {
       c.guarded = true;
@@ -1609,7 +1625,7 @@ export class Fight extends MonsterSide {
       if (!k || c.wards & k.state || (best && best.level >= p.level)) continue;
       const near = c.front || c.crowded;
       if (SPELLS[p.cast]!.name === "Fly") {
-        if (near || aloft(c) || !(c.caster || c.main.ranged)) continue;
+        if (c.low || near || aloft(c) || !(c.caster || c.main.ranged)) continue;
       } else if (k.state === W.HASTE || k.state === W.UNSEEN || k.state === W.SIGHT ? !c.front && c.caster : !near && k.state !== W.ENERGY && k.state !== W.FREE && !(early && k.state === W.MAGE)) continue;
       if (!this.apt(c, SPELLS[p.cast]!, p.level)) continue;
       if ((k.state === W.MAGE && mageGain(c) < 2) || (k.state === W.BARK && defence(c) > 14) || (k.state === W.HOLY && !odd)) continue;
@@ -1845,7 +1861,7 @@ export class Fight extends MonsterSide {
     if (this.unprotected) return [];
     return c.ready.filter((id) => {
       const s = SPELLS[id]!;
-      if (s.use !== "guard" || (s.shelter!.when !== "fight" && s.shelter!.state !== W.HIDDEN)) return false;
+      if ((s.use !== "guard" && !raises(s)) || (s.shelter!.when !== "fight" && s.shelter!.state !== W.HIDDEN)) return false;
       const slot = slotFor(c, s, false);
       return slot > 0 && this.wards(c, id, slot).length > 0;
     });
@@ -1885,7 +1901,7 @@ export class Fight extends MonsterSide {
       case "Shapechange": return !c.shape;
       case "Dispel Evil and Good": return this.foes.some((f, i) => i < this.n && f.hp > 0 && OUTLANDISH.includes(f.def.type));
       case "Mislead": return !c.unseen;
-      case "Fly": return this.walkers() > 0;
+      case "Fly": case "Levitate": return !c.low && this.walkers() > 0;
       default: return true;
     }
   }
@@ -1895,9 +1911,9 @@ export class Fight extends MonsterSide {
     const k = s.shelter!;
     if (!this.apt(c, s, slot)) return [];
     if (s.name === "Aura of Life" && c.wards & k.state) return [];
-    // Fly is for whoever shoots or casts from the back line and is not in melee yet, the weakest first (David).
-    if (k.state === FLY && s.name === "Fly")
-      return this.party.filter((t) => t.hp > 0 && !t.pet && !t.shape && !t.front && !t.crowded && !aloft(t) && (t.caster || t.main.ranged) && !(t.state & (C.GONE | C.SWALLOWED))).sort((a, b) => a.hp - b.hp).slice(0, 1 + slot - s.level);
+    // Fly, or Levitate, is for whoever shoots or casts from the back line and is not in melee yet, the weakest first (David).
+    if (k.state === FLY && (s.name === "Fly" || raises(s)))
+      return this.party.filter((t) => t.hp > 0 && !t.pet && !t.shape && !t.front && !t.crowded && !aloft(t) && (t.caster || t.main.ranged) && !(t.state & (C.GONE | C.SWALLOWED))).sort((a, b) => a.hp - b.hp).slice(0, 1 + k.up * (slot - s.level));
     const free = (t: Character) => t.hp > 0 && !t.pet && !(t.wards & k.state) && !(t.state & (C.GONE | C.SWALLOWED));
     if (k.state === W.HOLY && !this.foes.some((f, i) => i < this.n && f.hp > 0 && UNNATURAL.includes(f.def.type))) return [];
     if (k.state === W.HIDDEN && k.who === "self") return free(c) && c.backstab > 1 && !c.unseen && !(c.wards & W.UNSEEN) ? [c] : [];
@@ -2361,7 +2377,7 @@ export class Fight extends MonsterSide {
         if (log) log(`    ${c.build.name} was hurt this round and loses ${s.name}`);
         continue;
       }
-      if (s.use === "weapon" ? !this.armed(c, id).length || (s.arm!.strike && !this.target(c, c.main, true)) : s.use === "summon" ? SUMMONS[s.name]!.corpses && !this.bodies() : s.use === "guard" ? !this.wards(c, id, c.castSlot).length : s.revive ? !party.some((t) => t.dead) : s.cure || s.special === "dispel" || s.special === "calm" ? !this.patient(party, id) : s.control ? !this.controlTarget(c, s, c.castSlot) : s.use === "control" ? !this.worthwhile(c, s) : s.use === "heal" ? !party.some((t) => t.hp < t.maxHp && this.canMend(t)) : !this.spellTarget(s, c.castSlot)) continue;
+      if (s.use === "weapon" ? !this.armed(c, id).length || (s.arm!.strike && !this.target(c, c.main, true)) : s.use === "summon" ? SUMMONS[s.name]!.corpses && !this.bodies() : s.use === "guard" || c.lifts ? !this.wards(c, id, c.castSlot).length : s.revive ? !party.some((t) => t.dead) : s.cure || s.special === "dispel" || s.special === "calm" ? !this.patient(party, id) : s.control ? !this.controlTarget(c, s, c.castSlot) : s.use === "control" ? !this.worthwhile(c, s) : s.use === "heal" ? !party.some((t) => t.hp < t.maxHp && this.canMend(t)) : !this.spellTarget(s, c.castSlot)) continue;
       this.spend(c, id, c.castSlot, stats);
       if (log) log(`    ${c.build.name} casts ${s.name}${c.castSlot > s.level ? ` with a level ${c.castSlot} slot` : ""}`);
       const run: Running | null = s.again ? { id, slot: c.castSlot, uses: s.again.uses + s.again.upUses * (c.castSlot - s.level), target: null } : null;
@@ -2371,7 +2387,7 @@ export class Fight extends MonsterSide {
         continue;
       }
       if (s.cure || s.special === "dispel" || s.special === "calm") this.cureOne(c, party, id, stats, log);
-      else if (s.use === "guard") this.protect(c, id, c.castSlot);
+      else if (s.use === "guard" || c.lifts) this.protect(c, id, c.castSlot);
       else if (s.use === "weapon") this.bless(c, id, c.castSlot);
       else if (s.use === "summon") {
         c.guarded = true;
@@ -2872,8 +2888,10 @@ export function slotFor(c: Character, s: Spell, high: boolean): number {
   return c.copies.includes(s) ? s.level : 0;
 }
 
+/** Levitate: for an enemy, or for one of the party. */
+const raises = (s: Spell): boolean => s.control !== null && s.shelter !== null;
 /** Protection against something in particular, which a scout can see coming. */
-const ANSWERS = new Set(["Protection from Evil and Good", "Protection from Poison", "Intellect Fortress", "Protection from Energy", "Primordial Ward", "Protection from Normal Missiles", "Aura of Purity", "Freedom of Movement", "Circle of Power", "Dispel Evil and Good", "Fly"]);
+const ANSWERS = new Set(["Protection from Evil and Good", "Protection from Poison", "Intellect Fortress", "Protection from Energy", "Primordial Ward", "Protection from Normal Missiles", "Aura of Purity", "Freedom of Movement", "Circle of Power", "Dispel Evil and Good", "Fly", "Levitate"]);
 /** How many of the others an area takes in, on average. */
 const alsoHit = (others: number) => (others > 0 ? 1 + SETTINGS.areaHits * (others - 1) : 0);
 

@@ -25,6 +25,7 @@ function lost(party: Character[], foes: Monster[], rounds: number, dice: Dice, s
   const stats = new Stats();
   const log: string[] = [];
   let n = 0;
+  fight.headroom ??= true;
   try {
     fight.run(party, foes, STYLES[0]!, stats, (l) => {
       if (l === "  Round 1") start();
@@ -109,7 +110,7 @@ test("Fly ends with the fight, after ten minutes, or with whatever ends spells",
 
 test("items of flying go to someone who shoots or casts from the back line, and a carpet carries three", () => {
   const dice = seeded(6);
-  for (const name of ["Winged Boots", "Broom of Flying", "Wings of Flying", "Carpet of Flying"]) {
+  for (const name of ["Boots of Levitation", "Winged Boots", "Broom of Flying", "Wings of Flying", "Carpet of Flying"]) {
     const party = [hero(dice, "fighter-great", { front: true }), hero(dice, "wizard-blaster", { hp: 1e5, maxHp: 1e5 }), hero(dice, "ranger-archer"), hero(dice, "cleric-healer")];
     handOut(party, [build(deviceByName.get(name)!, dice)], () => 1);
     party.forEach((c) => { refresh(c); });
@@ -118,4 +119,67 @@ test("items of flying go to someone who shoots or casts from the back line, and 
     lost(party, [goblin()], 2, dice);
     expect(party.map(aloft), name).toEqual(name === "Carpet of Flying" ? [false, true, true, true] : [false, true, false, false]);
   }
+});
+
+test("three rooms in four have the height to fly, and under a low ceiling nobody does or wastes a spell on it", () => {
+  const dice = seeded(7);
+  let high = 0;
+  const n = 2000;
+  for (let i = 0; i < n; i++) {
+    const c = hero(dice, "wizard-blaster");
+    const fight = new Fight(dice, false);
+    try {
+      fight.run([c], [goblin()], STYLES[0]!, new Stats(), (l) => { if (l === "  Round 1") { high += +!c.low; throw new Error("stop"); } });
+    } catch (e) {
+      if ((e as Error).message !== "stop") throw e;
+    }
+  }
+  expect(high / n).toBeGreaterThan(0.72);
+  expect(high / n).toBeLessThan(0.78);
+  const low = () => { const f = new Fight(dice, false); f.headroom = false; return f; };
+  const c = hero(dice, "wizard-blaster", { flies: 1 });
+  expect(lost([c], [goblin()], 20, dice, undefined, low()).lost[0]).toBeGreaterThan(10);
+  expect(aloft(c)).toBe(false);
+  for (const s of ["Fly", "Levitate"]) {
+    const fight = low();
+    fight.forewarned = true;
+    const w = hero(dice, "wizard-blaster", { ready: [id(s)], slots: [0, 1, 1], slotsMax: [0, 1, 1] });
+    lost([w], [goblin(), goblin()], 1, dice, undefined, fight);
+    expect(w.flying, s).toBe(false);
+  }
+});
+
+test("Levitate lifts one of the party out of reach when it cannot lift the enemy, by spell or by wand", () => {
+  const dice = seeded(8);
+  // Too large to levitate.
+  const horde = Array.from({ length: 2 }, () => goblin({ size: 4, dl: 30 }));
+  // Dangerous enough to spend a turn on protection.
+  const fight = () => { const f = new Fight(dice, false); f.tooStrong = [30, 30]; return f; };
+  const front = () => Array.from({ length: 3 }, () => hero(dice, "fighter-great", { front: true }));
+  let cast = 0;
+  let wand = 0;
+  for (let i = 0; i < 20; i++) {
+    const w = hero(dice, "wizard-blaster", { ready: [id("Levitate")], slots: [0, 2], slotsMax: [0, 2] });
+    cast += +lost([w, ...front()], horde, 4, dice, undefined, fight()).log.some((l) => l.includes("Levitate on "));
+    const x = hero(dice, "wizard-blaster");
+    x.things.push(build(deviceByName.get("Wand of Levitate")!, dice));
+    wand += +lost([x, ...front()], horde, 4, dice, undefined, fight()).log.some((l) => l.includes("Levitate on "));
+  }
+  expect(cast).toBeGreaterThan(15);
+  expect(wand).toBeGreaterThan(15);
+  const c = hero(dice, "wizard-blaster");
+  const up = () => shelter(c, { state: FLY, id: id("Levitate"), ends: 0, left: 100 });
+  expect(lost([c], [goblin()], 20, dice, up).lost[0]).toBe(0);
+});
+
+test("holding a wand of Levitate does not change what a healing spell does", () => {
+  const dice = seeded(9);
+  const slots = [9];
+  const bard = hero(dice, "bard-caster", { ready: [id("Cure Wounds")], slots, slotsMax: [...slots] });
+  bard.things.push(build(deviceByName.get("Wand of Levitate")!, dice));
+  const fighter = hero(dice, "fighter-great", { front: true, hp: 1000, maxHp: 1e6 });
+  const fight = new Fight(dice, false);
+  fight.tooStrong = [30, 30];
+  const r = lost([bard, fighter], [goblin({ size: 4, dl: 30 }), goblin({ size: 4, dl: 30 })], 4, dice, undefined, fight);
+  expect(r.stats.spell.casts[id("Cure Wounds")]).toBeGreaterThan(0);
 });

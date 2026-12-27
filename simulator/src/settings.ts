@@ -68,6 +68,8 @@ export const SETTINGS = {
   hoursPerRoom: 1 / 6,
   /** How many monsters of each size, Tiny to Gargantuan, fit around one character. Mixed sizes share the room. (David) */
   room: [3, 3, 3, 2, 1, 1],
+  /** Chance that a room has the height to fly or levitate in (David). */
+  headroom: 0.75,
   /** Chance of an opportunity attack from the front line on a monster that goes around it (David). */
   slipHit: 0.5,
   /** How many characters can fight each monster in melee. */

@@ -11,10 +11,10 @@ export const W = {
   /** Invisible until it attacks or casts a spell. */
   HIDDEN: 1 << 31,
 } as const;
-/** The state of a character with Fly on it: it has no bit in W, as all 32 are taken, so look at `flying` instead. */
+/** The state of a character with Fly or Levitate on it: it has no bit in W, as all 32 are taken, so look at `flying` instead. */
 export const FLY = 0;
 /** In the air, by a spell or an item. */
-export const aloft = (c: Character): boolean => c.flying || c.flies > 0 || c.carried;
+export const aloft = (c: Character): boolean => !c.low && (c.flying || c.flies > 0 || c.carried);
 
 /** when: cast between fights and kept up, or cast in a fight, or a reaction. lasts: hours for the first, rounds for the second. */
 export interface Shelter { state: number; when: "before" | "fight" | "react"; lasts: number; who: "self" | "ally"; n: number; up: number; gold: number }

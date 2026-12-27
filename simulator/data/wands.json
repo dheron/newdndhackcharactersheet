@@ -1,6 +1,6 @@
 {
   "source": "Magic Items sheet, Misc tabs: wands and their charges (1d20+80) are David's. The sheet gives them no rarity. The spells and their stars are David's: tab \"Valid Wand Spells\" of the same sheet, read 2026-12-27.",
-  "note": "The rarities here are Claude's suggestion, asked for by David on 2026-12-25 and tested with the simulator (docs/wands.md). Change them here. base: a wand that casts one spell, by the spell's level. themed: the wands the sheet names. The sheet has no line for a wand of a level 6 spell and gives no rarity, so that one is Claude's too, 2026-12-27. spells: what a wand of one spell can hold, by level, with the number of stars David gave it. More stars are found more often. perStar: how much each star adds to a chance that starts at 1 (Claude's number).",
+  "note": "The rarities here are Claude's suggestion, asked for by David on 2026-12-25 and tested with the simulator (docs/wands.md). Change them here. base: a wand that casts one spell, by the spell's level. themed: the wands the sheet names. The sheet has no line for a wand of a level 6 spell and gives no rarity, so that one was Claude's, 2026-12-27, and David agreed. spells: what a wand of one spell can hold, by level, with the number of stars David gave it. More stars are found more often. perStar: how much each star adds to a chance that starts at 1 (Claude's number, agreed by David).",
   "castAt": 6,
   "base": {
     "1": "Uncommon D",

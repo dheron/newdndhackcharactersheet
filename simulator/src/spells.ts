@@ -243,7 +243,8 @@ spell("Calm Emotions", 2, { use: "control", special: "calm", missing: "making en
 control("Charm Person or Mammal", 2, "spell", { ...charmed, only: human, mammals: true }, more);
 control("Crown of Madness", 2, "spell", { state: F.DOMINATED, tags: ["charm"], only: human, rounds: 1, maintain: true }, { again: { action: true } });
 control("Hold Person", 2, "death", { state: F.PARALYZED, tags: ["paralysis"], only: human }, fewer);
-control("Levitate", 2, "spell", { state: F.ALOFT, rounds: TEN_MINUTES, maxSize: 2 }, { missing: "weight: Medium and smaller creatures are taken to weigh 500 lb or less" });
+// On an enemy, or on one of the party, whom it keeps out of reach as Fly does (David).
+control("Levitate", 2, "spell", { state: F.ALOFT, rounds: TEN_MINUTES, maxSize: 2 }, { shelter: { state: FLY, when: "fight", lasts: TEN_MINUTES, who: "ally", n: 1, up: 0, gold: 0 }, missing: "weight: Medium and smaller creatures are taken to weigh 500 lb or less" });
 control("Pyrotechnics", 2, "spell", { state: F.BLINDED, tags: ["blinded"], rounds: 1 }, { ...wide, missing: "smoke; the party is taken to carry a flame" });
 control("Ray of Enfeeblement", 2, "spell", { state: F.ENFEEBLED });
 control("Silence", 2, null, { rounds: TEN_MINUTES }, { ...wide, stays: { save: null }, missing: "deafness" });
@@ -319,7 +320,7 @@ guard("Contingency", 6, 0, { when: "react", lasts: 240, who: "self", gold: 1500 
 guard("Time Stop", 9, 0, { who: "self" }, "using the turns for anything but protection and summoning");
 guard("Blur", 2, W.BLUR, { who: "self" });
 guard("Mirror Image", 2, W.IMAGES, { who: "self" });
-guard("Fly", 3, FLY, { lasts: TEN_MINUTES, up: 1 }, "ceilings, which have no height, and falling when it ends");
+guard("Fly", 3, FLY, { lasts: TEN_MINUTES, up: 1 }, "falling when it ends");
 guard("Haste", 3, W.HASTE, {}, "every use of the extra action but an attack, and the turn lost at the end");
 guard("Prayer", 3, W.PRAYER, { n: 99 });
 guard("Death Ward", 4, W.DEATH, { when: "before", lasts: 8 });

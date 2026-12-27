@@ -95,8 +95,10 @@ test("damage per cast matches the sum done by hand", () => {
   near(perCast("Vitriolic Sphere", [m]), 25 + 12.5);
   near(perCast("Finger of Death", [m]), 61.5);
   // Areas that stay: a 50% chance to leave each turn, so two helpings on average.
-  near(perCast("Cloudkill", [m]), 2 * 22.5); // start of each turn
-  near(perCast("Wall of Fire", [m]), 2 * 22.5); // on appearing, then at the end of each turn it stays
+  // One long fight is off by up to 10% by luck alone, so ten of them.
+  const often = (name: string) => Array.from({ length: 10 }, (_, i) => perCast(name, [m], {}, i + 1)).reduce((a, b) => a + b) / 10;
+  near(often("Cloudkill"), 2 * 22.5); // start of each turn
+  near(often("Wall of Fire"), 2 * 22.5); // on appearing, then at the end of each turn it stays
   // Acid Storm: 9, 18, 27, then 36 a round, and the coat burns a clever monster once (9) before it can wash it off.
   // One storm to a fight: a second one while the first lasts only coats a monster that is coated already.
   const acid = spellByName.get("Acid Storm")!;

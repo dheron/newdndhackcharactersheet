@@ -10,10 +10,13 @@ David, 2026-12-25: give the base wands, those that copy a single spell, a rarity
 
 **David, 2026-12-27:** a wand of one spell holds a spell from the tab "Valid Wand Spells" of the Magic Items sheet, and a spell with more stars there is found more often. 142 spells, levels 1 to 6. The list is copied to `simulator/data/wands.json`.
 
-**Claude's, to check:**
+**David agreed, 2026-12-27:**
 
 - Each star adds as much as the first chance: no star 1, one star 2, four stars 5. So of level 3 wands about 1 in 10 is Fireball, and 1 in 49 is Sleet Storm. It is `perStar` in `wands.json`.
-- The list has level 6 spells, but the wands tab has no "Wand - level 6 spell" and no rarity for one. It is Very Rare D for now, the next step up.
+- The list has level 6 spells, but the wands tab has no "Wand - level 6 spell" and no rarity for one. It is Very Rare D, the next step up.
+
+**In the simulator:**
+
 - A wand of Counterspell works as a reaction, once a round, for a charge.
 - The seven wands the sheet names (Fire, Frost, Web and so on) are as before.
 - 24 of the spells do nothing in the simulator, such as Knock and Darkvision. Those wands are found but not used.

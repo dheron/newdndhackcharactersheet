@@ -480,9 +480,11 @@ Still left out:
   - Engaged is taken to mean: it holds the front line, it has made a melee attack since its last turn, or a monster was next to it when it took off. That monster can go on attacking it, but no other can join in.
   - Monsters that fly reach it all the same, and so do arrows, spells, breath and gazes. A monster with nobody else in reach shoots if it can.
   - Fly goes on characters in the back line who shoot or cast, those with the fewest hit points first, and not on anyone already in melee.
-  - Winged Boots, the Broom, the Wings and the Carpet of Flying work all the time. The Carpet takes two more from the back line.
-  - Ceilings have no height, so there is always room to fly. Falling does no damage. There are also potions of Fly.
-  - Not decided: Levitate and the Boots of Levitation, and the Cloak of the Bat, which flies only in dim light or dark.
+  - **Levitate does the same** (David): it goes on one of the party when no enemy is worth lifting. So do the Boots of Levitation.
+  - **Three rooms in four have the height for it** (David), rolled for each fight. In the others nobody flies or levitates, and nobody casts it. Lifting an enemy with Levitate still always works.
+  - Boots of Levitation, Winged Boots, the Broom, the Wings and the Carpet of Flying work all the time. The Carpet takes two more from the back line.
+  - Falling does no damage. There are also potions of Fly.
+  - The Cloak of the Bat does not count (David): it flies only in dim light or dark, and the party carries light.
 - **No room at the front line:** the monster goes for the back line, with a 50% chance of an opportunity attack from someone in the front line. Each character makes one opportunity attack a round. It uses the reaction, so no Shield that round.
 - **No room anywhere:** it uses a ranged attack, or loses the turn.
 - **Charge and Pounce:** only in the monster's first turn, and only if the party has not had a turn yet.

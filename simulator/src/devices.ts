@@ -162,6 +162,7 @@ always("Bracer of Flying Daggers", "Very Rare D", "hands", { daggers: 3 });
 always("Ring of Regeneration", "Very Rare E", "ring", { regrows: 1 });
 always("Ring of Elemental Command", "Legendary A", "ring", { gem: "elemental" });
 always("Ring of Blinking", "Legendary D", "ring", { blinks: true });
+always("Boots of Levitation", "Rare C", "feet", { flies: 1 });
 always("Winged Boots", "Very Rare C", "feet", { flies: 1, missing: "the 4 hours, which no day of fights uses up" });
 always("Broom of Flying", "Very Rare E", "held", { flies: 1, missing: "the 200 lbs. it can carry" });
 always("Wings of Flying", "Very Rare E", "back", { flies: 1 });
@@ -295,8 +296,7 @@ export const NOT_BUILT: Record<string, string> = {
   "Ring of Telekinesis": "only moves objects",
   "Ring of Three Wishes": "a wish can do anything",
   "Ring of Djinni Summoning": "the Monster Manual has no djinni",
-  "Boots of Levitation": "waiting for David: does levitating keep out of reach, as flying does",
-  "Cloak of the Bat": "waiting for David: it flies only in dim light or dark, and the party carries light",
+  "Cloak of the Bat": "it flies only in dim light or dark, and the party carries light (David: no)",
   ...Object.fromEntries(["Boots of Speed", "Boots of Striding and Springing", "Ring of Jumping", "Slippers of Climbing", "Gloves of Swimming and Climbing", "Bracers of Brachiation", "Claws of the Umber Hulk", "Mammoth Boots", "Rope of Climbing", "Ring of Swimming", "Cloak of the Manta Ray", "Ring of Water Walking", "Ring of Feather Falling"].map((n) => [n, "movement does nothing without a map"])),
   ...Object.fromEntries(["Quiver of Ehlonna", "Sending Stones", "Ring of Sustenance", "Amulet of Proof Against Detection and Location", "Goggles of Night", "Lantern of Revealing", "Gloves of Thievery", "Cloak of Elvenkind", "Ring of Chameleon Power"].map((n) => [n, "no use in a fight"])),
   "Sphere Of Annihilation": "destroys whatever it touches, with no rule for hitting or for losing control",
