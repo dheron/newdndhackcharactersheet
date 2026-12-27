@@ -1760,6 +1760,8 @@ export abstract class MonsterSide {
 
   // ---- Attacks ----
 
+  /** The ceiling of this room is too low to fly under, for either side (David). */
+  protected low = false;
   /** Out of this monster's reach in the air: a character who flies, unless it is engaged in melee (David). Whoever holds the front line is, and so is anyone who has made a melee attack since its last turn or has this monster next to it already. A monster that flies gets to anyone. */
   private above(f: Foe, c: Character): boolean {
     return aloft(c) && !c.front && !c.closed && !f.def.fly && !this.beside(f, c);
@@ -1808,7 +1810,7 @@ export abstract class MonsterSide {
     if (past) return pick(2);
     // With no room at the front line it goes for the back line, and half the time someone gets an opportunity attack (David).
     if (!this.party.some((c) => !c.front && this.fair(c) && this.room(f, c))) return null;
-    if (f.kit.flyby) this.S.trick.uses[f.kit.owner.Flyby!]!++;
+    if (f.kit.flyby && !this.low) this.S.trick.uses[f.kit.owner.Flyby!]!++;
     else if (this.dice.next() < SETTINGS.slipHit) {
       const near = this.party.filter((c) => c.front && this.fair(c));
       while (near.length && !this.swipe(near.splice((this.dice.next() * near.length) | 0, 1)[0]!, f));
@@ -1824,7 +1826,8 @@ export abstract class MonsterSide {
     let t = at;
     const melee = !option.attacks[0]!.ranged;
     if (kit.charge && melee) {
-      if (kit.charge.dive) {
+      if (kit.charge.dive && this.low) f.rushed = true;
+      else if (kit.charge.dive) {
         // It flies off and dives again, past the weapons of whoever it was fighting (David). With Flyby nobody gets to strike: specific beats general (David).
         if (!(f.state & (F.RESTRAINED | F.PRONE)) && f.slowed <= 0) {
           for (const c of this.party) if (this.beside(f, c) || c.near === f) {

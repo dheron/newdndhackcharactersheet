@@ -150,8 +150,8 @@ export class Fight extends MonsterSide {
       c.veiled = c.displaces;
       if (!c.pet) stats.build.fights[c.buildId]!++;
     }
-    const low = !(this.headroom ?? dice.next() < SETTINGS.headroom);
-    for (const c of party) c.low = low;
+    this.low = !(this.headroom ?? dice.next() < SETTINGS.headroom);
+    for (const c of party) c.low = this.low;
     // A carpet takes two more from the back line along.
     for (const c of party) for (let seats = c.front || c.shape || c.hp <= 0 ? 0 : c.flies - 1; seats > 0; seats--) {
       const t = party.find((x) => !x.front && !x.pet && x.hp > 0 && !aloft(x));

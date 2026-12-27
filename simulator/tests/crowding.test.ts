@@ -13,7 +13,7 @@ import { Stats } from "../src/stats";
 const by = (n: string) => MONSTERS.find((m) => m.name === n)!;
 const names = ["Ann", "Bob", "Cat", "Dan"];
 /** Four fighters who last for ever, the first of them in the front line. */
-function brawl(monsters: Monster[], seed: number, fronts = 2, over: Partial<Character> = {}): { log: string; stats: Stats } {
+function brawl(monsters: Monster[], seed: number, fronts = 2, over: Partial<Character> = {}, headroom = true): { log: string; stats: Stats } {
   const dice = new Dice();
   dice.seed(seed);
   const party = names.map((name, i) => {
@@ -25,6 +25,7 @@ function brawl(monsters: Monster[], seed: number, fronts = 2, over: Partial<Char
   const stats = new Stats();
   const fight = new Fight(dice);
   fight.canSurprise = false;
+  fight.headroom = headroom;
   fight.run(party, monsters.map((m) => ({ ...m, hp: 1e5 })), STYLES[0]!, stats, (l) => lines.push(l));
   return { log: lines.join("\n"), stats };
 }
@@ -73,6 +74,20 @@ test("Flyby: a Peryton dives again, and flyers get past the front line, without 
     expect(stats.trick.uses[abilityId(name, "Flyby")], name).toBeGreaterThan(0);
     expect(log, name).not.toContain("gets an opportunity attack");
   }
+});
+
+test("under a low ceiling flying monsters fight on the ground: no dives, and no Flyby (David)", () => {
+  // Nobody can fly off, so nobody gets to strike at whoever does, and the dive's extra damage never comes.
+  const perytons = (high: boolean) => brawl(Array.from({ length: 4 }, () => by("Peryton")), 2, 2, {}, high);
+  const dive = abilityId("Peryton", "Dive");
+  expect(perytons(true).stats.trick.uses[dive]).toBeGreaterThan(10);
+  const low = perytons(false);
+  expect(low.stats.trick.uses[dive]).toBe(0);
+  expect(low.stats.trick.uses[abilityId("Peryton", "Flyby")]).toBe(0);
+  expect(low.log).toMatch(/Peryton.* hits /);
+  // One of these owls has to get past the front line, and pays for it like any other.
+  const owls = brawl(Array.from({ length: 9 }, () => by("Owl")), 2, 2, {}, false);
+  expect(owls.stats.trick.uses[abilityId("Owl", "Flyby")]).toBe(0);
 });
 
 test("each character makes at most one opportunity attack a round", () => {

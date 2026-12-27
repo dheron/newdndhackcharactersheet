@@ -481,7 +481,7 @@ Still left out:
   - Monsters that fly reach it all the same, and so do arrows, spells, breath and gazes. A monster with nobody else in reach shoots if it can.
   - Fly goes on characters in the back line who shoot or cast, those with the fewest hit points first, and not on anyone already in melee.
   - **Levitate does the same** (David): it goes on one of the party when no enemy is worth lifting. So do the Boots of Levitation.
-  - **Three rooms in four have the height for it** (David), rolled for each fight. In the others nobody flies or levitates, and nobody casts it. Lifting an enemy with Levitate still always works.
+  - **Three rooms in four have the height for it** (David), rolled for each fight. In the others nobody flies or levitates, monsters included (David): they do not dive, and Flyby does not help them. They fight on the ground as well as ever. Lifting an enemy with Levitate still always works.
   - Boots of Levitation, Winged Boots, the Broom, the Wings and the Carpet of Flying work all the time. The Carpet takes two more from the back line.
   - Falling does no damage. There are also potions of Fly.
   - The Cloak of the Bat does not count (David): it flies only in dim light or dark, and the party carries light.
