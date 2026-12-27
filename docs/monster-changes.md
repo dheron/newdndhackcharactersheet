@@ -10,12 +10,10 @@ The changes before these were published on 2026-12-26 and are imported.
 
 | Monster | DL now | New DL | Attack bonus | Saves | XP | Gold |
 |---|---|---|---|---|---|---|
-| Drow Priestess | 8 | **6** | melee +6, dagger +7, hand crossbow +7 | 14/11/13/15/10 | 700 | 1,150 |
-| Cult Leader | 8 | **6** | +6 | 14/11/13/15/10 | 700 | 1,150 |
-| Druid | 6 | **4** | +4 | 15/12/14/16/11 | 350 | 600 |
 | Phantom Warrior | 4 | **3** | +5 (same) | 13/17/13/15/17 | 250 | 400 |
 | Orc Shaman | 4 | **2** | +3 | 16/13/15/17/12 | 100 | 165 |
-| Cult Fanatic | 3 | **1** | +3 | 16/14/15/17/12 | 50 | 85 |
+
+**Do not lower these after all** (David, 2026-12-27). They looked weak only because the simulator played them badly. If you have already lowered them, put them back: Drow Priestess to DL 8, Cult Leader to DL 8, Druid to DL 6, Cult Fanatic to DL 3, with the attack bonus, saves, XP and gold they had before.
 
 # Encounter rules
 
@@ -26,7 +24,7 @@ These stay out of the Monster Manual: stat blocks do not say how many appear. Th
 - **Black Bear, Brown Bear, Cave Bear:** at most 2 together.
 - **Battle Horror, Champion, Fire Giant Dreadnought, Skriaxit:** at most 2 together.
 - **Minotaur:** at most 3 together.
-- **Templar:** never in a group or as a follower. Alone, or as a boss.
+- **Templar, Drow Priestess:** never in a group or as a follower. Alone, or as a boss.
 
 ## Rules for charging, pouncing and diving
 

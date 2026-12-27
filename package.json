@@ -12,6 +12,7 @@
     "rules": "node scripts/import-spell-lists.mjs && node scripts/import-spell-texts.mjs && node scripts/import-experiences.mjs && node scripts/rules-report.mjs",
     "sim:build": "vite build -c simulator/vite.config.ts --logLevel warn",
     "sim": "npm run -s sim:build && node simulator/dist/cli.mjs",
+    "sim:night": "npm run -s sim:build && node simulator/dist/cli.mjs night",
     "sim:check": "tsc --noEmit -p simulator && vitest run -c simulator/vite.config.ts",
     "tauri": "tauri"
   },

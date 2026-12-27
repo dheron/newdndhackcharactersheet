@@ -47,14 +47,15 @@ test("the fight is won once every enemy left is shut away, however briefly", () 
   expect(x.beaten()).toBe(true);
 });
 
-test("no fight goes on for a hundred rounds", () => {
+// Levitate holds a melee monster off for 100 rounds, so a fight can fairly last a little longer than that.
+test("no fight goes on for hundreds of rounds", () => {
   const stats = new Stats();
   const run = new Campaign(stats, { startLevel: 14 });
   let longest = 0;
   run.watch = () => { longest = Math.max(longest, (run as unknown as { fight: Fight }).fight.rounds); };
   for (let seed = 1; seed <= 40; seed++) run.run(seed, STYLES[seed % 2]!);
   expect(longest).toBeGreaterThan(3);
-  expect(longest).toBeLessThan(100);
+  expect(longest).toBeLessThan(150);
 });
 
 test("protection spells do what the Spell Compendium says", () => {
@@ -95,14 +96,32 @@ test("Shield takes a reaction and a slot, and only when it helps", () => {
   expect(x.wardsOff(f, ac)).toBe(false);
 });
 
-test("clever monsters pick their spells: priestesses paralyze several at once, liches do not open with Magic Missile", () => {
-  let holds = 0;
+test("clever monsters open with their strongest spells", () => {
+  // Priestesses have eleven spells, and these four do the most to a party. Liches do not open with Magic Missile.
+  let strong = 0;
+  let all = 0;
   let missiles = 0;
   for (let seed = 1; seed <= 25; seed++) {
-    if (/(Hold Person|Banishment)$/.test(after(["Drow Priestess", "Drow Priestess", "Drow Priestess"], seed, 8, 50).log.find((l) => /Priestess . starts casting/.test(l)) ?? "")) holds++;
+    for (const l of after(["Drow Priestess", "Drow Priestess", "Drow Priestess"], seed, 8, 50).log.filter((x) => /Priestess . starts casting/.test(x)).slice(0, 3)) {
+      all++;
+      if (/(Hold Person|Banishment|Insect Plague|Inflict Wounds)$/.test(l)) strong++;
+    }
     const first = after(["Lich"], seed).log.find((l) => /Lich 1 starts casting/.test(l));
     if (first?.endsWith("Magic Missile")) missiles++;
   }
-  expect(holds).toBeGreaterThan(10); // out of 25
+  expect(all).toBeGreaterThan(30);
+  expect(strong / all).toBeGreaterThan(0.8);
   expect(missiles).toBe(0);
+});
+
+test("a monster that is winning gets on with it instead of frightening the party for ever", () => {
+  let rounds = 0;
+  let swings = 0;
+  for (let seed = 1; seed <= 25; seed++) {
+    const { log } = after(["Balor"], seed);
+    rounds += log.filter((l) => /^ *Round /.test(l)).length;
+    swings += log.filter((l) => /Balor 1 (hits|misses) .*(melee weapon|fire whip)/.test(l)).length;
+  }
+  expect(rounds / 25).toBeLessThan(40);
+  expect(swings / rounds).toBeGreaterThan(0.35); // 0.23 when it only cared about living longer
 });

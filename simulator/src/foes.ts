@@ -104,6 +104,8 @@ export class Foe {
 type Row = 0 | 1 | 2;
 /** From this Intelligence a monster weighs all its choices (Claude's number, the same as for whom it attacks). */
 const THINKS = 9;
+/** Rounds after which a monster trusts what it sees over what it expects (Claude's number). */
+const SEEN = 4;
 /** What a condition takes from a character's turn. The first that fits counts. */
 const COSTS: [number, number][] = [
   [C.DOMINATED, 1.6], [LIMP, 1.25], [OUT | C.STALLED | C.SWALLOWED, 1], [C.CONFUSED | C.GIBBERED, 0.75], [C.CURSED | C.SLOWED | C.BLINDED, 0.5], [C.CHARMED | C.RESTRAINED | C.POISONED | C.FRIGHTENED | C.HELD, 0.35], [C.ENFEEBLED, 0.3], [C.OUTLINED | C.PRONE, 0.2],
@@ -1291,7 +1293,26 @@ export abstract class MonsterSide {
   private partyForce(): number {
     let n = 0;
     for (const c of this.party) if (this.fair(c)) n += this.force(c);
+    // After a few rounds it goes by how much it has really been hurt.
+    const round = this.rounds;
+    if (round > SEEN) {
+      let lost = 0;
+      for (let i = 0; i < this.n; i++) lost += this.foes[i]!.def.hp - Math.max(0, this.foes[i]!.hp);
+      n = Math.min(n, (1.5 * lost) / round);
+    }
     return Math.max(1, n);
+  }
+  /**
+   * How much living longer is worth, 0 to 1. Monsters that will kill the party well before it kills them gain nothing by
+   * holding it off: they should get on with it.
+   */
+  private need = 1;
+  private weighNeed(): void {
+    let hp = 0;
+    for (const c of this.party) if (this.fair(c)) hp += c.hp;
+    let own = 0;
+    for (let i = 0; i < this.n; i++) if (this.foes[i]!.hp > 0) own += this.foes[i]!.hp;
+    this.need = Math.min(1, hp / Math.max(1, this.allForce()) / Math.max(0.5, own / this.partyForce()));
   }
   private worthOf(f: Foe): number {
     if (!f.worth) f.worth = Math.max(1, this.rate(f));
@@ -1333,7 +1354,7 @@ export abstract class MonsterSide {
   /** Taking a character out of the fight for some rounds buys the monsters that share of them. */
   private removal(c: Character, rounds: number): number {
     if (this.raw) return 0;
-    return (this.force(c) / this.partyForce()) * Math.min(rounds, this.roundsLeft()) * this.allForce();
+    return (this.force(c) / this.partyForce()) * Math.min(rounds, this.roundsLeft()) * this.allForce() * this.need;
   }
   /** How likely the character is to fail a save. */
   private fails(c: Character, kind: Effect["save"], mod: number, x: { tag?: Tag; edge?: Effect["edge"] } = {}): number {
@@ -1423,7 +1444,7 @@ export abstract class MonsterSide {
       const above = slot - s.level;
       const n = ((heal.n + heal.up * above) * (heal.s + 1)) / 2 + heal.flat + heal.upFlat * above;
       const hurt = this.foes.slice(0, this.n).filter((g) => g.hp > 0 && g.hp < g.def.hp).sort((a, b) => a.hp / a.def.hp - b.hp / b.def.hp);
-      return (heal.all ? hurt : hurt.slice(0, 1)).reduce((t, g) => t + (Math.min(n, g.def.hp - g.hp) / this.partyForce()) * this.worthOf(g), 0);
+      return (heal.all ? hurt : hurt.slice(0, 1)).reduce((t, g) => t + (Math.min(n, g.def.hp - g.hp) / this.partyForce()) * this.worthOf(g) * this.need, 0);
     }
     const n = s.picks > 1 ? s.picks + s.upPicks * (slot - s.level) : s.area ? 2 : 1;
     const list = this.party.filter((c) => this.fair(c) && !this.shuts(c, s.level)).map((c) => this.strikeWorth(c, s, slot, from));
@@ -1459,7 +1480,7 @@ export abstract class MonsterSide {
     const lasts = Math.min(6, Math.max(1, g.hp / (this.partyForce() / Math.max(1, Math.min(2, this.activeFoes(false))))));
     const stops = kind === "veil" ? 0.3 * arms : kind === "faith" ? 0.13 * arms : kind === "bark" ? Math.max(0, 16 - g.def.ac) * 0.06 * arms : kind === "globe" ? 0.7 * (1 - arms) : Math.min(0.5, (4 / Math.max(1, blows) / lasts) * arms);
     const each = g === f ? Math.max(attack, this.worthOf(f)) : this.worthOf(g);
-    return each * (lasts * (stops / (1 - stops)) + (kind === "veil" && this.melee(g) ? 0.2 * Math.max(0, lasts - 1) : 0));
+    return each * (lasts * (stops / (1 - stops)) * this.need + (kind === "veil" && this.melee(g) ? 0.2 * Math.max(0, lasts - 1) : 0));
   }
   private fortify(f: Foe, name: string, slot: number): void {
     const { kind, rounds } = BUFFS[name]!;
@@ -1525,6 +1546,7 @@ export abstract class MonsterSide {
   private think(f: Foe, option: Option | null): boolean {
     const { kit, uses } = f;
     const attack = option ? option.average * 0.6 : 0;
+    this.weighNeed();
     let top = attack;
     let how: (() => void) | null = null;
     for (const k in kit.acts) {
@@ -1563,6 +1585,7 @@ export abstract class MonsterSide {
   private bestPick(f: Foe, list: Pick[]): Pick {
     let best = list[0]!;
     let top = -1;
+    this.weighNeed();
     const attacks = (f.def.melee ?? f.def.ranged)?.attacks ?? [];
     const plain = (this.melee(f)?.average ?? 0) * 0.6;
     for (const p of list) {

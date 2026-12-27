@@ -62,6 +62,7 @@ Dungeon simulator (a separate app in `simulator/`): built, with base characters 
 - `npm run sim`: 10,000 campaigns, about a minute, and `simulator/results/report.html`.
 - `npm run -s sim -- outliers`: monsters, classes, parties and spells that stand out. Use this first when David asks what is off. Add `--changes file.json` to try a different version of a monster (`simulator/changes/` has examples). The Monster Manual is David's: suggest changes, do not edit `simulator/data/monsters.json` by hand.
 - `npm run -s sim -- replay --seed N`: the log of one campaign.
+- `npm run sim:night`: 8 hours unattended, saved as it goes and added to the last night; `simulator/results/night/night.html` lists only what is certain. See the README for `--hours` and `--cores`.
 - `npm run sim:check` before committing changes to it, or to `src/rules` and `src/engine`, which it shares.
 
 - Stack: TypeScript, Vite, Preact; Tauri 2 desktop shell in `src-tauri/`.

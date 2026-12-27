@@ -8,7 +8,7 @@ import { MONSTERS } from "./monsters";
 import { SPELLS, spellByName } from "./spells";
 
 /** Fights, parties wiped out, parties that ran, and characters lost by parties that were not wiped out. */
-type Count = [fights: number, wiped: number, fled: number, deaths: number];
+export type Count = [fights: number, wiped: number, fled: number, deaths: number];
 type Table = Map<string, Count>;
 /** follower: by the followers of a boss. first: wiped here means before the party's first turn. */
 export interface Tables { monster: Table; follower: Table; first: Table; fighter: Table; party: Table; spell: Table }
@@ -43,10 +43,10 @@ export function note(t: Tables, { level, e, hp, outcome, acted, deaths, party }:
   }
 }
 
-interface Found { name: string; seen: Count; expected: Count }
+export interface Found { name: string; seen: Count; expected: Count }
 const zero = (): Count => [0, 0, 0, 0];
 /** What happened to each thing, and what would have if it were like the others in the same situations. */
-function compare(t: Table): Found[] {
+export function compare(t: Table): Found[] {
   const base = new Map<string, Count>();
   const cut = (key: string) => key.lastIndexOf("|");
   for (const [key, v] of t) bump(base, key.slice(0, cut(key)), v);
@@ -106,8 +106,11 @@ const times = (f: Found, i: number) => f.seen[i]! / Math.max(0.5, f.expected[i]!
 /** How sure it is: about 2 is a hint, 4 or more is not luck. */
 const sure = (f: Found, i: number) => (f.seen[i]! - f.expected[i]!) / Math.sqrt(f.expected[i]! + 1);
 const x = (n: number) => `x${n.toFixed(1)}`;
-const share = (f: Found, i: number) => `${((100 * f.seen[i]!) / f.seen[0]).toFixed(1)}%`;
-const table = (head: string[], rows: (string | number)[][]) => [`| ${head.join(" | ")} |`, `|${head.map(() => "---").join("|")}|`, ...rows.map((r) => `| ${r.join(" | ")} |`)].join("\n");
+export const share = (f: Found, i: number) => `${((100 * f.seen[i]!) / f.seen[0]).toFixed(1)}%`;
+export const table = (head: string[], rows: (string | number)[][]) => [`| ${head.join(" | ")} |`, `|${head.map(() => "---").join("|")}|`, ...rows.map((r) => `| ${r.join(" | ")} |`)].join("\n");
+
+/** Parties of four with each class, against those without it. */
+export const classParties = (t: Table): Found[] => against(t, (key) => { const p = key.split("|"); const has = p.pop() === "with"; const name = p.pop()!; return [{ where: p.join("|"), name, has }]; });
 
 export function describe(t: Tables, total: number): string {
   const dl = new Map(MONSTERS.map((m) => [m.name, m.dl]));
@@ -138,7 +141,7 @@ export function describe(t: Tables, total: number): string {
   out.push("## Monsters that are weak for their place", table(["Monster", "DL", "Fights", "Wiped or ran", "Against others"], enough.filter((f) => f.expected[1] + f.expected[2] >= 30).sort((a, b) => soft(a) - soft(b)).slice(0, 15).map((f) => [f.name, dl.get(f.name)!, f.seen[0], `${((100 * (f.seen[1] + f.seen[2])) / f.seen[0]).toFixed(1)}%`, x(soft(f))])));
   const fighters = compare(t.fighter).filter((f) => f.seen[0] >= 1000).sort((a, b) => times(b, 3) - times(a, 3));
   out.push("## Who dies", "Characters of each class against the others in the same fights. Wiped: how often their party is.", table(["Class", "Fights", "Dead per 100 fights", "Against others", "Party wiped, against others"], fighters.map((f) => [f.name, f.seen[0], ((100 * f.seen[3]) / f.seen[0]).toFixed(1), x(times(f, 3)), `x${times(f, 1).toFixed(2)}`])));
-  const parties = against(t.party, (key) => { const p = key.split("|"); const has = p.pop() === "with"; const name = p.pop()!; return [{ where: p.join("|"), name, has }]; });
+  const parties = classParties(t.party);
   out.push("## Parties of four with a class, against those without it", table(["Class", "Wiped", "Ran", "Dead"], parties.sort((a, b) => times(a, 1) - times(b, 1)).map((f) => [f.name, ...[1, 2, 3].map((i) => `x${times(f, i).toFixed(2)}`)])));
   // Each spell against characters of the same class and level who did not have it ready.
   const ready = compareReady(t.spell).filter((f) => f.expected[1] >= 40 && Math.abs(sure(f, 1)) >= 2.5).sort((a, b) => times(a, 1) - times(b, 1));
@@ -147,7 +150,7 @@ export function describe(t: Tables, total: number): string {
   out.push("## Spells that go with parties dying", spells(ready.filter((f) => times(f, 1) > 1).reverse().slice(0, 10)));
   return `${out.join("\n\n")}\n`;
 }
-function compareReady(t: Table): Found[] {
+export function compareReady(t: Table): Found[] {
   const out = new Map<string, Found>();
   for (const [key, v] of t) {
     const i = key.lastIndexOf("|");

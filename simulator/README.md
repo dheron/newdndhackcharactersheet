@@ -35,12 +35,21 @@ npm run sim -- --party fighter-great,cleric-war,thief-sniper,wizard-blaster
 npm run -s sim -- replay --seed 3335             the full log of one campaign
 npm run -s sim -- outliers                       monsters, classes, parties and spells that stand out
 npm run -s sim -- outliers --changes my.json     the same, with changes to monsters
+npm run sim:night                                8 hours, saved as it goes, with a report of what is certain
 npm run sim:check                                type check and tests
 ```
 
 The report is written to `simulator/results/report.html`, and every failed campaign to `failures.jsonl` beside it. A replay needs the same `--style`, `--party`, `--start-level` and `--retreat` as the run it came from. A change to the code or data can change what a seed does.
 
 **Outliers** compares each thing with others in the same situation (dungeon level, kind of fight, place on the worksheet's row, hit points and number of characters), and writes `simulator/results/outliers.md`. A run of 10,000 campaigns is enough for the common monsters.
+
+**Overnight** (`npm run sim:night`, or `node simulator/dist/cli.mjs night --hours 6 --cores 6` after `npm run sim:build`) runs batches of 2,000 campaigns until the time is up.
+
+- Every finished batch is saved in `simulator/results/night`. After a restart, or on the next night, the same command carries on and adds to it with new campaigns.
+- Ctrl+C stops it, keeps every finished batch and writes the report. `--hours 0` only writes the report.
+- Open `simulator/results/night/night.html`. It gives a range for each figure and lists what stands out only if it holds up in at least 9 of 10 separate parts of the campaigns. What may be odd but is still too rare to be sure is listed apart.
+- After a change to the code, the monsters, the options or `--batch`, the old results move to a `before-...` folder inside it and the count starts again, so different versions are never mixed.
+- Turn off sleep and pause updates on the computer first. Do not run two at once in the same folder: give the second its own `--out`.
 
 **Changes** tries a different version of a monster without touching the data. The file names monsters, with new values for anything in `data/monsters.json` (`dl`, `ac`, `hp`, `saves`, `options` and so on), and under `abilities` anything in `src/abilities.ts`:
 
