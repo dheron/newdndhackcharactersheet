@@ -229,7 +229,7 @@ Back line. Control and healing.
 | :---- | :---- |
 | 1 | Sleep, Cure Wounds, Faerie Fire, Dissonant Whispers, Tasha's Hideous Laughter, Magic Missile, Command |
 | 2 | Hold Person, Shatter, Mirror Image, Web |
-| 3 | Hypnotic Pattern, Slow, Haste, Fear |
+| 3 | Hypnotic Pattern, Fly, Slow, Haste, Fear |
 | 4 | Confusion, Greater Invisibility, Phantasmal Killer |
 | 5 | Synaptic Static, Hold Monster, Animate Objects |
 | 6 | Otto's Irresistible Dance, Mass Suggestion |
@@ -279,7 +279,7 @@ Back line. Damage first.
 | :---- | :---- |
 | 1 | Sleep, Mage Armor, Magic Missile, Shield, Burning Hands, Chromatic Orb, Thunderwave, Detect Magic |
 | 2 | Scorching Ray, Mirror Image, Web, Misty Step |
-| 3 | Fireball, Haste, Lightning Bolt, Counterspell |
+| 3 | Fireball, Fly, Haste, Lightning Bolt, Counterspell |
 | 4 | Vitriolic Sphere, Ice Storm, Greater Invisibility |
 | 5 | Cone of Cold, Immolation, Hold Monster |
 | 6 | Chain Lightning, Disintegrate, Globe of Invulnerability |
@@ -299,7 +299,7 @@ Back line. Takes enemies out of the fight.
 | :---- | :---- |
 | 1 | Sleep, Mage Armor, Grease, Shield, Tasha's Hideous Laughter, Magic Missile, Color Spray, Detect Magic |
 | 2 | Web, Hold Person, Mirror Image, Blindness/Deafness |
-| 3 | Hypnotic Pattern, Slow, Haste, Fear |
+| 3 | Hypnotic Pattern, Fly, Slow, Haste, Fear |
 | 4 | Confusion, Polymorph, Evard's Black Tentacles |
 | 5 | Hold Monster, Wall of Force, Bigby's Hand |
 | 6 | Otto's Irresistible Dance, Mass Suggestion, Flesh to Stone |

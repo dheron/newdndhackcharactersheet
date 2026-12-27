@@ -156,6 +156,14 @@ export class Character {
   displaces = false;
   blinks = false;
   unseen = false;
+  /** How many an item of flying carries, 0 without one. */
+  flies = 0;
+  /** Under a Fly spell. */
+  flying = false;
+  /** Riding along on someone's Carpet of Flying. */
+  carried = false;
+  /** It has made a melee attack since its last turn began, so monsters on the ground can reach it in the air. */
+  closed = false;
   daggers: Weapon | null = null;
   /** Displaced, until a hit this round. */
   veiled = false;
@@ -371,7 +379,7 @@ function protect(c: Character): void {
     c.soak[type] = Math.min(c.soak[type] ?? 1, share);
   };
   c.hellfire = c.missiles = c.catches = c.displaces = c.blinks = c.unseen = false;
-  c.proof = c.checks = c.regrows = 0;
+  c.proof = c.checks = c.regrows = c.flies = 0;
   c.charm = {};
   for (const { device, gem } of c.things) {
     if (device.resists) add(device.resists, 0.5);
@@ -385,6 +393,7 @@ function protect(c: Character): void {
     c.displaces ||= !!device.displaces;
     c.blinks ||= !!device.blinks;
     c.unseen ||= !!device.unseen;
+    c.flies = Math.max(c.flies, device.flies ?? 0);
     if (device.hellfire) c.hellfire = true;
     for (const k of ["fire", "poison", "cold"] as const) if (device[k]) c.charm[k] = (c.charm[k] ?? 0) + device[k]!;
   }
@@ -940,6 +949,8 @@ function suitsThing(c: Character, d: Device): number {
   }
   if (d.bare) return c.armour || c.shield ? 0 : near;
   if (d.bows) return /Bow$/.test(c.main.name) ? 1 + c.attacks : 0;
+  // Out of reach in the air is for whoever stands back and shoots or casts, the weakest first (David).
+  if (d.flies) return c.front || !(c.caster || c.main.ranged) ? 0 : 1 + 100 / c.maxHp;
   if (d.camp || d.regrows || d.saves || d.checks || d.ac || d.proof || d.gem || d.cold || d.missiles || d.catches || d.evades || d.displaces || d.blinks || d.unseen || d.cushions)
     return near + (d.evades && c.evasion ? -near : 0) + (d.regrows ? c.maxHp / 100 : 0);
   const s = d.powers.length === 1 ? CASTS[d.powers[0]!.cast]! : null;

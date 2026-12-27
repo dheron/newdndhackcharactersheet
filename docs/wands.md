@@ -16,7 +16,7 @@ David, 2026-12-25: give the base wands, those that copy a single spell, a rarity
 - The list has level 6 spells, but the wands tab has no "Wand - level 6 spell" and no rarity for one. It is Very Rare D for now, the next step up.
 - A wand of Counterspell works as a reaction, once a round, for a charge.
 - The seven wands the sheet names (Fire, Frost, Web and so on) are as before.
-- 25 of the spells do nothing in the simulator, such as Fly and Knock. Those wands are found but not used.
+- 24 of the spells do nothing in the simulator, such as Knock and Darkvision. Those wands are found but not used.
 
 ## Proposed rarities
 

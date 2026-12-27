@@ -4,10 +4,10 @@ import { GLOBE_STOPS, ABILITIES, C, HEX_NAMES, type Effect } from "./abilities";
 import { CALM, F, FAR, FLACCID, IDLE, OUTSIDERS, MAMMALS, gripNames, type Control, type Grip, type Guard } from "./control";
 import { canPoint, bookFor, levelIn, burnDie, ownAttack, wearWeapon, type Character, type Running, type Weapon } from "./character";
 import { LIMP, OUT, PINNED, SHAKY, check, clear, cure, mends, reachable, release, save } from "./conditions";
-import { MonsterSide, SHIELD, levelOf, sourceOf, type Foe, type Log } from "./foes";
+import { MonsterSide, SHIELD, levelOf, sourceOf, type Foe, type Log, share } from "./foes";
 import { beheads, type Found, type Gear } from "./magic";
 import { MONSTERS, type Monster } from "./monsters";
-import { ENERGIES, OUTLANDISH, TAINTS, UNNATURAL, VEILS, W, defence, lapse, mageGain, reveal, shelter, type Ward } from "./protect";
+import { ENERGIES, OUTLANDISH, TAINTS, FLY, UNNATURAL, VEILS, W, aloft, defence, lapse, mageGain, reveal, shelter, type Ward } from "./protect";
 import { disarm, disguise, honedBy, settleArms, type Arm, type Boon } from "./arms";
 import { SUMMONS, conjure, leavesBody } from "./summons";
 import { potionHeals } from "./crafting";
@@ -130,6 +130,7 @@ export class Fight extends MonsterSide {
       c.casting = -1;
       c.countered = 0;
       c.near = null;
+      c.closed = c.carried = false;
       c.running.length = 0;
       c.parry = c.shieldUp = 0;
       c.temp = c.life;
@@ -145,6 +146,12 @@ export class Fight extends MonsterSide {
       c.startHp = c.hp;
       c.veiled = c.displaces;
       if (!c.pet) stats.build.fights[c.buildId]!++;
+    }
+    // A carpet takes two more from the back line along.
+    for (const c of party) for (let seats = c.front || c.shape || c.hp <= 0 ? 0 : c.flies - 1; seats > 0; seats--) {
+      const t = party.find((x) => !x.front && !x.pet && x.hp > 0 && !aloft(x));
+      if (!t) break;
+      t.carried = true;
     }
     this.cushioned = party.some((c) => c.things.some((t) => t.device.cushions));
     this.feral = party.some((c) => c.pet?.wild);
@@ -203,7 +210,7 @@ export class Fight extends MonsterSide {
       if (this.prayer > 0) this.prayer--;
       if (this.globe && --this.globe.left <= 0) this.globe = null;
       for (const c of party) {
-        if (c.wards) lapse(c, (w) => (w.ends === 0 || !!w.proof) && --w.left <= 0);
+        if (c.on.length) lapse(c, (w) => (w.ends === 0 || !!w.proof) && --w.left <= 0);
         if (c.boons.length) disarm(c, (b) => b.ends === 0 && --b.left <= 0);
       }
       if (this.beaten()) return "won";
@@ -506,7 +513,7 @@ export class Fight extends MonsterSide {
       if (c.hp <= 0) continue;
       // Monsters that got past the front line stand next to the back line.
       const engaged = !c.front && this.foes.some((f, i) => i < this.n && this.beside(f, c));
-      c.dodges = false;
+      c.dodges = c.closed = false;
       if (c.songs > 0) this.sing(c);
       c.crowded = engaged || (c.front && this.standingFoes(false) > 0);
       // Spells already running strike again, some of them for free.
@@ -684,6 +691,7 @@ export class Fight extends MonsterSide {
   private strike(c: Character, f: Foe, w: Weapon, hampered: boolean, stats: Stats, log: Log): void {
     const dice = this.dice;
     if (!w.ranged) c.near = f;
+    if (!w.ranged && !(w.item?.gear.hurls && !c.crowded)) c.closed = true;
     const { kit } = f;
     if (kit.redirect && this.canReact(f)) {
       for (let i = 0; i < this.n; i++) {
@@ -1210,7 +1218,12 @@ export class Fight extends MonsterSide {
         if (!list.length && foes > 0) list = own(this.controlChoices(c, foes === 1 ? null : false, high));
         if (!list.length && foes >= 2) list = own(wide);
         // Then a protection spell, in the first two rounds, if the enemy is dangerous and will not fall to an attack spell. One to a fight.
-        if (!list.length && this.rounds <= 2 && c.tough.length > 0 && !c.guarded && this.serious(foes, standing)) list = [...this.guardChoices(c), ...this.summonChoices(c)];
+        if (!list.length && this.rounds <= 2 && c.tough.length > 0 && !c.guarded && this.serious(foes, standing)) {
+          const guards = this.guardChoices(c);
+          const fly = guards.filter((id) => SPELLS[id]!.name === "Fly");
+          // More of them than fit around the front line will come for the back line.
+          list = fly.length && this.walkers() > this.party.filter((t) => t.front && t.hp > 0 && !(t.state & OUT)).length ? fly : [...guards, ...this.summonChoices(c)];
+        }
         if (!list.length) list = own(foes > 0 ? [...narrow, ...this.armChoices(c)] : narrow);
         // A last enemy is still worth an area spell when nothing else is ready.
         if (!list.length && foes <= 1) list = own(wide);
@@ -1595,7 +1608,9 @@ export class Fight extends MonsterSide {
       const k = SPELLS[p.cast]!.shelter;
       if (!k || c.wards & k.state || (best && best.level >= p.level)) continue;
       const near = c.front || c.crowded;
-      if (k.state === W.HASTE || k.state === W.UNSEEN || k.state === W.SIGHT ? !c.front && c.caster : !near && k.state !== W.ENERGY && k.state !== W.FREE && !(early && k.state === W.MAGE)) continue;
+      if (SPELLS[p.cast]!.name === "Fly") {
+        if (near || aloft(c) || !(c.caster || c.main.ranged)) continue;
+      } else if (k.state === W.HASTE || k.state === W.UNSEEN || k.state === W.SIGHT ? !c.front && c.caster : !near && k.state !== W.ENERGY && k.state !== W.FREE && !(early && k.state === W.MAGE)) continue;
       if (!this.apt(c, SPELLS[p.cast]!, p.level)) continue;
       if ((k.state === W.MAGE && mageGain(c) < 2) || (k.state === W.BARK && defence(c) > 14) || (k.state === W.HOLY && !odd)) continue;
       best = p;
@@ -1843,6 +1858,15 @@ export class Fight extends MonsterSide {
     const type = k.state !== W.ENERGY ? undefined : s.name === "Primordial Ward" ? "four" as const : ENERGIES.find((t) => this.danger().types.has(t));
     return { state: k.state, id, by, ends: hours && this.hour + hours, left: k.when === "before" ? Infinity : k.lasts, ...(type ? { type } : {}) };
   }
+  /** Enemies that fight in melee and cannot fly, as the number of characters they fill the room around. */
+  private walkers(): number {
+    let n = 0;
+    for (let i = 0; i < this.n; i++) {
+      const f = this.foes[i]!;
+      if (f.hp > 0 && f.def.melee && !f.def.fly && !f.back && !(f.state & (F.GONE | CALM))) n += share(f);
+    }
+    return n;
+  }
   /** Would this spell do anything against these enemies? */
   private apt(c: Character, s: Spell, slot: number): boolean {
     const t = this.danger();
@@ -1861,6 +1885,7 @@ export class Fight extends MonsterSide {
       case "Shapechange": return !c.shape;
       case "Dispel Evil and Good": return this.foes.some((f, i) => i < this.n && f.hp > 0 && OUTLANDISH.includes(f.def.type));
       case "Mislead": return !c.unseen;
+      case "Fly": return this.walkers() > 0;
       default: return true;
     }
   }
@@ -1870,6 +1895,9 @@ export class Fight extends MonsterSide {
     const k = s.shelter!;
     if (!this.apt(c, s, slot)) return [];
     if (s.name === "Aura of Life" && c.wards & k.state) return [];
+    // Fly is for whoever shoots or casts from the back line and is not in melee yet, the weakest first (David).
+    if (k.state === FLY && s.name === "Fly")
+      return this.party.filter((t) => t.hp > 0 && !t.pet && !t.shape && !t.front && !t.crowded && !aloft(t) && (t.caster || t.main.ranged) && !(t.state & (C.GONE | C.SWALLOWED))).sort((a, b) => a.hp - b.hp).slice(0, 1 + slot - s.level);
     const free = (t: Character) => t.hp > 0 && !t.pet && !(t.wards & k.state) && !(t.state & (C.GONE | C.SWALLOWED));
     if (k.state === W.HOLY && !this.foes.some((f, i) => i < this.n && f.hp > 0 && UNNATURAL.includes(f.def.type))) return [];
     if (k.state === W.HIDDEN && k.who === "self") return free(c) && c.backstab > 1 && !c.unseen && !(c.wards & W.UNSEEN) ? [c] : [];
@@ -2117,7 +2145,7 @@ export class Fight extends MonsterSide {
         targets.sort((a, b) => a.hp - b.hp);
         targets = targets.filter((f) => (hp -= f.hp) >= 0 || (hp = -1) > 0);
       }
-    } else for (let n = Math.max(1, s.picks + s.upPicks * above); targets.length < n; ) {
+    } else for (let n = Math.max(1, s.picks + Math.floor(s.upPicks * above)); targets.length < n; ) {
       const f = this.controlTarget(c, s, slot, targets);
       if (!f) break;
       targets.push(f);
@@ -2447,6 +2475,7 @@ export class Fight extends MonsterSide {
   private launch(c: Character, id: number, slot: number, stats: Stats, log: Log, again: Running | null, started: Running | null = null): void {
     const s = SPELLS[id]!;
     const above = slot - s.level;
+    if (s.attack === "melee") c.closed = true;
     if (again && s.again!.auto) {
       this.harm(c, again.target!, id, s.again!.parts ?? s.parts, s.again!.parts ? 0 : above, 1, false, stats, log);
       return;
@@ -2464,7 +2493,7 @@ export class Fight extends MonsterSide {
       // Extra meteors come from more volleys, not from more in each volley.
       let targets = [main];
       if (s.picks > 1) {
-        for (let next = this.spellTarget(s, slot, targets); next && targets.length < s.picks + s.upPicks * above && this.near(next, main); next = this.spellTarget(s, slot, targets)) targets.push(next);
+        for (let next = this.spellTarget(s, slot, targets); next && targets.length < s.picks + Math.floor(s.upPicks * above) && this.near(next, main); next = this.spellTarget(s, slot, targets)) targets.push(next);
       } else if (s.area && !(again && s.burst)) {
         targets = this.caught(main, (f) => this.near(f, main));
       }
@@ -2834,13 +2863,17 @@ export function slotFor(c: Character, s: Spell, high: boolean): number {
   const { slots } = bookFor(c, s);
   const grows = high && (s.upRays > 0 || s.upPicks > 0 || !!s.control?.pool || s.parts.some((p) => p.up > 0) || !!s.heal?.up || !!s.heal?.upFlat || !!s.again?.upUses || !!s.burst || !!s.lasts?.parts.some((p) => p.up > 0));
   if (grows) {
-    for (let l = slots.length; l >= s.level; l--) if (slots[l - 1]! > 0) return l;
+    for (let l = slots.length; l >= s.level; l--) if (slots[l - 1]! > 0) {
+      // A spell that grows only every second level goes from the lowest slot that does as much.
+      if (s.upPicks > 0 && s.upPicks < 1) for (let k = s.level; k < l; k++) if (slots[k - 1]! > 0 && Math.floor(s.upPicks * (k - s.level)) === Math.floor(s.upPicks * (l - s.level))) return k;
+      return l;
+    }
   } else for (let l = s.level; l <= slots.length; l++) if (slots[l - 1]! > 0) return l;
   return c.copies.includes(s) ? s.level : 0;
 }
 
 /** Protection against something in particular, which a scout can see coming. */
-const ANSWERS = new Set(["Protection from Evil and Good", "Protection from Poison", "Intellect Fortress", "Protection from Energy", "Primordial Ward", "Protection from Normal Missiles", "Aura of Purity", "Freedom of Movement", "Circle of Power", "Dispel Evil and Good"]);
+const ANSWERS = new Set(["Protection from Evil and Good", "Protection from Poison", "Intellect Fortress", "Protection from Energy", "Primordial Ward", "Protection from Normal Missiles", "Aura of Purity", "Freedom of Movement", "Circle of Power", "Dispel Evil and Good", "Fly"]);
 /** How many of the others an area takes in, on average. */
 const alsoHit = (others: number) => (others > 0 ? 1 + SETTINGS.areaHits * (others - 1) : 0);
 

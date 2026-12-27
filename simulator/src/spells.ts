@@ -2,7 +2,7 @@
 // There is no map, so areas follow David's rule: the most dangerous enemy, and a 50% chance for each other one.
 import { F, type Control, type Guard } from "./control";
 import type { Arm } from "./arms";
-import { W, type Shelter } from "./protect";
+import { FLY, W, type Shelter } from "./protect";
 import type { Dice } from "./rng";
 import { spells } from "../../src/rules";
 
@@ -20,6 +20,7 @@ export interface Spell {
   area: boolean;
   /** Separate enemies the caster picks (Chain Lightning, Steel Wind Strike), and more for each higher slot. */
   picks: number;
+  /** More creatures for each slot level above its own: a half is one more for every two. */
   upPicks: number;
   attack: "ranged" | "melee" | null;
   /** A melee spell attack made by something the caster sends, so it reaches anyone. */
@@ -214,6 +215,8 @@ const control = (name: string, level: number, save: SaveKind | null, k: Hold, ov
 const wide: Over = { area: true };
 /** One creature, and one more for each higher slot. */
 const more: Over = { picks: 1, upPicks: 1 };
+/** One creature, and one more for every two slot levels (David, 2026-12-27). */
+const fewer: Over = { picks: 1, upPicks: 0.5 };
 const breathless = ["Undead", "Construct", "Elemental"];
 const human = ["Humanoid"];
 const charmed = { state: F.CHARMED, tags: ["charm"] as Guard[], wary: true, rounds: HOURS };
@@ -239,7 +242,7 @@ control("Blindness/Deafness", 2, "spell", { state: F.BLINDED, tags: ["blinded"] 
 spell("Calm Emotions", 2, { use: "control", special: "calm", missing: "making enemies indifferent, which ends as soon as one of them is hurt" });
 control("Charm Person or Mammal", 2, "spell", { ...charmed, only: human, mammals: true }, more);
 control("Crown of Madness", 2, "spell", { state: F.DOMINATED, tags: ["charm"], only: human, rounds: 1, maintain: true }, { again: { action: true } });
-control("Hold Person", 2, "death", { state: F.PARALYZED, tags: ["paralysis"], only: human }, more);
+control("Hold Person", 2, "death", { state: F.PARALYZED, tags: ["paralysis"], only: human }, fewer);
 control("Levitate", 2, "spell", { state: F.ALOFT, rounds: TEN_MINUTES, maxSize: 2 }, { missing: "weight: Medium and smaller creatures are taken to weigh 500 lb or less" });
 control("Pyrotechnics", 2, "spell", { state: F.BLINDED, tags: ["blinded"], rounds: 1 }, { ...wide, missing: "smoke; the party is taken to carry a flame" });
 control("Ray of Enfeeblement", 2, "spell", { state: F.ENFEEBLED });
@@ -273,7 +276,7 @@ control("Watery Sphere", 4, "spell", { ...pinned, maxSize: 2, most: 4 }, { ...wi
 spell("Antilife Shell", 5, { use: "control", special: "shell", missing: "being cast by someone in the front line" });
 spell("Control Winds", 5, { use: "control", special: "wind", missing: "Downdraft and Updraft" });
 control("Dominate Person", 5, "spell", { ...ruled, only: human });
-control("Hold Monster", 5, "death", { state: F.PARALYZED, tags: ["paralysis"] }, { ...more, noEffect: ["Undead"] });
+control("Hold Monster", 5, "death", { state: F.PARALYZED, tags: ["paralysis"] }, { ...fewer, noEffect: ["Undead"] });
 control("Telekinesis", 5, "spell", { state: F.RESTRAINED | F.AWAY, ...pinned, rounds: 1, maxSize: 4 }, { again: { action: true, uses: 99 }, missing: "moving objects" });
 control("Transmute Rock", 5, "spell", { ...pinned, rounds: HOURS }, { ...wide, holds: "ACTION", missing: "every use but mud on the ground, and saves on later turns" });
 control("Wall of Force", 5, null, { state: F.GONE, rounds: TEN_MINUTES }, { ...wide, missing: "every shape but a dome over enemies" });
@@ -316,6 +319,7 @@ guard("Contingency", 6, 0, { when: "react", lasts: 240, who: "self", gold: 1500 
 guard("Time Stop", 9, 0, { who: "self" }, "using the turns for anything but protection and summoning");
 guard("Blur", 2, W.BLUR, { who: "self" });
 guard("Mirror Image", 2, W.IMAGES, { who: "self" });
+guard("Fly", 3, FLY, { lasts: TEN_MINUTES, up: 1 }, "ceilings, which have no height, and falling when it ends");
 guard("Haste", 3, W.HASTE, {}, "every use of the extra action but an attack, and the turn lost at the end");
 guard("Prayer", 3, W.PRAYER, { n: 99 });
 guard("Death Ward", 4, W.DEATH, { when: "before", lasts: 8 });
@@ -395,7 +399,7 @@ export const NOT_USED: Record<string, string> = {
 /** Protection spells that do nothing here, and why. */
 const MAP = "moves the caster, and there is no map";
 export const NOT_YET: Record<string, string> = {
-  "Misty Step": MAP, "Dimension Door": MAP, "Far Step": MAP, Fly: MAP,
+  "Misty Step": MAP, "Dimension Door": MAP, "Far Step": MAP,
   "Magic Circle": "takes a minute to cast, and needs a map",
   Sanctuary: "ends when the one it protects fights back, and everyone here does",
   "Mass Invisibility": "a 7th level slot for one attack each with advantage: a caster who has one has better uses for it",

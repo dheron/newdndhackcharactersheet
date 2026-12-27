@@ -61,7 +61,7 @@ export function chooseForm(level: number, uses: number, dice: Dice): { form: Mon
 /** What a Druid's own body and gear had, put away while it is transformed. */
 const PUT_AWAY = ["hp", "maxHp", "ac", "saves", "scores", "ready", "things", "main", "melee", "off", "dancer", "opener", "pack", "attacks", "cleaveDl", "backstab", "critDice", "explode", "soak", "solid",
   "spellguard", "metal", "armour", "shield", "worn", "hellfire", "front", "turnAs", "charm", "ward", "small", "favoured", "maxLost", "aid", "feast",
-  "proof", "missiles", "catches", "regrows", "displaces", "blinks", "unseen", "daggers", "checks"] as const;
+  "proof", "missiles", "catches", "regrows", "displaces", "blinks", "unseen", "flies", "daggers", "checks"] as const;
 type Own = Pick<Character, (typeof PUT_AWAY)[number]>;
 export interface Shape { form: Monster; own: Own; claws: { weapon: Weapon; count: number }[]; proof: number; /** What it does once: its charge, and its roar or whirlwind. */ rushed: boolean; acted: boolean }
 
@@ -105,7 +105,7 @@ export function transform(c: Character, form: Monster): void {
     soak: Object.keys(soak).length ? soak : null, solid: false, spellguard: false, metal: false, armour: null, shield: false, worn: NOTHING, hellfire: false, front: true, turnAs: 0, charm: {}, ward: {}, small: form.size <= 1, favoured: "", maxLost: 0, aid: 0, feast: 0,
     // Its gear is part of the beast now and does nothing.
     dodges: false, aided: false,
-    proof: 0, missiles: false, catches: false, regrows: 0, displaces: false, blinks: false, unseen: false, daggers: null, checks: 0,
+    proof: 0, missiles: false, catches: false, regrows: 0, displaces: false, blinks: false, unseen: false, flies: 0, daggers: null, checks: 0,
   });
 }
 /** Back to its own body, with the hit points it had. What was done to the beast's body stays with the beast. */

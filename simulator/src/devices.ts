@@ -66,6 +66,8 @@ export interface Device {
   displaces?: boolean;
   blinks?: boolean;
   unseen?: boolean;
+  /** Flies all the time, with this many riders. */
+  flies?: number;
   /** Daggers it can throw as an action. */
   daggers?: number;
   /** One damage type, picked when it is found: half damage and +2 to saves. Or an elemental, which obeys. */
@@ -160,6 +162,10 @@ always("Bracer of Flying Daggers", "Very Rare D", "hands", { daggers: 3 });
 always("Ring of Regeneration", "Very Rare E", "ring", { regrows: 1 });
 always("Ring of Elemental Command", "Legendary A", "ring", { gem: "elemental" });
 always("Ring of Blinking", "Legendary D", "ring", { blinks: true });
+always("Winged Boots", "Very Rare C", "feet", { flies: 1, missing: "the 4 hours, which no day of fights uses up" });
+always("Broom of Flying", "Very Rare E", "held", { flies: 1, missing: "the 200 lbs. it can carry" });
+always("Wings of Flying", "Very Rare E", "back", { flies: 1 });
+always("Carpet of Flying", "Very Rare E", "held", { flies: 3 });
 always("Cloak of Invisibility", "Legendary E", "back", { unseen: true });
 add("Ring of Invisibility", "Legendary C", "ring", 0, "none", [[veil(), 2, 0]]);
 add("Dust of Disappearance", "Rare A", "held", 1, "none", [[veil(true), 2, 1]], { once: true });
@@ -289,7 +295,8 @@ export const NOT_BUILT: Record<string, string> = {
   "Ring of Telekinesis": "only moves objects",
   "Ring of Three Wishes": "a wish can do anything",
   "Ring of Djinni Summoning": "the Monster Manual has no djinni",
-  ...Object.fromEntries(["Broom of Flying", "Wings of Flying", "Carpet of Flying", "Winged Boots", "Boots of Levitation", "Cloak of the Bat"].map((n) => [n, "flight does nothing without a map"])),
+  "Boots of Levitation": "waiting for David: does levitating keep out of reach, as flying does",
+  "Cloak of the Bat": "waiting for David: it flies only in dim light or dark, and the party carries light",
   ...Object.fromEntries(["Boots of Speed", "Boots of Striding and Springing", "Ring of Jumping", "Slippers of Climbing", "Gloves of Swimming and Climbing", "Bracers of Brachiation", "Claws of the Umber Hulk", "Mammoth Boots", "Rope of Climbing", "Ring of Swimming", "Cloak of the Manta Ray", "Ring of Water Walking", "Ring of Feather Falling"].map((n) => [n, "movement does nothing without a map"])),
   ...Object.fromEntries(["Quiver of Ehlonna", "Sending Stones", "Ring of Sustenance", "Amulet of Proof Against Detection and Location", "Goggles of Night", "Lantern of Revealing", "Gloves of Thievery", "Cloak of Elvenkind", "Ring of Chameleon Power"].map((n) => [n, "no use in a fight"])),
   "Sphere Of Annihilation": "destroys whatever it touches, with no rule for hitting or for losing control",
@@ -315,7 +322,7 @@ export interface Potion { id: number; name: string; level: number; cast: number 
 /** Spells for one creature (Potion Making) that do something for whoever drinks them in a fight. */
 export const POTIONS: Potion[] = [
   "Cure Wounds", "False Life", "Heroism", "Mage Armor", "Protection from Evil and Good", "Shield of Faith",
-  "Barkskin", "Blur", "Lesser Restoration", "Mirror Image", "Haste", "Death Ward", "Fire Shield", "Greater Invisibility", "Stoneskin", "Heal", "Regenerate", "Foresight", "Protection from Energy", "Freedom of Movement",
+  "Barkskin", "Blur", "Lesser Restoration", "Mirror Image", "Haste", "Death Ward", "Fire Shield", "Greater Invisibility", "Stoneskin", "Heal", "Regenerate", "Foresight", "Protection from Energy", "Freedom of Movement", "Fly",
 ].map((name, id) => {
   const over: Partial<Spell> = name === "Regenerate" ? { heal: { n: 4, s: 8, flat: 15, up: 0, upFlat: 0, all: false, full: false } } : {};
   return { id, name, level: SPELLS[spellByName.get(name)!]!.level, cast: from(name, over, { potion: true }) };

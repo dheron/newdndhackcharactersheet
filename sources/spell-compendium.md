@@ -528,7 +528,7 @@
 
 ### **Hold Person** \| 2nd • Enchantment \[1 min\] \[Wi 2, Cl 2, Ba 2\]
 
-**Cast:** 1 action • **Range:** 60 ft **Comp:** V, S, M (iron) One humanoid **(Death/Paralyze save)**: paralyzed, or no effect. *Higher: \+1 humanoid per slot above 2nd.*
+**Cast:** 1 action • **Range:** 60 ft **Comp:** V, S, M (iron) One humanoid **(Death/Paralyze save)**: paralyzed, or no effect. *Higher: \+1 humanoid per 2 slot levels above 2nd.*
 
 ### **Invisibility** \| 2nd • Illusion \[1 hr\] \[Wi 2, Ba 2\]
 
@@ -1216,7 +1216,7 @@
 
 ### **Hold Monster** \| 5th • Enchantment \[1 min\] \[Wi 5, Ba 5\]
 
-**Cast:** 1 action • **Range:** 90 ft **Comp:** V, S, M (small straight piece of iron) One creature other than undead **(Death/Paralyze save)**: paralyzed, or no effect. *Higher: \+1 creature per slot above 5th.*
+**Cast:** 1 action • **Range:** 90 ft **Comp:** V, S, M (small straight piece of iron) One creature other than undead **(Death/Paralyze save)**: paralyzed, or no effect. *Higher: \+1 creature per 2 slot levels above 5th.*
 
 ### **Holy Weapon** \| 5th • Evocation \[1 hr\] \[Cl 5, Pa 5\]
 

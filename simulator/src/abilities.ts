@@ -647,6 +647,7 @@ export const BUFFS: Record<string, { level: number; kind: BuffKind; who: "self" 
 export const GLOBE_STOPS = 5;
 
 /** Spells monsters cast that put a condition on characters, from the Spell Compendium. up: more targets for each higher slot. */
+/** up: more targets for each slot level above the spell's own. A half is one more for every two. */
 export interface Hex { level: number; reach: "one" | "two" | "three" | "all" | "sleep" | "word" | "holy"; up?: number; effect: Effect }
 export const HEXES: Record<string, Hex> = {
   Bane: { level: 1, reach: "three", up: 1, effect: e("spell", { ail: { state: C.BANED, rounds: MINUTE } }) },
@@ -658,7 +659,7 @@ export const HEXES: Record<string, Hex> = {
   Grease: { level: 1, reach: "two", effect: e("spell", { ail: PRONE }) },
   Sleep: { level: 1, reach: "sleep", up: 2, effect: { tag: "sleep", ail: { state: C.ASLEEP, rounds: MINUTE, fragile: true, shake: true } } },
   "Blindness/Deafness": { level: 2, reach: "one", up: 1, effect: e("spell", { ail: { state: C.BLINDED, rounds: MINUTE } }) },
-  "Hold Person": { level: 2, reach: "one", up: 1, effect: e("death", { ail: { state: C.PARALYZED, rounds: MINUTE } }) },
+  "Hold Person": { level: 2, reach: "one", up: 0.5, effect: e("death", { ail: { state: C.PARALYZED, rounds: MINUTE } }) },
   "Ray of Enfeeblement": { level: 2, reach: "one", effect: e("spell", { ail: { state: C.ENFEEBLED, rounds: MINUTE } }) },
   "Stinking Cloud": { level: 2, reach: "two", effect: e("spell", { tag: "poison", ail: { state: C.STALLED, rounds: 1 } }) },
   "Bestow Curse": { level: 3, reach: "one", effect: e("spell", { ail: { state: C.CURSED, rounds: MINUTE } }) },

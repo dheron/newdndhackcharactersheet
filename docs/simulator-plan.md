@@ -245,7 +245,7 @@ Claude's assumptions, waiting for David:
 
 - **When they use them:** monsters with Intelligence 9 or more weigh every choice (David, 2026-12-26: monsters need to be smart). They compare attacks, abilities, spells at every slot, healing and protection by the damage each is worth, and count a character out of the fight as damage they will not take. The 9 is Claude's number, the same as for whom they attack. They are taken to judge a character's saves and AC well, with 10% guesswork, or 25% below Intelligence 13. Holding the party off is worth less to a monster that is winning anyway, and after 4 rounds it goes by the damage it has really taken (Claude's numbers). Without this a Balor cast Fear for hundreds of rounds and hardly ever used its sword. Other monsters use abilities with a recharge or a daily limit as soon as they can do something, and pick the rest at random against their attacks.
 - **A killed caster's ongoing spells end** (David): on characters, enemies and allies, with the creatures it called. What a spell with no duration did stays. A caster at 0 hit points who is not dead keeps its spells going.
-- **Spells:** clever monsters take the spell, slot and single target worth the most. An area still takes in two characters at random (David). Hold Person takes more targets from a higher slot. Others go from the highest slot down, picking at random. Monsters announce spells and can lose them, like characters.
+- **Spells:** clever monsters take the spell, slot and single target worth the most. An area still takes in two characters at random (David). Hold Person and Hold Monster take one more target for every two slot levels (David, 2026-12-27). Others go from the highest slot down, picking at random. Monsters announce spells and can lose them, like characters.
 - **Legendary actions:** all taken after the party's turn. Clever monsters pick what gives the most for its cost, others at random.
 - **Nobody waits (David, 2026-12-26):** once every enemy left is shut away by a spell such as Maze or Banishment, the party has won, with full XP and treasure. A fight in which nobody is hurt for 20 rounds is over too: the party gets away, or is lost if nobody can move. The 20 is Claude's number.
 - **Reach:** a breath or blast hits two random characters (David). Auras of 30 feet or more reach everyone, and smaller ones the front line. The same aura never stacks (David). A gaze is not an aura, so each one counts (Claude's reading).
@@ -476,6 +476,13 @@ Still left out:
 ## Room around a character, charges and dives (David, 2026-12-26)
 
 - **Room:** 3 monsters up to Medium, 2 Large, or 1 Huge or Gargantuan can fight one character in melee. Mixed sizes share the room.
+- **Flying (David, 2026-12-27):** a character who flies cannot be attacked in melee, unless it is engaged in melee.
+  - Engaged is taken to mean: it holds the front line, it has made a melee attack since its last turn, or a monster was next to it when it took off. That monster can go on attacking it, but no other can join in.
+  - Monsters that fly reach it all the same, and so do arrows, spells, breath and gazes. A monster with nobody else in reach shoots if it can.
+  - Fly goes on characters in the back line who shoot or cast, those with the fewest hit points first, and not on anyone already in melee.
+  - Winged Boots, the Broom, the Wings and the Carpet of Flying work all the time. The Carpet takes two more from the back line.
+  - Ceilings have no height, so there is always room to fly. Falling does no damage. There are also potions of Fly.
+  - Not decided: Levitate and the Boots of Levitation, and the Cloak of the Bat, which flies only in dim light or dark.
 - **No room at the front line:** the monster goes for the back line, with a 50% chance of an opportunity attack from someone in the front line. Each character makes one opportunity attack a round. It uses the reaction, so no Shield that round.
 - **No room anywhere:** it uses a ranged attack, or loses the turn.
 - **Charge and Pounce:** only in the monster's first turn, and only if the party has not had a turn yet.

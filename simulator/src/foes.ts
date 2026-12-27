@@ -7,7 +7,7 @@ import { MONSTERS, type Attack, type Monster, type Option } from "./monsters";
 import type { Dice } from "./rng";
 import { SETTINGS } from "./settings";
 import { abilityValue } from "../../src/rules";
-import { ENERGIES, FOOLS, HARD_TO_HIT, OUTLANDISH, UNNATURAL, W, armouring, defence, lapse, shareOf } from "./protect";
+import { aloft, ENERGIES, FOOLS, HARD_TO_HIT, OUTLANDISH, UNNATURAL, W, armouring, defence, lapse, shareOf } from "./protect";
 import { isMissile } from "./threats";
 import { disarm } from "./arms";
 import { CASTS, OUTLASTS, SPELLS, rollPart, spellByName, type Damage, type Part, type Spell } from "./spells";
@@ -110,9 +110,11 @@ const SEEN = 4;
 const COSTS: [number, number][] = [
   [C.DOMINATED, 1.6], [LIMP, 1.25], [OUT | C.STALLED | C.SWALLOWED, 1], [C.CONFUSED | C.GIBBERED, 0.75], [C.CURSED | C.SLOWED | C.BLINDED, 0.5], [C.CHARMED | C.RESTRAINED | C.POISONED | C.FRIGHTENED | C.HELD, 0.35], [C.ENFEEBLED, 0.3], [C.OUTLINED | C.PRONE, 0.2],
 ];
+/** Abilities that need the monster to get next to someone. */
+const CLOSE = new Set(["Engulf", "Deadly Leap", "Kick", "Hold and Hurl", "Burst Forth"]);
 const inRow = (c: Character, row: Row) => row === 0 || c.front === (row === 1);
 /** How much of the room around a character this monster takes. */
-const share = (f: Foe) => 1 / SETTINGS.room[f.def.size]!;
+export const share = (f: Foe) => 1 / SETTINGS.room[f.def.size]!;
 const average = ([n, s, flat]: Dmg) => (n * (s + 1)) / 2 + flat;
 export const FOES = 24;
 const HEX = ABILITIES.length + SPELLS.length;
@@ -1147,6 +1149,7 @@ export abstract class MonsterSide {
     const far = (f.state & FAR) !== 0;
     const other = far || option?.ranged ? f.def.rangedToo : f.def.meleeToo;
     if (other && this.dice.next() < 0.5) option = other;
+    if (option && !option.attacks[0]!.ranged && this.stranded(f)) option = f.def.ranged ?? option;
     if (!this.party.some(this.fair)) return;
     if (kit.latch && f.latched) {
       this.drink(f);
@@ -1253,10 +1256,14 @@ export abstract class MonsterSide {
     return false;
   }
 
+  /** What its attacks give in a turn, about: nothing if nobody is in reach. */
+  private gives(f: Foe, option: Option | null): number {
+    return !option || (!option.attacks[0]!.ranged && this.stranded(f)) ? 0 : option.average * 0.6;
+  }
   /** What monsters that do not think it over do with their abilities: whatever comes to mind. */
   private instinct(f: Foe, option: Option | null): boolean {
     const { kit, uses, dice } = { kit: f.kit, uses: f.uses, dice: this.dice };
-    const worth = option ? option.average * 0.6 : 0;
+    const worth = this.gives(f, option);
     // Limited abilities first, as soon as they can do something.
     for (const k in kit.acts) {
       const a = kit.acts[k]!;
@@ -1430,7 +1437,7 @@ export abstract class MonsterSide {
       }
       if (h.reach === "word") return this.together(list.filter((c) => c.hp <= 150).map((c) => this.effectWorth(f, c, x)), 1, false);
       if (h.reach === "holy") return list.filter((c) => c.hp <= 40).reduce((t, c) => t + this.fails(c, "death", from.mod) * (c.hp <= 20 ? c.hp + this.removal(c, 9) : this.removal(c, 9) * 0.6), 0);
-      const n = (h.reach === "all" ? 6 : h.reach === "two" ? 2 : h.reach === "three" ? 3 : 1) + (h.up ?? 0) * above;
+      const n = (h.reach === "all" ? 6 : h.reach === "two" ? 2 : h.reach === "three" ? 3 : 1) + Math.floor((h.up ?? 0) * above);
       return this.together(list.map((c) => this.effectWorth(f, c, x, x.save ? from.mod : 0)), n, h.reach === "one");
     }
     if (BUFFS[name]) return this.buffWorth(f, name, slot, attack);
@@ -1446,7 +1453,7 @@ export abstract class MonsterSide {
       const hurt = this.foes.slice(0, this.n).filter((g) => g.hp > 0 && g.hp < g.def.hp).sort((a, b) => a.hp / a.def.hp - b.hp / b.def.hp);
       return (heal.all ? hurt : hurt.slice(0, 1)).reduce((t, g) => t + (Math.min(n, g.def.hp - g.hp) / this.partyForce()) * this.worthOf(g) * this.need, 0);
     }
-    const n = s.picks > 1 ? s.picks + s.upPicks * (slot - s.level) : s.area ? 2 : 1;
+    const n = s.picks > 1 ? s.picks + Math.floor(s.upPicks * (slot - s.level)) : s.area ? 2 : 1;
     const list = this.party.filter((c) => this.fair(c) && !this.shuts(c, s.level)).map((c) => this.strikeWorth(c, s, slot, from));
     return this.together(list, n, !s.area && s.picks <= 1) * Math.max(1, s.rays + s.upRays * (slot - s.level));
   }
@@ -1530,7 +1537,7 @@ export abstract class MonsterSide {
       } else for (const name of m.spells) {
         let first = true;
         for (let slot = levelOf(name); slot <= Math.min(9, most); slot++) if (f.slots[i]![slot - 1]! > 0) {
-          if (first || rises(name)) weigh({ name, slot, from: m });
+          if (first || rises(name, slot)) weigh({ name, slot, from: m });
           first = false;
         }
       }
@@ -1545,7 +1552,7 @@ export abstract class MonsterSide {
   /** Does the best thing it can do besides attacking. False: it attacks. */
   private think(f: Foe, option: Option | null): boolean {
     const { kit, uses } = f;
-    const attack = option ? option.average * 0.6 : 0;
+    const attack = this.gives(f, option);
     this.weighNeed();
     let top = attack;
     let how: (() => void) | null = null;
@@ -1680,7 +1687,7 @@ export abstract class MonsterSide {
     return this.party.some((c) => this.open(f, name, a, c));
   }
   private open(f: Foe, name: string, a: Act, c: Character): boolean {
-    if (!this.fair(c) || (a.immune && c.immune.includes(this.keyOf(f, name)))) return false;
+    if (!this.fair(c) || (CLOSE.has(name) && this.above(f, c)) || (a.immune && c.immune.includes(this.keyOf(f, name)))) return false;
     if (a.effects.some((x) => x.dmg)) return true;
     const x = a.effects[0]!;
     if (c.elf && (x.tag === "charm" || x.tag === "sleep") && x.edge !== "elf") return false;
@@ -1729,7 +1736,7 @@ export abstract class MonsterSide {
       let targets: Character[];
       if (a.reach === "held") targets = this.party.filter((c) => c.hp > 0 && c.ails.some((x) => x.by === f && x.state & C.HELD));
       else if (a.reach === "all") targets = this.party.filter((c) => this.open(f, name, a, c));
-      else if (a.reach === "two") targets = this.someone(2);
+      else if (a.reach === "two") targets = this.someone(2, (c) => !(CLOSE.has(name) && this.above(f, c)));
       else {
         const t = this.victim(f, 0);
         targets = t && this.open(f, name, a, t) ? [t] : this.someone(1, (c) => this.open(f, name, a, c));
@@ -1753,9 +1760,18 @@ export abstract class MonsterSide {
 
   // ---- Attacks ----
 
+  /** Out of this monster's reach in the air: a character who flies, unless it is engaged in melee (David). Whoever holds the front line is, and so is anyone who has made a melee attack since its last turn or has this monster next to it already. A monster that flies gets to anyone. */
+  private above(f: Foe, c: Character): boolean {
+    return aloft(c) && !c.front && !c.closed && !f.def.fly && !this.beside(f, c);
+  }
+  /** Everyone it could attack is in the air, out of its reach. */
+  private stranded(f: Foe): boolean {
+    return this.party.every((c) => !this.fair(c) || this.above(f, c));
+  }
   /** Does this monster have room to attack this character in melee? Three Medium ones fit around a character, two Large or one Huge (David). */
   private room(f: Foe, c: Character): boolean {
     if (f.at === c) return true;
+    if (this.above(f, c)) return false;
     let used = share(f);
     for (let i = 0; i < this.n; i++) {
       const g = this.foes[i]!;
@@ -1898,7 +1914,7 @@ export abstract class MonsterSide {
         if (hit && fresh && f.rushed) gored = true;
         if (f.hp <= 0) return; // burned by a Fire Shield
         first = false;
-        if (kit.wide === a.name) for (const c of this.someone(2, (c) => c !== on && c.front === on.front)) this.maul(f, c, a, false, bonusRound);
+        if (kit.wide === a.name) for (const c of this.someone(2, (c) => c !== on && c.front === on.front && !this.above(f, c))) this.maul(f, c, a, false, bonusRound);
         if (hit && kit.combo?.on === a.name) landed.set(on, (landed.get(on) ?? 0) + 1);
         if (hit && kit.latch && on.hp > 0) {
           f.latched = on;
@@ -2281,7 +2297,7 @@ export abstract class MonsterSide {
         if (m.uses || !(f.slots[i]![slot - 1]! > 0)) return;
         for (const s of m.spells) {
           const l = levelOf(s);
-          if (l > slot || (l < slot && !rises(s)) || !this.spellHelps(f, s, slot)) continue;
+          if (l > slot || (l < slot && !rises(s, slot)) || !this.spellHelps(f, s, slot)) continue;
           list.push({ name: s, slot, from: m });
         }
       });
@@ -2388,8 +2404,8 @@ export abstract class MonsterSide {
         return;
       } else if (h.reach === "word") targets = this.someone(1, (c) => c.hp <= 150 && fits(c));
       // One target at a time is chosen. An area still takes in two at random (David).
-      else if (h.reach === "one" && f.def.int >= THINKS) targets = this.party.filter((c) => this.fair(c) && fits(c)).map((c) => ({ c, v: this.effectWorth(f, c, x, from.mod) })).sort((a, b) => b.v - a.v).slice(0, 1 + (h.up ?? 0) * above).map((t) => t.c);
-      else targets = this.someone(h.reach === "all" ? 6 : (h.reach === "two" ? 2 : h.reach === "three" ? 3 : 1) + (h.up ?? 0) * above, fits);
+      else if (h.reach === "one" && f.def.int >= THINKS) targets = this.party.filter((c) => this.fair(c) && fits(c)).map((c) => ({ c, v: this.effectWorth(f, c, x, from.mod) })).sort((a, b) => b.v - a.v).slice(0, 1 + Math.floor((h.up ?? 0) * above)).map((t) => t.c);
+      else targets = this.someone(h.reach === "all" ? 6 : (h.reach === "two" ? 2 : h.reach === "three" ? 3 : 1) + Math.floor((h.up ?? 0) * above), fits);
       for (const c of targets) if (!this.shut(c, h.level)) this.suffer(f, c, x, src, 0, x.save ? from.mod : 0);
       return;
     }
@@ -2438,7 +2454,7 @@ export abstract class MonsterSide {
   private blast(f: Foe, s: Spell, slot: number, m: Magic, src: number): void {
     const { dice } = this;
     const above = slot - s.level;
-    const n = s.picks > 1 ? s.picks + s.upPicks * above : s.area ? 2 : 1;
+    const n = s.picks > 1 ? s.picks + Math.floor(s.upPicks * above) : s.area ? 2 : 1;
     for (let ray = Math.max(1, s.rays + s.upRays * above); ray > 0; ray--)
       for (const c of s.area || s.picks > 1 || f.def.int < THINKS ? this.someone(n) : this.ripest(s, slot, m)) {
         if (this.globe && this.shut(c, s.level)) continue;
@@ -2499,9 +2515,10 @@ const GUARDS = new Map<number, readonly Damage[]>([[W.ENERGY, ENERGIES], [W.POIS
 const once = (a: Attack) => a.flat + a.dice.reduce((t, [n, s]) => t + (n! * (s! + 1)) / 2, 0);
 const hasAny = (o: object) => { for (const _ in o) return true; return false; };
 export const levelOf = (s: string) => HEXES[s]?.level ?? SPELLS[spellByName.get(s)!]!.level;
-const rises = (name: string): boolean => {
+/** Does this slot do more for the spell than the one below it? */
+const rises = (name: string, slot: number): boolean => {
   const h = HEXES[name];
-  if (h) return !!h.up;
+  if (h) return !!h.up && Math.floor(h.up * (slot - h.level)) > Math.floor(h.up * (slot - 1 - h.level));
   const s = SPELLS[spellByName.get(name)!]!;
   return s.upRays > 0 || s.upPicks > 0 || s.parts.some((p) => p.up > 0) || !!s.heal?.up || !!s.heal?.upFlat;
 };

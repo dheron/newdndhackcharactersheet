@@ -6,7 +6,8 @@ import { BUILDS, newCharacter, type Character } from "../src/character";
 import { C } from "../src/abilities";
 import { afflict } from "../src/conditions";
 import { F, IDLE } from "../src/control";
-import { Fight } from "../src/fight";
+import { HEXES } from "../src/abilities";
+import { Fight, slotFor } from "../src/fight";
 import { MONSTERS, type Monster } from "../src/monsters";
 import { Dice } from "../src/rng";
 import { SETTINGS, STYLES } from "../src/settings";
@@ -45,6 +46,8 @@ for (const s of CONTROL)
     if (k.maxInt) expect(body).toContain(`Int ${k.maxInt} or lower`);
     if (k.wary) expect(body).toContain("advantage on the save if you or your allies are fighting it");
     if (k.gold) expect(body).toContain(`${k.gold.toLocaleString("en-US")} gp, consumed`);
+    if (s.upPicks > 0) expect(s.upPicks, "how fast it grows").toBe(/per 2 slot levels/.test(higher) ? 0.5 : 1);
+    if (HEXES[s.name]?.up) expect(HEXES[s.name]!.up, "for monsters").toBe(s.upPicks || HEXES[s.name]!.up);
     expect(s.upPicks > 0 || !!k.pool, "higher slots").toBe(higher !== "" && !LONGER.includes(s.name));
     // How long: a minute is 10 rounds; an hour or more is longer than any fight.
     const lasts = /\[(?:M, up to )?([^\]]+)\]/.exec(t)![1]!;
@@ -83,6 +86,23 @@ function cast(name: string, monsters: Monster[], o: { casts?: number; seed?: num
   return { stats, fight, log: lines.join("\n"), party, outcome };
 }
 const of = (r: Seen, name: string, field: "tries" | "landed" | "turns" | "removed" | "casts" | "hindered") => r.stats.spell[field][spellByName.get(name)!]!;
+
+test("Hold Person and Hold Monster take one more for every two slot levels, from the lowest slot that does as much", () => {
+  const people = Array.from({ length: 6 }, () => dummy({ type: "Humanoid" }));
+  const held = (n: string, slot: number, spare: number[] = []) => {
+    const slots = Array.from({ length: 9 }, (_, i) => (i === slot - 1 || spare.includes(i + 1) ? 1 : 0));
+    const r = cast(n, people, { over: { slots, slotsMax: [...slots], hp: 300, maxHp: 300 } });
+    return [of(r, n, "landed") / of(r, n, "casts"), r.party[0]!.slots.findIndex((x, i) => x < r.party[0]!.slotsMax[i]!) + 1];
+  };
+  for (const [slot, n] of [[2, 1], [3, 1], [4, 2], [5, 2], [6, 3], [8, 4]]) expect(held("Hold Person", slot!)[0], `slot ${slot}`).toBe(n);
+  for (const [slot, n] of [[5, 1], [6, 1], [7, 2], [9, 3]]) expect(held("Hold Monster", slot!)[0], `slot ${slot}`).toBe(n);
+  const at = (slots: number[], s = "Hold Person") => slotFor(mage(new Dice(), s, 0, { slots: Array.from({ length: 9 }, (_, i) => +slots.includes(i + 1)) }), SPELLS[spellByName.get(s)!]!, true);
+  expect(at([2, 3])).toBe(2);
+  expect(at([3])).toBe(3);
+  expect(at([2, 3, 4, 5])).toBe(4);
+  // Others still grow with every slot.
+  expect(at([3, 4, 5], "Hold Animal")).toBe(5);
+});
 
 test("holds cost the enemy its turns for as long as the spell says", () => {
   const weak = dummy({ type: "Humanoid", size: 2, str: 1, dex: 1 });
