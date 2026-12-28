@@ -251,6 +251,10 @@ export abstract class MonsterSide {
   /** An opportunity attack on a monster, with the character's reaction. False if it cannot make one. */
   protected abstract swipe(c: Character, f: Foe): boolean;
   protected abstract countered(name: string, slot: number): boolean;
+  /** How likely the party is to counter one more spell from a slot of this level now. */
+  protected abstract answer(slot: number): number;
+  /** Whether the monsters have seen one of their spells countered in this fight. */
+  protected foiled = false;
   /** A character was hurt: whoever they banished may come back. */
   private back: Foe | null = null;
   private shaken(c: Character): void {
@@ -1589,7 +1593,9 @@ export abstract class MonsterSide {
     if (kit.magic.length && !this.muted(f)) {
       const { cast, v } = this.wisest(f, 9, top);
       // A blow before it is done can spoil it.
-      const lands = 1 - (0.6 * Math.max(0, 21 - f.def.con)) / 20;
+      const whole = 1 - (0.6 * Math.max(0, 21 - f.def.con)) / 20;
+      // Once it has seen a spell countered, it does not feed another to someone ready to do it again (David).
+      const lands = cast && this.foiled ? whole * (1 - this.answer(cast.slot)) : whole;
       if (cast && v * lands > top) [top, how] = [v * lands, () => {
         f.casting = cast;
         this.say(`${f.label} starts casting ${cast.name}`);
@@ -2415,7 +2421,10 @@ export abstract class MonsterSide {
     this.say(`${f.label} casts ${name}`);
     // In pain, a spell needs a Death save.
     if (f.state & F.PAINED && dice.d(20) < f.def.saves.death) return;
-    if (this.countered(name, slot)) return;
+    if (this.countered(name, slot)) {
+      this.foiled = true;
+      return;
+    }
     if (BUFFS[name]) {
       this.fortify(f, name, slot);
       return;

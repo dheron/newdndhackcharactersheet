@@ -70,6 +70,7 @@ export class Fight extends MonsterSide {
   /** A fight that never happened: won, and nobody hurt. */
   skip(): Outcome {
     this.rounds = this.downs = this.deaths = 0;
+    this.foiled = false;
     this.left.length = this.beyond.length = 0;
     this.surprised = this.ambush = this.acted = false;
     return "won";
@@ -108,6 +109,7 @@ export class Fight extends MonsterSide {
     this.L = log;
     this.n = monsters.length;
     this.rounds = this.downs = this.deaths = 0;
+    this.foiled = false;
     this.left.length = this.beyond.length = 0;
     this.opened.length = this.prayed.length = this.turning.length = 0;
     this.gale = this.prayer = this.chant = this.still = this.tallied = 0;
@@ -2291,6 +2293,10 @@ export class Fight extends MonsterSide {
       list.push({ c, own, odds: own >= slot || slot <= 3 ? 1 : Math.min(1, Math.max(0, (score - 1) / 20)), wand });
     }
     return list.sort((a, b) => b.odds - a.odds || (a.wand ? 0 : a.own) - (b.wand ? 0 : b.own));
+  }
+  protected answer(slot: number): number {
+    const list = this.counterers(slot);
+    return list.length > this.toCome(0) ? list[0]!.odds : 0;
   }
   /** Counterspell, as a reaction once a round. The party hears what the monsters are casting, so nobody spends it on a lesser spell when there is a worse one to come that round. */
   protected countered(name: string, slot: number): boolean {

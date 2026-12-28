@@ -13,6 +13,7 @@ The changes before these were published on 2026-12-26 and are imported.
 | Phantom Warrior | 4 | **3** | +5 (same) | 13/17/13/15/17 | 250 | 400 |
 | Orc Shaman | 4 | **3** | +4 (same) | 15/13/14/16/11 | 250 | 400 |
 | Mind Flayer | 9 | **10** | +9 | 8/9/8/9/8 | 1,700 | 2,800 |
+| Stone Golem | 11 | **10** | +13 (same) | 9/13/9/11/14 | 1,700 | 2,800 |
 | Storm Giant | 11 | **12** | +16, longbow +10 | 8/12/8/10/13 | 2,800 | 11,000 |
 | Archpriest | 13 | **14** | +10 (same) | 10/7/9/11/6 | 4,300 | 25,500 |
 | Drow Matron Mother | 14 | **15** | +11, dagger +13 | 9/7/8/10/5 | 5,200 | 30,500 |

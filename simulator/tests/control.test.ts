@@ -290,6 +290,27 @@ test("Counterspell waits for the worst spell announced, and a Wizard keeps a slo
   expect(held.inside.kept(Object.assign(known, { slots: [1, 0, 1, 1] }), 9)?.[1]).toBe(2);
 });
 
+test("a monster that saw its spell countered attacks instead while someone is ready to counter again (David)", () => {
+  const devil = MONSTERS.find((x) => x.name === "Horned Devil")!;
+  const r = (spell: string) => {
+    let later = 0;
+    let first = 0;
+    for (let seed = 1; seed < 20; seed++) {
+      const lines = cast(spell, [{ ...devil, hp: 1e6 }], { casts: 1000, seed, over: { scores: { ...mage(new Dice(), spell).scores, CON: 30 } } }).log.split("\n");
+      const at = lines.findIndex((l) => /counters /.test(l));
+      const n = lines.filter((l, i) => /Horned Devil 1 starts casting/.test(l) && (spell !== "Counterspell" || (at >= 0 && i > at))).length;
+      later += n;
+      if (at >= 0) first++;
+    }
+    return { later, first };
+  };
+  const seen = r("Counterspell");
+  expect(seen.first).toBeGreaterThan(10);
+  expect(seen.later).toBe(0);
+  // Nobody to counter: it goes on casting.
+  expect(r("Magic Missile").later).toBeGreaterThan(20);
+});
+
 test("Dispel Magic and Calm Emotions free allies", () => {
   for (const [n, state] of [["Dispel Magic", C.PARALYZED], ["Calm Emotions", C.FRIGHTENED]] as const) {
     const dice = new Dice();
