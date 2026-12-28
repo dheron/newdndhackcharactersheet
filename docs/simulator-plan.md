@@ -572,6 +572,7 @@ David went through all of them one by one. The changes for the Monster Manual ar
 - **A +4 modifier on the save** against strong effects from low DL monsters: Grell, Svirfneblin, Harpy, Carrion Crawler, Intellect Devourer. Not the Mummy or the Cockatrice.
 - **Weaker:** the Giant Scorpion's sting allows a save, the Grell no longer holds, the Mud Golem's slam and Smother do less, and the Owlbear cannot use its claws while it hugs (the simulator had let it).
 - **Monsters that kill single characters** (David, 2026-12-28): the Curse of the Mummy and Mummy Lord is a DEATH save, and whoever their fists drop is dying instead of dust. The Owlbear, Mud Golem, Death Knight, Barlgura, Adult White Dragon, Mind Flayer and Drow Matron Mother stay as they are, with the same DLs. Most of their dead are people left behind when the party runs, which stays as it is, also for the banished. The Death Knight's are Power Word Kill.
+- **Monsters that look weak for their DL** (David, 2026-12-28): the Bodak stays DL 8 and the Brown Bear DL 2. They only look weak because an aura does not stack and bears come at most 2 together. In a straight fight alone the Bodak is one of the strongest at its DL.
 - **For the party:** friends shake each other out of a Harpy's song, casters without a spellbook prepare what the party needs at a long rest, Clerics, Paladins and Bards have Greater Restoration, and a statue can be cured in town for 500 gp.
 
 | Share of parties reaching level | 5 | 10 | 15 | 20 |
