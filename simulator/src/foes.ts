@@ -2206,10 +2206,8 @@ export abstract class MonsterSide {
     if (c.hp <= 0) {
       if (L && !c.dead) L(`    ${c.build.name} falls`);
       if (L && c.dead && !c.pet) L(`    ${c.build.name} DIES`);
-      // A mummy lord's fist turns those it drops to dust; a phase spider's bite leaves them stable.
-      const last = kit.hit.find((r) => r.on === a.name && (r.effect.dust || r.effect.odd === "stable"))?.effect.odd;
-      if (last === "stable") c.dying = false;
-      if (last === "curse" && !c.dead) this.die(c, S, f.def, L);
+      // A phase spider's bite leaves those it drops stable.
+      if (kit.hit.some((r) => r.on === a.name && r.effect.odd === "stable")) c.dying = false;
       return true;
     }
     for (const r of kit.hit) {
