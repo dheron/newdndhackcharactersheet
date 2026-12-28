@@ -90,6 +90,8 @@ export const SETTINGS = {
   potionShows: 0.15,
   /** Share of spell picks that are random combat spells instead of the build's next priority. */
   randomSpells: 0.5,
+  /** Gold for a cure in town for someone turned to stone (David). */
+  stoneCure: 500,
   /** Glyphs are only drawn by a party with this many times their price. Not in the docs. */
   trapGold: 5,
   /** Someone in reach of the enemy below this share of hit points Dodges, if the others do more harm. Not in the docs. */

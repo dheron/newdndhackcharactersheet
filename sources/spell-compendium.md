@@ -1206,7 +1206,7 @@
 
 **Cast:** 1 minute • **Range:** 60 ft **Comp:** V One creature that can understand you **(Spell save)**: no effect on a success. On a failure, it must carry out a service or avoid an action you set. Each time it acts in a way that directly works against your instructions, it takes **5d10 psychic**, no more than once a day. Remove Curse, Greater Restoration or Wish ends the spell. *Higher: 1 year with a 7th or 8th level slot, until dispelled with 9th.*
 
-### **Greater Restoration** \| 5th • Abjuration \[Dr 5, Ra 5\]
+### **Greater Restoration** \| 5th • Abjuration \[Cl 5, Dr 5, Ba 5, Pa 5, Ra 5\]
 
 **Cast:** 1 action • **Range:** Touch **Comp:** V, S, M (diamond dust worth 100 gp, consumed) End one of these on the target: one level of exhaustion; one effect that charmed or petrified it; one curse, including its bond to a cursed magic item; one reduction to an ability score; or one effect reducing its hp maximum.
 

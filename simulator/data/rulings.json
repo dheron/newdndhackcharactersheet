@@ -1,4 +1,15 @@
 {
   "Phantom Warrior": {"dl": 3, "saves": {"death": 13, "item": 17, "petri": 13, "blast": 15, "spell": 17}},
-  "Orc Shaman": {"dl": 2, "saves": {"death": 16, "item": 13, "petri": 15, "blast": 17, "spell": 12}, "options": [[{"count": 1, "name": "melee weapon", "hit": 3, "ranged": false, "dice": [[1, 6]], "flat": 0}]]}
+  "Orc Shaman": {"dl": 3, "saves": {"death": 15, "item": 13, "petri": 14, "blast": 16, "spell": 11}},
+  "Lich": {"dl": 18, "saves": {"death": 4, "item": 5, "petri": 4, "blast": 5, "spell": 4}, "options": [[{"count": 1, "name": "touch", "hit": 12, "ranged": false, "dice": [[5, 6]], "flat": 0, "other": {"0": "cold"}}]]},
+  "Mind Flayer": {"dl": 10, "saves": {"death": 8, "item": 9, "petri": 8, "blast": 9, "spell": 8}, "options": [[{"count": 1, "name": "tentacle", "hit": 9, "ranged": false, "dice": [[3, 8]], "flat": 0, "other": {"0": "psychic"}}]]},
+  "Storm Giant": {"dl": 12, "saves": {"death": 8, "item": 12, "petri": 8, "blast": 10, "spell": 13}, "options": [[{"count": 2, "name": "melee weapon", "hit": 16, "ranged": false, "dice": [[3, 10]], "flat": 5}], [{"count": 1, "name": "longbow", "hit": 10, "ranged": true, "dice": [[3, 6]], "flat": 0}]]},
+  "Archpriest": {"dl": 14, "saves": {"death": 10, "item": 7, "petri": 9, "blast": 11, "spell": 6}},
+  "Drow Matron Mother": {"dl": 15, "saves": {"death": 9, "item": 7, "petri": 8, "blast": 10, "spell": 5}, "options": [[{"count": 1, "name": "melee weapon", "hit": 11, "ranged": false, "dice": [[1, 4], [5, 6]], "flat": 0, "other": {"1": "poison"}}], [{"count": 1, "name": "dagger", "hit": 13, "ranged": true, "dice": [[1, 4], [5, 6]], "flat": 0, "other": {"1": "poison"}}]]},
+  "Mud Golem": {"options": [[{"count": 2, "name": "slam", "hit": 10, "ranged": false, "dice": [[2, 8]], "flat": 3}]], "abilities": {"Smother": {"dot": {"dmg": [1, 8, 0, "bludgeoning"], "on": "own"}}}},
+  "Grell": {"abilities": {"Hold": null, "Paralyzing Tentacle": {"mod": 4}}},
+  "Svirfneblin": {"abilities": {"Stun Dart": {"mod": 4}}},
+  "Harpy": {"abilities": {"Luring Song": {"mod": 4}}},
+  "Carrion Crawler": {"abilities": {"Paralyzing Tentacle": {"mod": 4}}},
+  "Intellect Devourer": {"abilities": {"Devour Intellect": {"mod": 4}}}
 }

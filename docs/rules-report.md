@@ -778,7 +778,7 @@ Source: Cleric Spellbook (1Sni-tUej_f-HEzB6pMtipeWwlBqlb_rGrBIJCJQNZOk)
 - **Level 2** (17): Aid, Augury, Blindness/Deafness, Calm Emotions, Continual Flame, Detect Thoughts, Flame Blade, Gentle Repose, Hold Person, Know Alignment, Lesser Restoration, Locate Object, Prayer of Healing, See Invisibility, Silence, Spiritual Hammer, Zone of Truth
 - **Level 3** (26): Animate Dead, Aura of Vitality, Beacon of Hope, Bestow Curse, Clairvoyance, Continual Light, Create Food and Water, Daylight, Dispel Magic, Feign Death, Flame Walk, Glyph of Warding, Invisibility Purge, Magic Circle, Mass Healing Word, Meld into Stone, Prayer, Protection from Energy, Remove Curse, Revivify, Sending, Speak with Dead, Stone Shape, Tongues, Water Breathing, Water Walk
 - **Level 4** (5): Banishment, Control Water, Divination, Freedom of Movement, Locate Creature
-- **Level 5** (14): Commune, Dawn, Dispel Evil and Good, Flame Strike, Geas, Hallow, Holy Weapon, Insect Plague, Legend Lore, Mass Cure Wounds, Planar Binding, Raise Dead, Scrying, Summon Celestial
+- **Level 5** (15): Commune, Dawn, Dispel Evil and Good, Flame Strike, Geas, Greater Restoration, Hallow, Holy Weapon, Insect Plague, Legend Lore, Mass Cure Wounds, Planar Binding, Raise Dead, Scrying, Summon Celestial
 - **Level 6** (11): Blade Barrier, Create Undead, Find the Path, Forbiddance, Harm, Heal, Heroes' Feast, Planar Ally, Sunbeam, True Seeing, Word of Recall
 - **Level 7** (13): Antimagic Field, Astral Projection, Breath of Life, Conjure Celestial, Divine Word, Etherealness, Fire Storm, Gate, Plane Shift, Regenerate, Resurrection, Sunburst, Symbol
 
@@ -791,7 +791,7 @@ Source: Bard Spellbook (1REimUArqPZksDFOjT2AF9uOERn1H3EiJEN00mS1pFO4)
 - **Level 2** (37): Aid, Alter Self, Animal Messenger, Arcane Lock, Blindness/Deafness, Blur, Calm Emotions, Cloud of Daggers, Continual Flame, Darkness, Darkvision, Detect Thoughts, Enthrall, Flaming Sphere, Gust of Wind, Hold Person, Invisibility, Knock, Lesser Restoration, Levitate, Locate Object, Magic Mouth, Magic Weapon, Maximilian's Earthen Grasp, Mirror Image, Phantasmal Force, Pyrotechnics, Ray of Enfeeblement, Rope Trick, See Invisibility, Shatter, Silence, Skywrite, Stinking Cloud, Warding Wind, Web, Zone of Truth
 - **Level 3** (25): Bestow Curse, Catnap, Clairvoyance, Conjure Animals, Dispel Magic, Fear, Feign Death, Flame Arrows, Fly, Gaseous Form, Glyph of Warding, Haste, Hypnotic Pattern, Illusory Script, Leomund's Tiny Hut, Major Image, Nondetection, Plant Growth, Remove Curse, Sending, Slow, Suggestion, Tongues, Water Breathing, Wind Wall
 - **Level 4** (11): Charm Monster, Compulsion, Confusion, Dimension Door, Fabricate, Freedom of Movement, Greater Invisibility, Hallucinatory Terrain, Locate Creature, Phantasmal Killer, Stoneskin
-- **Level 5** (16): Animate Objects, Contact Other Plane, Dominate Person, Dream, Geas, Hold Monster, Legend Lore, Mislead, Modify Memory, Passwall, Planar Binding, Scrying, Seeming, Synaptic Static, Telekinesis, Transmute Rock
+- **Level 5** (17): Animate Objects, Contact Other Plane, Dominate Person, Dream, Geas, Greater Restoration, Hold Monster, Legend Lore, Mislead, Modify Memory, Passwall, Planar Binding, Scrying, Seeming, Synaptic Static, Telekinesis, Transmute Rock
 - **Level 6** (8): Eyebite, Find the Path, Globe of Invulnerability, Guards and Wards, Mass Suggestion, Otto's Irresistible Dance, Programmed Illusion, True Seeing
 
 ### Druid
@@ -815,7 +815,7 @@ Source: Paladin Spellbook (10jlYu4dOidU356j4zNoRrRsv-hk8BQoZt7ctQmKj-U8)
 - **Level 2** (12): Aid, Augury, Branding Smite, Find Steed, Gentle Repose, Lesser Restoration, Magic Weapon, Prayer of Healing, Protection from Poison, Spiritual Hammer, Warding Bond, Zone of Truth
 - **Level 3** (13): Aura of Vitality, Blinding Smite, Create Food and Water, Crusader's Mantle, Daylight, Dispel Magic, Elemental Weapon, Magic Circle, Protection from Energy, Remove Curse, Revivify, Speak with Dead, Tongues
 - **Level 4** (8): Aura of Life, Aura of Purity, Banishment, Death Ward, Divination, Find Greater Steed, Locate Creature, Staggering Smite
-- **Level 5** (9): Banishing Smite, Circle of Power, Destructive Wave, Dispel Evil and Good, Geas, Holy Weapon, Raise Dead, Scrying, Summon Celestial
+- **Level 5** (10): Banishing Smite, Circle of Power, Destructive Wave, Dispel Evil and Good, Geas, Greater Restoration, Holy Weapon, Raise Dead, Scrying, Summon Celestial
 
 ### Ranger
 

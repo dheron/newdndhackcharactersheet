@@ -149,7 +149,7 @@ export function buildReport(d: ReportData): string {
   const ABILITY_HEAD = ["Ability", "Monster", "DL", ...TRICK_HEAD];
   h("Monster abilities", `Includes the level check. A use is one breath, one hit that carries an effect, or one turn next to an aura. Fell counts characters brought to 0 hit points by the ability itself. A turn is lost when a character can do nothing with it. Abilities used fewer than ${FEW} times are left out.`);
   parts.push(`<h3>What brings characters down</h3>${table(ABILITY_HEAD, top((i) => (T.downs[i]! + T.stoned[i]!) / T.uses[i]!), 2)}<h3>What costs the most turns</h3>${table(ABILITY_HEAD, top((i) => T.turns[i]! / T.uses[i]!), 2)}`);
-  parts.push(`<p>${int(compare.stoned)} characters were turned to stone or lost their minds, and ${int(compare.stoneLost)} of them were never restored in a party that went on. ${int(compare.cursed)} were cursed, and ${int(compare.uncursed)} curses were lifted. Acid and rust destroyed ${int(compare.armourLost)} suits of armour.</p>`);
+  parts.push(`<p>${int(compare.stoned)} characters were turned to stone or lost their minds, and ${int(compare.stoneLost)} of them were never restored in a party that went on. ${int(compare.stoneCured)} were cured in town. ${int(compare.cursed)} were cursed, and ${int(compare.uncursed)} curses were lifted. Acid and rust destroyed ${int(compare.armourLost)} suits of armour.</p>`);
   const silent = ABILITIES.flatMap((a, i) => (T.uses[i] === 0 && counted(a.monster, a.name) && compare.monster.fights[MONSTERS.findIndex((m) => m.name === a.monster)]! >= FEW ? [`${a.monster}: ${a.name}`] : []));
   parts.push(`<p>Never used, because the monster always had something better to do: ${esc(silent.join(", "))}.</p>`);
   h("Monsters' spells", "Cast by monsters at characters. Turns lost and damage run over the whole fight. Lost when hurt is how often the monster failed its Constitution check.");
@@ -357,10 +357,11 @@ ${MONSTERS.filter((m) => m.note).map((m) => `<li>${esc(m.name)}: ${esc(m.note)}.
 <li>Getting out of a hold takes an action and a Strength check (David). A character who is held and nothing more goes on fighting instead.</li>
 <li>Constrictor Snake, Giant Constrictor Snake and Water Elemental ask for a "STR save", which does not exist. They use a Strength check.</li>
 <li>Characters look away from a gaze, which gives disadvantage on their attacks and the monster advantage. The surprised cannot.</li>
-<li>An ally uses its action to shake someone awake.</li>
+<li>An ally uses its action to shake someone awake. Someone charmed by a Harpy's song makes a new save with advantage when shaken (David).</li>
 <li>The party runs, and always gets away (David): on sight from 3 or more monsters at or above the dungeon level, or 4 or more at or above the Primary DL; when it is below half its hit points; when someone is dead; or when someone is down and at least as many enemies as characters are standing.</li>
 <li>When the party runs, each character who can walk carries one who cannot. Anyone over that is left behind and dies (David).</li>
-<li>The party always saves someone turned to stone, even when it runs (David). Greater Restoration (100 gp) brings them back at once or at the next long rest. Otherwise they are replaced.</li>
+<li>The party always saves someone turned to stone, even when it runs (David). Greater Restoration (100 gp) brings them back at once or at the next long rest. If nobody can cast it, a cure in town costs ${SETTINGS.stoneCure} gp (David). A party that cannot pay replaces them.</li>
+<li>Only Wizards and Bards have spellbooks. Everyone else can prepare any spell on the class list at a long rest (David): the simulator does this for Greater Restoration, Raise Dead and Resurrection when a friend needs one, in place of the last spell it chose, until the next long rest.</li>
 <li>Hit point maximum and Strength lost come back with any rest, unless a mummy's curse or an otyugh's disease keeps them down. A character with Remove Curse on their class list and a slot for it lifts a curse at a long rest.</li>
 <li>Strength tables start at 3, so a drained score of 1 or 2 counts as 3.</li>
 <li>A corroded weapon is replaced after the fight for free. Destroyed armour is bought again at the normal price.</li>

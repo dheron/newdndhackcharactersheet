@@ -2036,7 +2036,7 @@
       "level": "5th",
       "school": "Abjuration",
       "duration": null,
-      "classes": "Dr 5, Ra 5",
+      "classes": "Cl 5, Dr 5, Ba 5, Pa 5, Ra 5",
       "text": "**Cast:** 1 action • **Range:** Touch **Comp:** V, S, M (diamond dust worth 100 gp, consumed) End one of these on the target: one level of exhaustion; one effect that charmed or petrified it; one curse, including its bond to a cursed magic item; one reduction to an ability score; or one effect reducing its hp maximum."
     },
     "Hallow": {

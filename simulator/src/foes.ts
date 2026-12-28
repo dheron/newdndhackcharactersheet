@@ -556,9 +556,16 @@ export abstract class MonsterSide {
   private jolt(f: Foe, c: Character): void {
     cure(c, (a) => {
       if (a.ail.fragile) return true;
-      if (a.state & C.SONG) return a.by!.def !== f.def && save(c, "spell", 0, { tag: "charm" }, this.dice) >= 0;
+      if (a.state & C.SONG) return a.by!.def !== f.def && this.unsung(c, a);
       return (a.state & C.CHARMED) !== 0 && !(a.state & C.TRANCE) && a.by === f && save(c, "spell", a.mod, { tag: "charm" }, this.dice) >= 0;
     });
+  }
+
+  /** Another save against a song. Whoever makes it is immune to the songs of that flock. */
+  protected unsung(c: Character, a: Ailment, edge?: "all"): boolean {
+    if (save(c, "spell", a.mod, { tag: a.tag, edge }, this.dice) < 0) return false;
+    if (!c.immune.includes(a.src)) c.immune.push(a.src);
+    return true;
   }
 
   /** What an ability does to one character. Returns true unless the character resisted it. dealt: the damage of the hit it came with. */
@@ -716,6 +723,10 @@ export abstract class MonsterSide {
     for (let i = 0; i < this.n; i++) if (this.foes[i]!.hp > 0 && hasAny(this.foes[i]!.kit.auras)) auras = true;
     for (const c of this.party) {
       c.lost = 0;
+      if (c.fleeting.length) {
+        c.immune = c.immune.filter((k) => !c.fleeting.includes(k));
+        c.fleeting.length = 0;
+      }
       if (c.dead || c.stone) continue;
       if (c.state & C.PRONE && !(c.state & LIMP)) cure(c, (a) => a.state === C.PRONE);
       if (auras && reachable(c)) this.auras(c, asleep, "start");
@@ -1736,7 +1747,7 @@ export abstract class MonsterSide {
       let targets: Character[];
       if (a.reach === "held") targets = this.party.filter((c) => c.hp > 0 && c.ails.some((x) => x.by === f && x.state & C.HELD));
       else if (a.reach === "all") targets = this.party.filter((c) => this.open(f, name, a, c));
-      else if (a.reach === "two") targets = this.someone(2, (c) => !(CLOSE.has(name) && this.above(f, c)));
+      else if (a.reach === "two") targets = this.someone(2, (c) => !(CLOSE.has(name) && this.above(f, c)) && !(a.immune && c.immune.includes(this.keyOf(f, name))));
       else {
         const t = this.victim(f, 0);
         targets = t && this.open(f, name, a, t) ? [t] : this.someone(1, (c) => this.open(f, name, a, c));
@@ -1753,7 +1764,10 @@ export abstract class MonsterSide {
       }
       for (const c of targets) {
         if (a.reach === "held" && name === "Swallow") cure(c, (x) => x.by === f);
-        for (const x of a.effects) if (!this.suffer(f, c, x, src) && a.immune && x.save) c.immune.push(this.keyOf(f, name));
+        for (const x of a.effects) if (!this.suffer(f, c, x, src) && a.immune && x.save) {
+          c.immune.push(this.keyOf(f, name));
+          if (a.brief) c.fleeting.push(this.keyOf(f, name));
+        }
       }
     }
   }
@@ -1869,6 +1883,8 @@ export abstract class MonsterSide {
           return;
         }
         if (gored && kit.charge?.extra?.replaces === a.name) continue;
+        // Its claws are busy with whoever it hugs (David).
+        if (kit.combo?.clasps && kit.combo.on === a.name && this.party.some((c) => !c.dead && c.ails.some((x) => x.by === f && x.src === kit.owner.combo))) continue;
         // The beak only at someone held, and so on.
         const need = kit.needs?.[a.name];
         let on = t;

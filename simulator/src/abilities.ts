@@ -35,6 +35,8 @@ export interface Ail {
   fragile?: boolean;
   /** An ally can end it with an action. */
   shake?: boolean;
+  /** An ally can use an action to give another save against it, with advantage (David). */
+  urge?: SaveKind;
   /** Another save each time the monster that did it takes damage. */
   shaken?: SaveKind;
   /** Ends if the character deals this much damage to the monster in one turn (swallowed). */
@@ -98,6 +100,8 @@ export interface Act {
   shots?: { hit: number; n: number; d: number; melee?: boolean };
   /** Whoever succeeds is immune to this monster's ability from then on. */
   immune?: boolean;
+  /** That lasts only until the start of the character's next turn. */
+  brief?: boolean;
   /** Repeats the whole thing this many times. */
   times?: number;
 }
@@ -141,7 +145,7 @@ export interface Kit {
   battleCry?: boolean;
   rampage?: boolean;
   /** Two of these attacks on the same character set this off. */
-  combo?: { on: string; effect: Effect };
+  combo?: { on: string; effect: Effect; /** It cannot make those attacks while it has someone (David). */ clasps?: boolean };
   /** This attack needs the target in this state. */
   needs?: Record<string, number>;
   /** While it holds someone, it does this instead of the named attack. replaces "": instead of everything. */
@@ -256,7 +260,7 @@ export const KITS: Record<string, Record<string, Part>> = {
   Piercer: { "Acid Slime": { thorns: [0, 0, 1, "acid"] }, "One Chance": handled },
   Scarecrow: { "Whispering Aura": aura("Whispering Aura", "front", e("spell", { tag: "mind", dmg: [1, 6, 0, "psychic"] })), "Summon Crows": { summons: { names: [["Swarm of Crows"]], crows: true } } },
   Shadow: { "Draining Touch": on("touch", { odd: "str" }) },
-  Svirfneblin: { "Stun Dart": act("Stun Dart", "two", e("death", { ail: { state: C.STUNNED, rounds: 1 } }), { uses: 1 }) },
+  Svirfneblin: { "Stun Dart": act("Stun Dart", "two", e("death", { ail: { state: C.STUNNED, rounds: 1 } }), { uses: 1, immune: true, flock: true, brief: true }) },
   "Swarm of Insects": { "Reduced Swarm": { swarm: [[1, 4, 0, "piercing"]] }, "Distracting Buzz": distracting },
   Thief: { Backstab: { ambush: { times: 2 } } },
   Velociraptor: { "Pack Tactics": pack },
@@ -319,7 +323,7 @@ export const KITS: Record<string, Record<string, Part>> = {
   },
   "Gnoll Pack Leader": { Rampage: { rampage: true }, Packmaster: { leads: { who: "Gnoll", pack: true } }, "Slay Foe": { bonus: { when: "hurt", dmg: [2, 8, 0, "slashing"] } } },
   Grell: { "Paralyzing Tentacle": on("tentacle", e("death", { ail: paralyzed([2, 4]) })), Hold: on("tentacle", held) },
-  Harpy: { "Luring Song": act("Luring Song", "all", e("spell", { tag: "charm", edge: "elf", ail: { state: C.SONG } }), { immune: true, flock: true }) },
+  Harpy: { "Luring Song": act("Luring Song", "all", e("spell", { tag: "charm", edge: "elf", ail: { state: C.SONG, urge: "spell" } }), { immune: true, flock: true }) },
   "Lizardfolk War Leader": { Reckless: { edge: ["reckless"] } },
   Mimic: { Adhesive: on("pseudopod|bite", { ail: { ...HELD, stuck: true } }) },
   Nothic: { "Rotting Gaze": act("Rotting Gaze", "one", e("spell", { dmg: [4, 6, 0, "necrotic"] })) },
@@ -356,12 +360,12 @@ export const KITS: Record<string, Record<string, Part>> = {
   Druid: { Spells: casts(0, -1, "3,3,1", "Barkskin, Cure Wounds, Entangle, Thunderwave, Flaming Sphere, Moonbeam, Call Lightning") },
   "Fire Elemental": { "Fiery Body": { thorns: [1, 8, 0, "fire"] } },
   "Ghoul King": { "Paralyzing Claw": on("claw", paralysis) },
-  "Giant Scorpion": { Grab: on("claw", held) },
+  "Giant Scorpion": { Grab: on("claw", held), Poison: on("sting", e("spell", { tag: "poison", dmg: [1, 10, 0, "poison"] })) },
   Griffon: { Pounce: { charge: { on: "claw", prone: true, again: "claw" } } },
   "Mercenary Captain": { Leader: { leads: { flat: 1 } } },
   Minotaur: { Charge: charge("gore", 2, 6, "piercing") },
   Otyugh: { Hold: on("tentacle", held), "Rotting Bite": on("bite", e("spell", { odd: "rot" })) },
-  Owlbear: { Hug: { combo: { on: "claw", effect: { ail: { ...HELD, dot: { dmg: [2, 6, 0, "bludgeoning"], on: "foe" } } } } } },
+  Owlbear: { Hug: { combo: { on: "claw", clasps: true, effect: { ail: { ...HELD, dot: { dmg: [2, 6, 0, "bludgeoning"], on: "foe" } } } } } },
   Unicorn: { Charge: { charge: { on: "horn", dmg: [2, 6, 0, "piercing"] } }, "Unicorn's Blessing": { blesses: 3 } },
   "Water Elemental": { "Drag Under": { grab: { effect: { save: "STR", ail: { ...HELD, dot: { dmg: [2, 8, 0, "bludgeoning"], on: "own" } } }, keeps: false } } },
   Archmage: { Spells: casts(6, -3, "4,4,4,3,2,1", "Shield, Wall of Force, Globe of Invulnerability, Cone of Cold, Chain Lightning, Counterspell, Dispel Magic") },

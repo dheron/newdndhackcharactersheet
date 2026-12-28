@@ -178,7 +178,7 @@ test("a killed caster's ongoing spells end, and what they left behind stays (Dav
 });
 
 test("the Monster Manual of 2026-12-26 has David's decisions from the simulator", () => {
-  const dls = { Ankheg: 4, Banshee: 5, "Gelatinous Cube": 6, Templar: 6, "War Priest": 7, Archmage: 9, Archpriest: 13, Treant: 14, Skriaxit: 15 };
+  const dls = { Ankheg: 4, Banshee: 5, "Gelatinous Cube": 6, Templar: 6, "War Priest": 7, Archmage: 9, Archpriest: 14, Treant: 14, Skriaxit: 15 };
   for (const [name, dl] of Object.entries(dls)) expect(by(name).dl, name).toBe(dl);
   expect(["Pteranodon", "Deinonychus", "Rhinoceros", "Battle Horror", "Skriaxit"].map((n) => by(n).hp)).toEqual([16, 28, 50, 210, 256]);
   // Attack bonuses go up with the DL.
@@ -193,6 +193,13 @@ test("David's rulings on monsters are used until the Monster Manual has them", (
     expect(m.dl, name).toBe(r.dl);
     expect(MONSTERS.filter((x) => x.dl === r.dl).every((x) => x.xp === m.xp), name).toBe(true);
   }
+  expect(["Orc Shaman", "Mind Flayer", "Storm Giant", "Archpriest", "Drow Matron Mother", "Lich"].map((n) => by(n).dl)).toEqual([3, 10, 12, 14, 15, 18]);
+  // A +4 modifier on the save (David).
+  expect(["Grell", "Carrion Crawler"].map((n) => by(n).kit.hit.map((h) => h.effect.mod))).toEqual([[4], [4]]);
+  for (const [n, a] of [["Harpy", "Luring Song"], ["Intellect Devourer", "Devour Intellect"], ["Svirfneblin", "Stun Dart"]] as const) expect(by(n).kit.acts[a]!.effects[0]!.mod, n).toBe(4);
+  expect(["Mummy", "Cockatrice"].flatMap((n) => by(n).kit.hit.map((h) => h.effect.mod ?? 0)).every((x) => x === 0)).toBe(true);
+  const golem = by("Mud Golem");
+  expect([golem.melee!.attacks[0]!.dice, golem.kit.hit[0]!.effect.ail!.dot!.dmg]).toEqual([[[2, 8]], [1, 8, 0, "bludgeoning"]]);
 });
 
 test("--changes sets what it names and leaves the rest", () => {

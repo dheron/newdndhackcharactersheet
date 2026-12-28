@@ -128,7 +128,7 @@ export class Fight extends MonsterSide {
       c.dying = c.away = false;
       c.reckless = c.hurt = c.crowded = false;
       clear(c);
-      c.immune.length = 0;
+      c.immune.length = c.fleeting.length = 0;
       c.lost = 0;
       c.casting = -1;
       c.countered = 0;
@@ -649,14 +649,19 @@ export class Fight extends MonsterSide {
   private tendSleepers(party: Character[]): void {
     for (const c of party) c.waker = null;
     for (const t of party) {
-      if (t.hp <= 0 || !t.state || !t.ails.some((a) => a.ail.shake)) continue;
+      if (t.hp <= 0 || !t.state || !t.ails.some((a) => a.ail.shake || a.ail.urge)) continue;
       const c = party.find((x) => x.hp > 0 && !x.pet && !x.lost && x.casting < 0 && !party.some((y) => y.helper === x || y.waker === x));
       if (c) t.waker = c;
     }
   }
   private shake(c: Character, party: Character[]): boolean {
-    const t = party.find((x) => x.waker === c && x.ails.some((a) => a.ail.shake));
+    const t = party.find((x) => x.waker === c && x.ails.some((a) => a.ail.shake || a.ail.urge));
     if (!t) return false;
+    if (!t.ails.some((a) => a.ail.shake)) {
+      const free = cure(t, (a) => !!a.ail.urge && this.unsung(t, a, "all"));
+      if (this.L) this.L(`    ${c.build.name} shakes ${t.build.name}, who ${free ? "comes to its senses" : "is still charmed"}`);
+      return true;
+    }
     cure(t, (a) => !!a.ail.shake);
     if (this.L) this.L(`    ${c.build.name} shakes ${t.build.name} awake`);
     return true;

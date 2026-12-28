@@ -231,6 +231,7 @@ Claude's assumptions, waiting for David:
 **Protection spells (built, 2026-12-25).** All but a few, which are listed with a reason in `simulator/src/spells.ts`.
 
 - Every Wizard learns and prepares Shield, Mage Armor and Counterspell first (David). Druids get Barkskin the same way (David). Claude's additions: Barkskin for Rangers, Shield of Faith for Clerics and Paladins, Mirror Image for Bards.
+- Only Wizards and Bards have spellbooks. Everyone else can prepare any spell on the class list at a long rest (David). When a friend is dead or turned to stone, a caster who can prepares Raise Dead, Resurrection or Greater Restoration in place of the last spell it chose, until the next long rest. Otherwise casters keep the spells they picked on reaching their level (Claude's simplification).
 - Shield is a reaction, cast when it turns a hit into a miss or stops Magic Missile. Wizards keep their last slot for it.
 - Mage Armor, Barkskin, Aid, False Life, Stoneskin, Death Ward and Foresight are kept up between fights.
 - Monsters cast their own protection spells: Bless, Shield of Faith, Barkskin, Mirror Image, Prayer, Greater Invisibility, Holy Weapon and Globe of Invulnerability, and Shield as a reaction. They also shut characters away with Wall of Force and Forcecage. Not played: Stoneskin, Silence, Darkness, Fog Cloud, Freedom of Movement, Invisibility that ends on an attack, escapes such as Misty Step and Teleport, raising the dead, and calling animals.
@@ -252,7 +253,8 @@ Claude's assumptions, waiting for David:
 - **Getting free of a hold** takes an action (David). Someone who is only held, by a monster that does nothing more with it, keeps fighting instead. So does someone restrained whose Strength check is more likely to fail than not. A Giant Spider's web is cut by attacking it, by the character or an ally, and an ally can pull someone out of a Gelatinous Cube.
 - **Gazes:** characters look away. Their attacks have disadvantage and the monster's have advantage. Characters who are surprised cannot look away.
 - **Running away:** everyone who is stuck tries to get free first, and the party stays with them (David: held is not dead). Once someone is down as well, the party goes. Whoever is still held is lost with their items, and so are the swallowed and banished.
-- **Stone:** a petrified character is not dead, and the party always saves them when it runs (David). After a win, only Greater Restoration brings them back.
+- **Stone:** a petrified character is not dead, and the party always saves them when it runs (David). Greater Restoration brings them back, at once or at the next long rest. If nobody can cast it, a cure in town costs 500 gp (David). A party that cannot pay replaces them.
+- **Shaking a friend out of a Harpy's song** takes an action and gives a new save with advantage (David).
 
 ## Magic weapons and armour (built)
 
@@ -356,7 +358,7 @@ If most parties die early, few will reach the high levels. The report always sho
 - In the handbook, a light source ruins any chance of surprise, so a Thief in a party with a light can never backstab. The simulator ignores that and uses David's simpler rule. The handbook stays as it is (David).
 - Constrictor Snake, Giant Constrictor Snake and Water Elemental ask for a "STR save", which the game does not have. The simulator uses a Strength check.
 - Power Word Blind is on the Death Knight's list but not in the Spell Compendium.
-- Only Druids and Rangers get Greater Restoration, a 5th level spell, but petrification starts at DL 1 (Cockatrice).
+- Greater Restoration is a 5th level spell, but petrification starts at DL 1 (Cockatrice). Clerics, Bards and Paladins have it too since 2026-12-27.
 - Hold Person lets nobody save again, while the paralysis of ghouls allows a save every turn.
 - The Lance is for mounted use only (David). The handbook and the weapons sheet do not say so yet. The character sheet records the decision but still offers the Lance.
 
@@ -558,3 +560,14 @@ Scouts go unseen 90% of the time, and parties creep up on about 4 rooms in 10 up
 Then (David): the Sandstorm gets one SPELL save for half against the whole storm, the Skriaxit has 256 HP to stay DL 15, and Skriaxits and Dreadnoughts come at most 2 together. Neither is on the lists of monsters that stand out any more, and 51% of parties reach level 20 (94%, 91% and 85% reach 10, 13 and 15).
 
 Claude's assumptions: monsters keep their place next to a character until they move or fall, moving along the front line does not provoke, and characters all count as Medium.
+
+### Every monster that stood out (David, 2026-12-27 and 2026-12-28)
+
+David went through all of them one by one. The changes for the Monster Manual are in [`monster-changes.md`](monster-changes.md).
+
+- **Stay as they are:** Gorgon (DL 8), Basilisk, War Priest, Archmage, Kobold Wizard, High Priest, Legendary Mage, Beholder (DL 14).
+- **New DL:** Orc Shaman 3, Mind Flayer 10, Storm Giant 12, Archpriest 14, Drow Matron Mother 15, Lich 18.
+- **At most 2 together:** Cult Fanatic, Manticore.
+- **A +4 modifier on the save** against strong effects from low DL monsters: Grell, Svirfneblin, Harpy, Carrion Crawler, Intellect Devourer. Not the Mummy or the Cockatrice.
+- **Weaker:** the Giant Scorpion's sting allows a save, the Grell no longer holds, the Mud Golem's slam and Smother do less, and the Owlbear cannot use its claws while it hugs (the simulator had let it).
+- **For the party:** friends shake each other out of a Harpy's song, casters without a spellbook prepare what the party needs at a long rest, Clerics, Paladins and Bards have Greater Restoration, and a statue can be cured in town for 500 gp.

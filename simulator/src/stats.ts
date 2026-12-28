@@ -141,6 +141,8 @@ export class Stats {
   /** Turned to stone or left mindless, and how many never came back. Cursed, and cured. */
   stoned = 0;
   stoneLost = 0;
+  /** Cured in town, for gold. */
+  stoneCured = 0;
   /** Alive when the party ran without them: held, swallowed, sent away, or one too many to carry. */
   leftBehind = 0;
   /** Opportunity attacks by characters. */

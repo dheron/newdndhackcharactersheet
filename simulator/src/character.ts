@@ -287,6 +287,8 @@ export class Character {
   /** A mummy's curse, and an otyugh's disease. */
   cursed = false;
   rot = false;
+  /** What it usually prepares, for each class, while it has something else ready that the party needed. */
+  usual: [string[], string[]] | null = null;
   /** Turned to stone, or mindless. Has no hit points left to fight with, but is not dead. */
   stone = false;
   /** Hit points it had then, for when it is restored. */
@@ -296,6 +298,8 @@ export class Character {
   ails: Ailment[] = [];
   /** Abilities it has already resisted for this fight. */
   immune: number[] = [];
+  /** Those of them that last only until the start of its next turn. */
+  fleeting: number[] = [];
   /** What this turn is lost to: 0 nothing, 1 the whole action, 2 a wild attack, 3 attacks on allies. */
   lost = 0;
   dying = false;

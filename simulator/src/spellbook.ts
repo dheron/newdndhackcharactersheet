@@ -90,8 +90,39 @@ export function prepare(c: Character, dice: Dice): void {
   fill(c, dice, [], c.backstab > 1);
   if (c.two) fill(c.two, dice, c.prepared, c.backstab > 1);
   c.reads.length = c.copies.length = 0;
+  c.usual = null;
+  gather(c);
+}
+/** The spells it has ready: the prepared ones, and any it can read from a scroll. */
+function gather(c: Character): void {
   c.ready = [...c.prepared, ...(c.two?.prepared ?? [])].flatMap((s) => spellByName.get(s) ?? []);
+  for (const s of c.reads) if (!c.ready.includes(spellByName.get(s.name)!)) c.ready.push(spellByName.get(s.name)!);
   if (c.two) c.two.own = c.two.prepared.flatMap((s) => SPELLS[spellByName.get(s) ?? -1] ?? []);
+}
+/** The book in which this character can prepare a spell at a long rest. Only Wizards and Bards are limited to a spellbook: everyone else has the whole class list (David). */
+export function canPrepare(c: Character, name: string): Book | null {
+  const { level } = SPELLS[spellByName.get(name)!]!;
+  for (const b of [c, c.two]) if (b && !hasSpellbook(b.castAs) && spellsPrepared(b.castAs, b.castLevel) && level <= slotLevels(b, b.castLevel) && POOL[b.castAs]?.[level]?.includes(name)) return b;
+  return null;
+}
+/** Prepares a spell the party needs today, in place of the last one chosen. The usual ones are back after the next long rest. */
+export function prepareToday(c: Character, name: string): boolean {
+  const b = canPrepare(c, name);
+  if (!b) return false;
+  if (b.prepared.includes(name)) return true;
+  c.usual ??= [[...c.prepared], [...(c.two?.prepared ?? [])]];
+  if (b.prepared.length >= spellsPrepared(b.castAs, b.castLevel)!) b.prepared.pop();
+  b.prepared.unshift(name);
+  gather(c);
+  return true;
+}
+/** Back to the usual spells. */
+export function prepareUsual(c: Character): void {
+  if (!c.usual) return;
+  c.prepared = c.usual[0];
+  if (c.two) c.two.prepared = c.usual[1];
+  c.usual = null;
+  gather(c);
 }
 /** not: spells the other class has ready already. */
 function fill(c: Book, dice: Dice, not: string[], sneaks: boolean): void {

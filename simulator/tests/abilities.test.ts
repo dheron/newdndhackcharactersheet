@@ -7,6 +7,7 @@ import { Fight } from "../src/fight";
 import { MONSTERS, type Monster } from "../src/monsters";
 import { Dice } from "../src/rng";
 import { STYLES } from "../src/settings";
+import { prepareUsual } from "../src/spellbook";
 import { SPELLS, spellByName } from "../src/spells";
 import { Stats } from "../src/stats";
 
@@ -121,6 +122,92 @@ test("a gaze or a cockatrice's bite turns a character to stone, and only Greater
   fight.gold = 100;
   fight.run([druid, c], [idle({ kit: PLAIN, hp: 100000 })], cautious, stats, null);
   expect([c.stone, c.hp, fight.gold, druid.slots[4]]).toEqual([false, 29, 0, 0]);
+});
+
+test("a Druid prepares Greater Restoration for a statue at the long rest, and otherwise town cures it for 500 gp", () => {
+  const go = (id: string, level: number, gold: number) => {
+    const dice = new Dice();
+    dice.seed(7);
+    const run = new Campaign(new Stats(), {});
+    run.run(1, cautious);
+    const inside = run as unknown as { gold: number; bodies: Character[]; raiseBodies(): void };
+    const caster = hero(dice, id, { level, castLevel: level, prepared: ["Barkskin"], ready: [spellByName.get("Barkskin")!], slots: [0, 0, 0, 0, 1] });
+    const statue = hero(dice, "fighter-great", { stone: true, hp: 0, maxHp: 30, stoneHp: 12 });
+    run.party = [caster];
+    inside.gold = gold;
+    inside.bodies = [statue];
+    inside.raiseBodies();
+    return { back: run.party.includes(statue) && !statue.stone && statue.hp === 30, left: inside.gold, caster };
+  };
+  const druid = go("druid-caster", 9, 499);
+  expect([druid.back, druid.left, druid.caster.slots[4], druid.caster.prepared.includes("Greater Restoration")]).toEqual([true, 399, 0, true]);
+  prepareUsual(druid.caster);
+  expect(druid.caster.prepared).toEqual(["Barkskin"]);
+  expect(druid.caster.ready).toEqual([spellByName.get("Barkskin")!]);
+  // Clerics and Paladins have it on their lists too. A Wizard has a spellbook, and a Druid of level 5 no slot of that level.
+  expect(go("cleric-healer", 9, 499).back).toBe(true);
+  for (const id of ["wizard-blaster", "druid-caster"]) {
+    const [rich, poor] = [500, 499].map((g) => go(id, id === "druid-caster" ? 5 : 9, g));
+    expect([rich!.back, rich!.left, poor!.back, poor!.left]).toEqual([true, 0, false, 499]);
+  }
+});
+
+test("a friend shakes someone out of a Harpy's song: a new save with advantage and +4, and then the flock's songs do nothing", () => {
+  const dice = new Dice();
+  dice.seed(3);
+  const src = abilityId("Harpy", "Luring Song");
+  let free = 0;
+  const n = 4000;
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [hero(dice, "fighter-great"), hero(dice, "fighter-great")];
+    b.saves.spell = { base: 15 + b.bonuses.mindSpellSave + (b.ward.charm ?? 0) + (b.charm.charm ?? 0), bonus: 0 };
+    const fight = new Fight(dice);
+    const inside = fight as unknown as { tendSleepers(p: Character[]): void; shake(c: Character, p: Character[]): boolean };
+    afflict(b, { state: C.SONG, urge: "spell" }, null, src, 4, "charm", dice);
+    inside.tendSleepers([a, b]);
+    expect(inside.shake(a, [a, b])).toBe(true);
+    if (b.state & C.SONG) continue;
+    free++;
+    expect(b.immune).toContain(src);
+  }
+  // 11 or more on the better of two dice.
+  near(free / n, 0.75, 0.03);
+});
+
+test("an Owlbear that hugs someone only uses its beak", () => {
+  const dice = new Dice();
+  dice.seed(11);
+  const c = hero(dice, "fighter-great");
+  c.scores.STR = 1;
+  const lines: string[] = [];
+  const bear = by("Owlbear");
+  new Fight(dice).run([c], [{ ...bear, ac: 99, hp: 1e6, melee: { ...bear.melee!, attacks: bear.melee!.attacks.map((a) => ({ ...a, hit: 1000 })) } }], cautious, new Stats(), (l) => lines.push(l));
+  const at = lines.findIndex((l) => /held/.test(l));
+  expect(at).toBeGreaterThan(0);
+  const after = lines.slice(at + 1).filter((l) => l.includes("Owlbear"));
+  expect(after.some((l) => l.includes("beak"))).toBe(true);
+  expect(after.filter((l) => l.includes("claw"))).toEqual([]);
+});
+
+test("whoever saves against a stun dart is safe from the others only until its next turn", () => {
+  const dice = new Dice();
+  dice.seed(2);
+  const m = idle({ name: "Svirfneblin", kit: by("Svirfneblin").kit, abilities: by("Svirfneblin").abilities });
+  let again = 0;
+  for (let i = 0; i < 300; i++) {
+    const c = hero(dice, "fighter-great");
+    c.saves.death = { base: 15, bonus: 0 };
+    let safe = false;
+    let saved = false;
+    new Fight(dice).run([c], [m, m, m, m], cautious, new Stats(), (l) => {
+      if (/^ *Round|^ *-+ *Round/i.test(l)) safe = false;
+      if (!l.includes("a death save")) return;
+      expect(safe, l).toBe(false);
+      if (saved) again++;
+      if (l.includes("makes")) safe = saved = true;
+    });
+  }
+  expect(again).toBeGreaterThan(0);
 });
 
 test("someone swallowed cannot be attacked or left behind, and gets out by hurting it enough", () => {

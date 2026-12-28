@@ -16,7 +16,7 @@ import { disarm } from "./arms";
 import { SUMMONS } from "./summons";
 import tables from "../data/tables.json";
 import { Dice } from "./rng";
-import { combatSpellId, type Book } from "./spellbook";
+import { canPrepare, combatSpellId, prepareToday, prepareUsual, type Book } from "./spellbook";
 import { SETTINGS, STYLES, type Style } from "./settings";
 import { MONSTERS } from "./monsters";
 import { CELLS, SIZES, Stats, cellOf } from "./stats";
@@ -581,7 +581,7 @@ export class Campaign {
     this.party.length = n;
     if (!n) return;
     // With nobody to raise the dead, their magic items are free too. The party puts them to use at once (David).
-    if (this.bodies.some((c) => c.dead) && !this.party.some((c) => RAISES.some((id) => c.ready.includes(id)))) {
+    if (this.bodies.some((c) => c.dead) && !this.party.some((c) => RAISES.some((id) => c.ready.includes(id) || canPrepare(c, SPELLS[id]!.name)))) {
       this.bodies = this.bodies.filter((c) => !c.dead || this.part(c));
       found = true;
     }
@@ -686,11 +686,18 @@ export class Campaign {
     this.spent += n;
     this.stats.level.raiseSpend[this.averageLevel()]! += n;
   }
+  /** A long rest is when casters choose their spells, so one who can prepare what the party needs does. Nobody has to if someone else has it ready. */
+  private prepares(c: Character, id: number): void {
+    const { name } = SPELLS[id]!;
+    if (c.hp <= 0 || c.ready.includes(id) || this.party.some((x) => x.hp > 0 && x.ready.includes(id) && slotFor(x, SPELLS[id]!, false))) return;
+    if (prepareToday(c, name) && this.log) this.log(`  ${c.build.name} prepares ${name}`);
+  }
   /** Greater Restoration for anyone turned to stone. */
-  private restore(group: Character[]): void {
+  private restore(group: Character[], rested = false): void {
     const id = spellByName.get("Greater Restoration")!;
     const s = SPELLS[id]!;
     for (const c of this.party) {
+      if (rested && this.gold >= s.cure!.gold && group.some((t) => t.stone)) this.prepares(c, id);
       if (c.hp <= 0 || !c.ready.includes(id)) continue;
       for (let slot = slotFor(c, s, false); slot && this.gold >= this.fight.cost(c, s, s.cure!.gold) && group.some((t) => t.stone); slot = slotFor(c, s, false)) {
         this.fight.spend(c, id, slot, this.stats);
@@ -1157,10 +1164,11 @@ export class Campaign {
   }
 
   /** Brings back the dead with one spell, if someone can cast it and the party can pay for it. */
-  private revive(name: string, group: Character[]): void {
+  private revive(name: string, group: Character[], rested = false): void {
     const id = spellByName.get(name)!;
     const s = SPELLS[id]!;
     for (const c of this.party) {
+      if (rested && this.gold >= s.revive!.gold && group.some((t) => t.dead)) this.prepares(c, id);
       if (c.hp <= 0 || !c.ready.includes(id)) continue;
       for (let slot = slotFor(c, s, false); slot && this.gold >= this.fight.cost(c, s, s.revive!.gold) && group.some((t) => t.dead); slot = slotFor(c, s, false)) {
         if (this.log) this.log(`  ${c.build.name} casts ${name}`);
@@ -1175,10 +1183,21 @@ export class Campaign {
   /** After a long rest: Resurrection or Raise Dead for the bodies the party has. The rest give up their armour. */
   private raiseBodies(): void {
     if (!this.bodies.length) return;
-    this.revive("Resurrection", this.bodies);
+    this.revive("Resurrection", this.bodies, true);
     const whole = this.bodies.filter((c) => !c.dead);
-    this.revive("Raise Dead", this.bodies);
-    this.restore(this.bodies);
+    this.revive("Raise Dead", this.bodies, true);
+    this.restore(this.bodies, true);
+    // Nobody can cast it, so the party pays for a cure in town (David).
+    for (const c of this.bodies) {
+      if (!c.stone || this.gold < SETTINGS.stoneCure) continue;
+      this.gold -= SETTINGS.stoneCure;
+      this.spent += SETTINGS.stoneCure;
+      this.stats.level.raiseSpend[this.averageLevel()]! += SETTINGS.stoneCure;
+      this.stats.stoneCured++;
+      c.stone = false;
+      c.stoneHp = Math.max(1, c.stoneHp);
+      if (this.log) this.log(`  ${c.build.name} is cured in town for ${SETTINGS.stoneCure} gp`);
+    }
     for (const c of this.bodies) {
       if (c.stone) {
         this.lose(c);
@@ -1455,6 +1474,7 @@ export class Campaign {
     this.hoard = 0;
     for (const c of this.party) {
       this.refreshed(c);
+      prepareUsual(c);
       const n = levelUp(c, this.dice);
       if (n > 0 && this.log) this.log(`  ${describe(c)} (level up)`);
       if (!c.cursed) c.hp = c.maxHp;

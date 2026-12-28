@@ -200,10 +200,10 @@ describe("spells", () => {
     const counts = (cls: keyof typeof spells) =>
       Object.entries(spells[cls]!.levels).map(([lvl, list]) => `${lvl}:${list.length}`).join(" ");
     expect(counts("Wizard")).toBe("0:11 1:40 2:39 3:43 4:28 5:26 6:23 7:24 8:10 9:11");
-    expect(counts("Cleric")).toBe("0:6 1:21 2:17 3:26 4:5 5:14 6:11 7:13");
+    expect(counts("Cleric")).toBe("0:6 1:21 2:17 3:26 4:5 5:15 6:11 7:13");
     expect(counts("Druid")).toBe("0:6 1:22 2:14 3:18 4:20 5:13 6:9 7:6");
-    expect(counts("Bard")).toBe("0:9 1:29 2:37 3:25 4:11 5:16 6:8");
-    expect(counts("Paladin")).toBe("1:18 2:12 3:13 4:8 5:9");
+    expect(counts("Bard")).toBe("0:9 1:29 2:37 3:25 4:11 5:17 6:8");
+    expect(counts("Paladin")).toBe("1:18 2:12 3:13 4:8 5:10");
     expect(counts("Ranger")).toBe("1:21 2:11 3:16 4:6 5:7");
   });
 

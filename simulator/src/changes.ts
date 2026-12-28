@@ -28,7 +28,7 @@ for (const [name, change] of [...Object.entries(RULINGS), ...Object.entries(CHAN
   Object.assign(m, rest);
 }
 
-const AIL = ["state", "rounds", "repeat", "stone", "escape", "stuck", "dot", "fragile", "shake", "expel", "limit"];
+const AIL = ["state", "rounds", "repeat", "stone", "escape", "stuck", "dot", "fragile", "shake", "urge", "expel", "limit"];
 const EFFECT = ["save", "mod", "tag", "dmg", "half", "by", "worse", "odd", "then", "edge", "ail"];
 /** Sets a value, or takes it away with null. */
 function put(o: Json, key: string, value: unknown): void {
