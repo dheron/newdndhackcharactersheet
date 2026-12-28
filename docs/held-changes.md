@@ -6,6 +6,10 @@ David, 2026-12-27: go through every monster that stands out first, then build al
 - **Gorgon:** stays DL 8.
 - **Cult Fanatic:** stays DL 3. At most 2 together.
 - **Basilisk and War Priest:** stay as they are.
+- **Archmage and Kobold Wizard:** stay as they are.
+- **Giant Scorpion:** new attacks (David's words), DL 6 as now:
+  - Atk 2 claw +7 1d6+2 bludgeoning and 1 sting +7 1d8+2 piercing
+  - Poison: A creature hit by the sting makes a SPELL save or takes 1d10 poison damage.
 - **Prepared spells:** only Wizards and Bards have spellbooks. Every other caster can prepare any spell on its class list. This is done during long rests, so a Druid can prepare Greater Restoration for a friend turned to stone.
 - **Greater Restoration:** Clerics, Paladins and Bards have it too. (Not in the spellbook docs yet.)
 - **Statues:** a cure in town costs 500 gp.
