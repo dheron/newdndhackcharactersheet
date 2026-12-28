@@ -4,6 +4,8 @@ Changes David decides on while testing in the dungeon simulator that the Monster
 
 ## Waiting for the manual
 
+A clean copy with only the manual's changes, to hand over: [`monster-manual-changes-to-make.md`](monster-manual-changes-to-make.md).
+
 The changes before these were published on 2026-12-26 and are imported.
 
 **New DLs** (David, 2026-12-26 to 2026-12-28). Attack bonus, saves, XP and gold follow the new DL, from the manual's own tables. Everything else stays. Saves are DEATH/ITEM/PETRI/BLAST/SPELL.
