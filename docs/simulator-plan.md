@@ -571,3 +571,10 @@ David went through all of them one by one. The changes for the Monster Manual ar
 - **A +4 modifier on the save** against strong effects from low DL monsters: Grell, Svirfneblin, Harpy, Carrion Crawler, Intellect Devourer. Not the Mummy or the Cockatrice.
 - **Weaker:** the Giant Scorpion's sting allows a save, the Grell no longer holds, the Mud Golem's slam and Smother do less, and the Owlbear cannot use its claws while it hugs (the simulator had let it).
 - **For the party:** friends shake each other out of a Harpy's song, casters without a spellbook prepare what the party needs at a long rest, Clerics, Paladins and Bards have Greater Restoration, and a statue can be cured in town for 500 gp.
+
+| Share of parties reaching level | 5 | 10 | 15 | 20 |
+|---|---|---|---|---|
+| Before (22,000 campaigns) | 98.2% | 94.2% | 83.2% | 35.9% |
+| After (20,000) | 98.5% | 96.4% | 87.9% | 37.4% |
+
+The Harpy wipes out 0.1% of the parties it meets (1.3% before) and the Giant Scorpion 0.2% (0.5% before). The Cult Fanatic, Manticore, Storm Giant, Drow Matron Mother and Grell are off the lists of wipes.
