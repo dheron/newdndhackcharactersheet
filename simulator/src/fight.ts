@@ -1054,6 +1054,7 @@ export class Fight extends MonsterSide {
     if (dmg < c.hp / 4) return false;
     const slot = this.spare(c, ABSORB, 1);
     if (!slot || (slot > 1 && dmg < c.hp)) return false;
+    if (dmg < c.hp && this.listens(c)) return false;
     c.countered = this.rounds;
     this.spend(c, ABSORB, slot, this.S);
     this.S.spell.landed[ABSORB]! += dmg - (dmg >> 1);
@@ -1198,10 +1199,11 @@ export class Fight extends MonsterSide {
     for (let i = 0; i < this.n; i++) if (this.foes[i]!.hp > 0 && !(this.foes[i]!.state & (F.GONE | CALM))) foes++;
     const high = foes > standing || hp < max / 2;
     this.turning.length = 0;
-    for (const c of party) {
+    const threat = this.threat();
+    const choose = (c: Character): void => {
       const turns = this.wouldTurn(c);
       if (turns) this.turning.push(c); // unless there is healing to do
-      if (c.hp <= 0 || c.lost || c.state & C.SWALLOWED || c.ready.length === 0 || c.boons.some((b) => b.arm.temp) || !(c.slots.some((n) => n > 0) || c.two?.slots.some((n) => n > 0) || c.reads.length || c.copies.length)) continue;
+      if (c.hp <= 0 || c.lost || c.state & C.SWALLOWED || c.ready.length === 0 || c.boons.some((b) => b.arm.temp) || !(c.slots.some((n) => n > 0) || c.two?.slots.some((n) => n > 0) || c.reads.length || c.copies.length)) return;
       let list: number[] = [];
       let lifting = false;
       if (dead > 0 && (list = this.healChoices(c, true)).length) dead--;
@@ -1210,14 +1212,14 @@ export class Fight extends MonsterSide {
       if (!list.length && stone) list = this.cures(c, true);
       if (list.length && turns) this.turning.pop();
       if (!list.length) {
-        if (turns) continue;
-        if (c.running.some((r) => SPELLS[r.id]!.again!.action && !SPELLS[r.id]!.heal && !(SPELLS[r.id]!.control && !this.carriesOn(c, r)) && !(SPELLS[r.id]!.stays && this.inside(r.id, c)))) continue; // already busy with a spell
+        if (turns) return;
+        if (c.running.some((r) => SPELLS[r.id]!.again!.action && !SPELLS[r.id]!.heal && !(SPELLS[r.id]!.control && !this.carriesOn(c, r)) && !(SPELLS[r.id]!.stays && this.inside(r.id, c)))) return; // already busy with a spell
         // A front line Druid would rather fight as a beast.
-        if (c.front && this.wouldShift(c, foes, standing)) continue;
+        if (c.front && this.wouldShift(c, foes, standing)) return;
         const left = c.slots.reduce((a, b) => a + b, 0) + (c.two ? c.two.slots.reduce((a, b) => a + b, 0) : 0);
         // The last slot is for Shield, or for healing.
-        if (left === 1 && !this.unprotected && c.ready.includes(SHIELD)) continue;
-        if (style.savesLastSlot && left === 1 && c.ready.some((id) => SPELLS[id]!.heal && SPELLS[id]!.use === "heal")) continue;
+        if (left === 1 && !this.unprotected && c.ready.includes(SHIELD)) return;
+        if (style.savesLastSlot && left === 1 && c.ready.some((id) => SPELLS[id]!.heal && SPELLS[id]!.use === "heal")) return;
         // Whoever would survive the caster's best attack spell is controlled first, bosses too (David). Then damage: areas against two or more, then one target.
         const wide = this.attackChoices(c, true, high);
         const narrow = this.attackChoices(c, false, high);
@@ -1240,19 +1242,25 @@ export class Fight extends MonsterSide {
         // A last enemy is still worth an area spell when nothing else is ready.
         if (!list.length && foes <= 1) list = own(wide);
       }
-      if (!list.length) continue;
+      if (!list.length) return;
       c.casting = this.dice.pick(list);
       const lifts = lifting && raises(SPELLS[c.casting]!);
       // A wand that does about as much spares the slot.
       if (!lifts && this.wandServes(c, low, foes, standing, high)) {
         if (SPELLS[c.casting]!.heal) low--;
         c.casting = -1;
-        continue;
+        return;
       }
       if (SPELLS[c.casting]!.heal) low = SPELLS[c.casting]!.heal!.all ? 0 : low - 1;
       c.castSlot = slotFor(c, SPELLS[c.casting]!, high);
       c.lifts = lifts; // last, as weighing up a wand sets it too
       if (log) log(`    ${c.build.name} starts casting ${SPELLS[c.casting]!.name}`);
+    };
+    for (const c of party) {
+      const keep = this.kept(c, threat);
+      if (keep) keep[0][keep[1]]!--;
+      choose(c);
+      if (keep) keep[0][keep[1]]!++;
     }
   }
 
@@ -2002,6 +2010,7 @@ export class Fight extends MonsterSide {
     if (this.unprotected || c.hp <= 0 || c.countered === this.rounds || (this.surprised && this.rounds === 1) || c.state & (OUT | C.SWALLOWED | C.DOMINATED | C.CONFUSED | C.SLOWED)) return false;
     const slot = this.spare(c, SHIELD, 1);
     if (!slot || (slot > 1 && c.hp >= c.maxHp / 2)) return false;
+    if (c.hp >= c.maxHp / 2 && this.listens(c)) return false;
     c.countered = this.rounds;
     this.spend(c, SHIELD, slot, this.S);
     this.S.spell.landed[SHIELD]!++;
@@ -2270,32 +2279,51 @@ export class Fight extends MonsterSide {
     if (taken >= 0) slots[taken]!++;
     return own;
   }
-  /** Counterspell, as a reaction once a round, by anyone who has it ready. */
-  protected countered(name: string, slot: number): boolean {
+  /** Everyone who could cast Counterspell now, on a spell from a slot of this level, the best placed first. A wand spares the caster's slots. */
+  private counterers(slot: number): { c: Character; own: number; odds: number; wand?: Thing }[] {
+    const list: { c: Character; own: number; odds: number; wand?: Thing }[] = [];
     for (const c of this.party) {
       if (c.hp <= 0 || c.away || c.countered === this.rounds || c.state & (OUT | C.SWALLOWED | C.BLINDED | C.DOMINATED | C.CONFUSED | C.SLOWED)) continue;
-      // The slot for the spell it is already casting is taken.
-      let own = 0;
-      // A wand spares the caster's slots.
       const wand = this.things(c).find((t) => t.device.powers.some((p) => SPELLS[p.cast]!.name === "Counterspell" && this.charged(c, t, p)));
+      const own = wand ? wand.device.powers[0]!.slot : c.ready.includes(COUNTER) ? this.spare(c, COUNTER, slot) : 0;
+      if (!own) continue;
+      const score = c.scores[wand && !c.caster ? "INT" : castingStat(c, SPELLS[COUNTER]!)] - c.weak - slot;
+      list.push({ c, own, odds: own >= slot || slot <= 3 ? 1 : Math.min(1, Math.max(0, (score - 1) / 20)), wand });
+    }
+    return list.sort((a, b) => b.odds - a.odds || (a.wand ? 0 : a.own) - (b.wand ? 0 : b.own));
+  }
+  /** Counterspell, as a reaction once a round. The party hears what the monsters are casting, so nobody spends it on a lesser spell when there is a worse one to come that round. */
+  protected countered(name: string, slot: number): boolean {
+    const list = this.counterers(slot);
+    const free = list.length - this.toCome(slot);
+    for (let i = 0; i < free; i++) {
+      const { c, own, odds, wand } = list[i]!;
       if (wand) {
-        const p = wand.device.powers[0]!;
-        own = p.slot;
-        wand.charges -= p.cost;
+        wand.charges -= wand.device.powers[0]!.cost;
         this.S.thing.uses[wand.device.id]!++;
-      } else {
-        own = c.ready.includes(COUNTER) ? this.spare(c, COUNTER, slot) : 0;
-        if (!own) continue;
-        this.spend(c, COUNTER, own, this.S);
-      }
+      } else this.spend(c, COUNTER, own, this.S);
       c.countered = this.rounds;
       this.S.spell.tries[COUNTER]!++;
-      const ok = own >= slot || slot <= 3 || this.dice.d(20) < c.scores[wand && !c.caster ? "INT" : castingStat(c, SPELLS[COUNTER]!)] - c.weak - slot;
+      const ok = odds === 1 || this.dice.next() < odds;
       if (ok) this.S.spell.landed[COUNTER]!++;
       if (this.L) this.L(`    ${c.build.name} ${ok ? "counters" : "fails to counter"} ${name}`);
       if (ok) return true;
     }
     return false;
+  }
+  /** Is this character's reaction needed for a spell of 4th level or higher that a monster has announced? */
+  private listens(c: Character): boolean {
+    const n = this.toCome(3);
+    if (!n) return false;
+    const list = this.counterers(4);
+    return list.length <= n && list.some((x) => x.c === c);
+  }
+  /** The slot a caster keeps for Counterspell while the enemy can still cast: high enough for its best spell, or any if there is none that high (David). */
+  private kept(c: Character, threat: number): [slots: number[], at: number] | null {
+    if (threat < 3 || !c.ready.includes(COUNTER) || c.reads.includes(SPELLS[COUNTER]!)) return null;
+    const { slots } = bookFor(c, SPELLS[COUNTER]!);
+    const at = counterSlot(slots, threat);
+    return at ? [slots, at - 1] : null;
   }
   /** The monsters' own Counterspell. */
   private thwarted(s: Spell, slot: number): boolean {

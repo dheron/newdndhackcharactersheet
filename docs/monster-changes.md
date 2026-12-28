@@ -24,6 +24,7 @@ The Orc Shaman goes to 3. An earlier version of this list said 2.
 
 - **Grell** (DL 4): remove Hold. New text: "**Paralyzing Tentacle:** A creature hit by the tentacle makes a DEATH save with a +4 modifier or is paralyzed for 2d4 rounds."
 - **Svirfneblin** (DL 1/2): new text: "**Stun Dart (1/day):** As an action, the svirfneblin throws a dart at a point within 40 ft. Each creature within 5 ft. of that point makes a DEATH save with a +4 modifier or is stunned until the end of its next turn. A creature that succeeds is immune to stun darts until the start of its next turn."
+- **Mummy** (DL 5), Curse: a DEATH save instead of a PETRI save, and remove "or to 0 HP by a fist" (David, 2026-12-28).
 - **Mud Golem** (DL 8): each slam does 2d8+3 (was 3d8+3). Smother does 1d8 (was 2d8).
 - **Harpy** (DL 4), Luring Song: the SPELL save has a +4 modifier. Add: "A creature can use its action to shake a charmed creature, which repeats the save with advantage." (Claude's wording of David's rule.)
 - **Carrion Crawler** (DL 4), Paralyzing Tentacle: the DEATH save has a +4 modifier.

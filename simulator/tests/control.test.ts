@@ -262,6 +262,34 @@ test("Counterspell stops spells: always up to its own slot, by an ability check 
   expect(share("Legendary Mage", 8)).toBeLessThan(1);
 });
 
+test("Counterspell waits for the worst spell announced, and a Wizard keeps a slot for it (David)", () => {
+  const dice = new Dice();
+  dice.seed(9);
+  const stop = (level: number, casting: ({ slot: number } | null)[], wizards = 1) => {
+    const party = Array.from({ length: wizards }, () => Object.assign(mage(dice, "Counterspell"), { slots: [1, 0, 1, 0, 0, 0, 0, 0, 1], countered: 0, state: 0 }));
+    const fight = new Fight(dice);
+    const inside = fight as unknown as { party: Character[]; rounds: number; n: number; foes: { hp: number; state: number; casting: { slot: number } | null; kit: { magic: unknown[] }; uses: Record<string, number>; slots: number[][] }[]; countered(name: string, slot: number): boolean; shields(c: Character): boolean; kept(c: Character, threat: number): [number[], number] | null };
+    Object.assign(inside, { S: new Stats(), L: null, party, rounds: 1, n: casting.length, foes: casting.map((c) => ({ hp: 10, state: 0, casting: c, kit: { magic: [] }, uses: {}, slots: [] })) });
+    return { inside, party, done: inside.countered("a spell", level) };
+  };
+  expect(stop(1, [null]).done).toBe(true);
+  // Power Word Kill is coming: the Command goes through, unless there is a second Wizard.
+  expect(stop(1, [{ slot: 9 }]).done).toBe(false);
+  expect(stop(1, [{ slot: 9 }], 2).done).toBe(true);
+  const r = stop(9, [null, { slot: 3 }]);
+  expect([r.done, r.party[0]!.slots[8]]).toEqual([true, 0]);
+  // Shield would take the reaction it needs.
+  const held = stop(1, [{ slot: 9 }]);
+  const known = Object.assign(held.party[0]!, { ready: [...held.party[0]!.ready, spellByName.get("Shield")!] });
+  expect(held.inside.shields(known)).toBe(false);
+  held.inside.foes[0]!.casting = null;
+  expect(held.inside.shields(known)).toBe(true);
+  // A 9th level slot for a 9th level spell, a 3rd level one for a 3rd, and nothing against lesser casters.
+  expect([9, 3, 2].map((l) => held.inside.kept(Object.assign(known, { slots: [1, 0, 1, 0, 0, 0, 0, 0, 1] }), l)?.[1])).toEqual([8, 2, undefined]);
+  // With nothing high enough it keeps any it could use.
+  expect(held.inside.kept(Object.assign(known, { slots: [1, 0, 1, 1] }), 9)?.[1]).toBe(2);
+});
+
 test("Dispel Magic and Calm Emotions free allies", () => {
   for (const [n, state] of [["Dispel Magic", C.PARALYZED], ["Calm Emotions", C.FRIGHTENED]] as const) {
     const dice = new Dice();

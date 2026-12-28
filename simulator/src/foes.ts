@@ -2206,8 +2206,8 @@ export abstract class MonsterSide {
     if (c.hp <= 0) {
       if (L && !c.dead) L(`    ${c.build.name} falls`);
       if (L && c.dead && !c.pet) L(`    ${c.build.name} DIES`);
-      // A mummy's fist turns those it drops to dust; a phase spider's bite leaves them stable.
-      const last = kit.hit.find((r) => r.on === a.name && (r.effect.odd === "curse" || r.effect.odd === "stable"))?.effect.odd;
+      // A mummy lord's fist turns those it drops to dust; a phase spider's bite leaves them stable.
+      const last = kit.hit.find((r) => r.on === a.name && (r.effect.dust || r.effect.odd === "stable"))?.effect.odd;
       if (last === "stable") c.dying = false;
       if (last === "curse" && !c.dead) this.die(c, S, f.def, L);
       return true;
@@ -2353,6 +2353,29 @@ export abstract class MonsterSide {
     }
     if (s.special === "kill") return this.party.some((c) => this.fair(c) && c.hp <= 100);
     return !f.running.some((r) => SPELLS[r.id] === s);
+  }
+
+  /** How many spells of a higher level than this the monsters have announced and not cast yet. */
+  protected toCome(level: number): number {
+    let n = 0;
+    for (let i = 0; i < this.n; i++) {
+      const f = this.foes[i]!;
+      if (f.casting && f.casting.slot > level && f.hp > 0 && !(f.state & (IDLE | F.DOMINATED))) n++;
+    }
+    return n;
+  }
+  /** The highest level of spell the monsters can still cast. */
+  protected threat(): number {
+    let top = 0;
+    for (let i = 0; i < this.n; i++) {
+      const f = this.foes[i]!;
+      if (f.hp <= 0 || f.state & F.GONE) continue;
+      f.kit.magic.forEach((m, k) => {
+        if (m.uses) for (const s of m.spells) if (f.uses[m.group?.includes(s) ? "group" : s]! > 0) top = Math.max(top, levelOf(s));
+        if (!m.uses) for (let l = m.slots.length; l > top; l--) if (f.slots[k]![l - 1]! > 0) top = l;
+      });
+    }
+    return top;
   }
 
   protected resolveCasts(): void {

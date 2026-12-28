@@ -64,6 +64,8 @@ export interface Effect {
   worse?: "stone" | "drop" | Ail;
   /** drain: hit point maximum lost equal to the hit's damage. feed: the monster regains them too. str: 1d4 Strength lost. */
   odd?: "drain" | "feed" | "str" | "curse" | "rot" | "armour" | "rust" | "die" | "mindless" | "strip" | "stable" | "banshee" | "devour";
+  /** Whoever the attack drops to 0 hit points is dead. */
+  dust?: boolean;
   /** Only someone it is already holding. */
   holding?: boolean;
   /** Only a Small character. */
@@ -232,7 +234,7 @@ const bodyFear = (name: string, rounds: Ail["rounds"], repeat: boolean, mod = 0)
 const vampireBite = on("bite", { odd: "feed" });
 const vampireClaw = on("claw", { ail: HELD });
 const vampireCharm = act("Charm", "one", e("spell", { mod: -2, tag: "charm", ail: { state: C.CHARMED, rounds: HOUR } }));
-const curse = on("fist", e("petri", { odd: "curse" }));
+const curse = on("fist", e("petri", { odd: "curse", dust: true }));
 const glare = e("death", { ail: paralyzed(MINUTE, "death") });
 const swallow = (dmg: Dmg, expel: number, blind: boolean, limit: number, save: Effect = e("STR"), corrodes = false): Part => on("bite", { ...save, ail: { state: blind ? C.SWALLOWED | C.BLINDED | C.RESTRAINED : C.SWALLOWED, dot: { dmg, on: corrodes ? "own" : "foe" }, expel, limit, ...(corrodes ? { corrodes } : {}) } });
 const confusing = e("spell", { tag: "mind", ail: { state: C.GIBBERED, rounds: 1 } });
@@ -343,7 +345,8 @@ export const KITS: Record<string, Record<string, Part>> = {
   Gladiator: { "Shield Bash": { instead: { effect: prone } } },
   "Hobgoblin Captain": { "Martial Advantage": { bonus: { when: "ally", dmg: [3, 6, 0, "slashing"] } } },
   Knight: { Leadership: { leads: { die: 4 } } },
-  Mummy: { Curse: curse, "Dreadful Glare": act("Dreadful Glare", "one", glare, { free: true, immune: true }) },
+  // A DEATH save, and whoever its fists drop is dying like anyone else (David).
+  Mummy: { Curse: on("fist", e("death", { odd: "curse" })), "Dreadful Glare": act("Dreadful Glare", "one", glare, { free: true, immune: true }) },
   Necromancer: { Spells: casts(4, -2, "4,3,3,3,1", "Cause Fear, Ray of Enfeeblement, Bestow Curse, Vampiric Touch, Blight") },
   "Orc War Chief": { "Gruumsh's Fury": handled, Relentless: { relentless: 20 } },
   "Phase Spider": { "Poison Bite": on("bite", e("spell", { tag: "poison", dmg: [4, 8, 0, "poison"], half: true, odd: "stable" })), "Ethereal Ambush": { edge: ["first"] }, "Ethereal Jaunt": handled },

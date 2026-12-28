@@ -174,6 +174,22 @@ test("a friend shakes someone out of a Harpy's song: a new save with advantage a
   near(free / n, 0.75, 0.03);
 });
 
+test("someone a Mummy drops is dying, and its curse is a death save; a Mummy Lord's fists turn them to dust (David)", () => {
+  expect(by("Mummy").kit.hit.map((h) => h.effect.save)).toEqual(["death"]);
+  expect(by("Mummy Lord").kit.hit.map((h) => h.effect.save)).toEqual(["petri"]);
+  for (const [name, dust] of [["Mummy", false], ["Mummy Lord", true]] as const) {
+    const dice = new Dice();
+    dice.seed(4);
+    const c = hero(dice, "fighter-great", { hp: 30, maxHp: 1000 });
+    const m = by(name);
+    const lines: string[] = [];
+    new Fight(dice, false).run([c], [{ ...m, ac: 99, hp: 1e6, kit: { ...PLAIN, hit: m.kit.hit, owner: m.kit.owner } as Loaded, melee: { ...m.melee!, attacks: m.melee!.attacks.map((a) => ({ ...a, hit: 1000 })) } }], cautious, new Stats(), (l) => lines.push(l));
+    const fell = lines.findIndex((l) => l.endsWith(" falls"));
+    expect(fell, name).toBeGreaterThan(0);
+    expect(lines[fell + 1]?.endsWith(" DIES") ?? false, name).toBe(dust);
+  }
+});
+
 test("an Owlbear that hugs someone only uses its beak", () => {
   const dice = new Dice();
   dice.seed(11);
