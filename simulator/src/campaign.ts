@@ -914,6 +914,8 @@ export class Campaign {
   /** Resting between rooms. False if wandering monsters wipe the party out. */
   private recover(): boolean {
     const { style } = this;
+    // Badly hurt under the fur, it turns back to be healed. Dead or stone, it is itself again.
+    for (const c of this.party) if (c.stowed && c.hp < c.maxHp * SETTINGS.healsBetween) c.stowed = null;
     this.sortScrolls();
     this.recall();
     this.healByWand(SETTINGS.wandHealsTo);
@@ -962,13 +964,14 @@ export class Campaign {
     for (const c of this.party) {
       if (c.on.length) lapse(c, (w) => w.ends <= this.hours);
       disarm(c, (b) => b.ends <= this.hours);
+      if (c.stowed && c.stowed.ends <= this.hours) c.stowed = null;
     }
     this.hone();
     this.callUp("before", 0);
     if (this.options.noProtection) return;
     this.setAside();
     for (const c of this.party) {
-      if (c.hp <= 0) continue;
+      if (c.hp <= 0 || c.stowed) continue;
       // What magic armour always does for its wearer.
       const always = c.worn.armour?.spell;
       if (always) this.bind(c, spellByName.get(always) ?? -1);
@@ -1041,7 +1044,7 @@ export class Campaign {
   /** Everything the party has that can cast a spell like this one. */
   private charged(which: (s: Spell) => boolean): [Character, Thing, Power][] {
     const out: [Character, Thing, Power][] = [];
-    if (!this.options.noCharges) for (const c of this.party) if (c.hp > 0 && c.things.length) for (const t of this.fight.things(c)) for (const p of powersOf(t)) if (t.charges >= p.cost && p.cost > 0 && which(SPELLS[p.cast]!) && canPoint(c, t.device, p.cast)) out.push([c, t, p]);
+    if (!this.options.noCharges) for (const c of this.party) if (c.hp > 0 && !c.stowed && c.things.length) for (const t of this.fight.things(c)) for (const p of powersOf(t)) if (t.charges >= p.cost && p.cost > 0 && which(SPELLS[p.cast]!) && canPoint(c, t.device, p.cast)) out.push([c, t, p]);
     return out;
   }
   /** Healing from wands, while someone is below this share of hit points. They come before Hit Dice and slots, and heal further than those do: a wand that only stopped the party from resting would do harm. */
@@ -1068,7 +1071,7 @@ export class Campaign {
       this.fight.arms(c, best, p.cast, p.slot, null, this.hours + arm!.lasts, arm!.parts.length ? this.dice.pick(["acid", "cold", "fire", "lightning"] as const) : null);
       if (this.log) this.log(`  ${c.build.name} uses the ${t.device.name} on ${best.build.name}`);
     }
-    for (const c of this.party) for (const id of c.hp > 0 ? c.ready : []) {
+    for (const c of this.party) for (const id of c.hp > 0 && !c.stowed ? c.ready : []) {
       const s = SPELLS[id]!;
       if (s.arm?.when !== "before") continue;
       const slot = slotFor(c, s, false);
@@ -1093,7 +1096,7 @@ export class Campaign {
       if (SUMMONS[SPELLS[id]!.name]!.corpses) bodies -= come.length;
       fight.pets.push(...come);
     }
-    for (const c of this.party) for (const id of c.hp > 0 ? c.ready : []) {
+    for (const c of this.party) for (const id of c.hp > 0 && !c.stowed ? c.ready : []) {
       const s = SPELLS[id]!;
       const k = s.use === "summon" ? SUMMONS[s.name]! : null;
       // One steed at a time.
@@ -1244,6 +1247,7 @@ export class Campaign {
     for (const c of this.party) {
       this.refreshed(c);
       c.shifts = 2; // Wild Shape
+      c.stowed = null; // both uses are back, so it rests in its own body
       for (const t of c.inborn) if (t.device.quick) t.charges = 1;
       while (c.hitDice > 0 && !c.cursed && c.maxHp - c.hp >= dieWorth(c)) {
         const before = c.hp;
@@ -1450,6 +1454,7 @@ export class Campaign {
       this.layHands();
       wait = this.restedAt + SETTINGS.waitAfterLongRest - this.hours;
     }
+    for (const c of this.party) c.stowed = null;
     const level = this.averageLevel();
     this.stats.level.longRests[level]!++;
     if (this.log) this.log("Long rest.");

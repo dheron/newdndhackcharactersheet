@@ -42,12 +42,13 @@ const danger = (m: Monster) => m.hp * 1.08 ** (m.ac - 14) * m.melee!.average;
 export const BEASTS = MONSTERS.filter((m) => m.type === "Beast" && !m.name.startsWith("Swarm") && m.melee && (m.walk >= 20 || m.fly)).sort((a, b) => danger(b) - danger(a));
 export const ELEMENTALS = ["Air Elemental", "Earth Elemental", "Fire Elemental", "Water Elemental"].map((n) => MONSTERS.find((m) => m.name === n)!);
 
-/** The beasts a Druid of this level can become, the best fighters first. */
+/** The highest Danger Level of a beast, by Druid level: half the level rounded down, at least 1/4. */
+export const FORM_DL = Array.from({ length: 21 }, (_, l) => Math.max(0.25, Math.floor(l / 2)));
+/** The beasts a Druid of this level can become, the best fighters first. Any size (David). */
 export function beastsFor(level: number): Monster[] {
-  const top = Math.max(0.25, Math.floor(level / 2));
-  return BEASTS.filter((m) => m.dl <= top && (level >= 4 || !m.swim) && (level >= 8 || !m.fly) && (level >= 3 || m.size <= 2));
+  return BEASTS.filter((m) => m.dl <= FORM_DL[level]! && (level >= 4 || !m.swim) && (level >= 8 || !m.fly));
 }
-const CHOICES = Array.from({ length: 21 }, (_, l) => beastsFor(l).slice(0, 3));
+export const CHOICES = Array.from({ length: 21 }, (_, l) => beastsFor(l).slice(0, 3));
 /** One of the three best beasts, or an elemental for both uses if that is stronger. */
 export function chooseForm(level: number, uses: number, dice: Dice): { form: Monster; cost: number } {
   const beasts = CHOICES[level]!;
@@ -63,7 +64,7 @@ const PUT_AWAY = ["hp", "maxHp", "ac", "saves", "scores", "ready", "things", "ma
   "spellguard", "metal", "armour", "shield", "worn", "hellfire", "front", "turnAs", "charm", "ward", "small", "favoured", "maxLost", "aid", "feast",
   "proof", "missiles", "catches", "regrows", "displaces", "blinks", "unseen", "flies", "daggers", "checks"] as const;
 type Own = Pick<Character, (typeof PUT_AWAY)[number]>;
-export interface Shape { form: Monster; own: Own; claws: { weapon: Weapon; count: number }[]; proof: number; /** What it does once: its charge, and its roar or whirlwind. */ rushed: boolean; acted: boolean }
+export interface Shape { form: Monster; own: Own; claws: { weapon: Weapon; count: number }[]; proof: number; /** What it does once: its charge, and its roar or whirlwind. */ rushed: boolean; acted: boolean; /** The hour the form ends. Without one it ends with the fight. */ ends?: number }
 
 const NOTHING: Character["worn"] = { main: null, melee: null, off: null, spare: null, dancer: null, opener: null, arrow: null, armour: null, shield: null };
 const PROOF: Partial<Record<Guard, number>> = {

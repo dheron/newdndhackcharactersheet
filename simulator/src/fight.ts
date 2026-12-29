@@ -88,7 +88,11 @@ export class Fight extends MonsterSide {
     } finally {
       this.fighting = false;
       for (const c of party) {
-        if (c.shape) this.unshape(c);
+        if (c.shape) {
+          // A form lasts for hours: the Druid stays a beast on the way to the next fight.
+          if (c.shape.ends && !c.pet && !c.dead && !c.stone) c.stowed = { form: c.shape.form, hp: c.hp, ends: c.shape.ends };
+          this.unshape(c);
+        }
         disguise(c, null);
         disarm(c, (b) => b.ends === 0);
         c.away = false;
@@ -155,6 +159,15 @@ export class Fight extends MonsterSide {
       c.startHp = c.hp;
       c.veiled = c.displaces;
       if (!c.pet) stats.build.fights[c.buildId]!++;
+    }
+    for (const c of party) if (c.stowed) {
+      const { form, hp, ends } = c.stowed;
+      c.stowed = null;
+      if (c.hp <= 0 || ends <= this.hour) continue;
+      transform(c, form);
+      c.shape!.ends = ends;
+      c.hp = c.startHp = hp;
+      if (log) log(`  ${c.build.name} is still a ${form.name}, ${hp} hp`);
     }
     this.low = !(this.headroom ?? dice.next() < SETTINGS.headroom);
     for (const c of party) c.low = this.low;
@@ -1742,6 +1755,7 @@ export class Fight extends MonsterSide {
     const { form, cost } = chooseForm(levelIn(c, "Druid"), c.shifts, this.dice);
     c.shifts -= cost;
     transform(c, form);
+    c.shape!.ends = this.hour + Math.max(1, levelIn(c, "Druid") >> 1);
     this.S.form.taken[form.id]!++;
     if (this.L) this.L(`    ${c.build.name} becomes a ${form.name}: ${form.hp} hp, AC ${form.ac}`);
     return true;
@@ -2457,6 +2471,8 @@ export class Fight extends MonsterSide {
 
   spend(c: Character, id: number, slot: number, stats: Stats): void {
     reveal(c);
+    // Casting between fights takes its own body.
+    c.stowed = null;
     this.scrolled = this.byScroll(c, SPELLS[id]!);
     if (this.scrolled) this.useUp(id, stats);
     else bookFor(c, SPELLS[id]!).slots[slot - 1]!--;

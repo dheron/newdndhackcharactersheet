@@ -57,7 +57,6 @@ test("beasts by level follow the handbook", () => {
       expect(m.dl).toBeLessThanOrEqual(Math.max(0.25, Math.floor(level / 2)));
       if (level < 4) expect(m.swim).toBe(false);
       if (level < 8) expect(m.fly).toBe(false);
-      if (level < 3) expect(m.size).toBeLessThanOrEqual(2);
     }
   }
   expect(beastsFor(8).some((m) => m.name === "Giant Eagle")).toBe(true);
@@ -125,6 +124,27 @@ test("damage a beast cannot take carries over to the Druid", () => {
     expect(500 - c.hp + sum(s.form.soaked)).toBe(hit);
   }
   expect(seen).toBeGreaterThan(20);
+});
+
+test("a form lasts from one fight to the next, with the hit points it has left, until its hours are up (David)", () => {
+  const dice = seeded(6);
+  const c = at(dice, "druid-shield", 8, { hp: 500, maxHp: 500 });
+  const fight = new Fight(dice, false);
+  const s = new Stats();
+  const foe = dummy({ dl: 20, ac: 1, hp: 30 });
+  const go = () => fight.run([c], [foe], STYLES[0]!, s, null);
+  fight.hour = 0;
+  go();
+  expect([sum(s.form.taken), c.shifts, c.shape]).toEqual([1, 1, null]);
+  expect(c.stowed).toMatchObject({ ends: 4 });
+  c.stowed!.hp = 7;
+  fight.hour = 3;
+  go();
+  expect([sum(s.form.taken), c.stowed!.hp]).toEqual([1, 7]);
+  // Out of time: the next form costs its second use.
+  fight.hour = 4;
+  go();
+  expect([sum(s.form.taken), c.shifts]).toEqual([2, 0]);
 });
 
 test("a beast deals its own damage, and casts nothing", () => {

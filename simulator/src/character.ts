@@ -245,6 +245,8 @@ export class Character {
   /** Wild Shape: uses left, and the form it is in. */
   shifts = 0;
   shape: Shape | null = null;
+  /** The beast it still is between fights, with the hit points that has left. */
+  stowed: { form: Shape["form"]; hp: number; ends: number } | null = null;
   /** Bardic Inspiration: uses left, and the size of the die it has been given. */
   songs = 0;
   inspired = 0;
