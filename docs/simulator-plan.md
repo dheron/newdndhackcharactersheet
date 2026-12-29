@@ -33,7 +33,7 @@ There is no town. Its jobs (buying, turning treasure into XP, finding new charac
 | Need | Source |
 |---|---|
 | Characters, combat, resting, XP | Player's Handbook v3 |
-| Monsters, with their XP and gp | `monster-manual.md` in the monster repo (263 monsters). David's decisions it does not have yet are in `simulator/data/rulings.json` |
+| Monsters, with their XP and gp | `monster-manual.md` in the monster repo (270 monsters). David's decisions it does not have yet are in `simulator/data/rulings.json` |
 | Room types and group sizes | DM SIM Worksheet, Basic Dungeon Room Rolls |
 | Monster DL by dungeon level | DM SIM Worksheet, Monster Rolls by Dungeon Levels (the odds are in the formulas) |
 | Item tables | DM SIM Worksheet, Loot Tables v12 |
@@ -242,7 +242,7 @@ Claude's assumptions, waiting for David:
 
 ## Monster abilities (built)
 
-Every ability of all 263 monsters is in `simulator/src/abilities.ts`: either modelled or listed with a reason. Conditions follow the handbook.
+Every ability of all 270 monsters is in `simulator/src/abilities.ts`: either modelled or listed with a reason. Conditions follow the handbook.
 
 Claude's assumptions, waiting for David:
 
@@ -256,6 +256,8 @@ Claude's assumptions, waiting for David:
 - **Gazes:** characters look away. Their attacks have disadvantage and the monster's have advantage. Characters who are surprised cannot look away.
 - **Running away:** everyone who is stuck tries to get free first, and the party stays with them (David: held is not dead). Once someone is down as well, the party goes. Whoever is still held is lost with their items, and so are the swallowed and banished.
 - **Stone:** a petrified character is not dead, and the party always saves them when it runs (David). Greater Restoration brings them back, at once or at the next long rest. If nobody can cast it, a cure in town costs 500 gp (David). A party that cannot pay replaces them.
+- **The Sorrowsworn (Claude's reading):** Resist Mundane Weapons in dim light or darkness is not applied, because the party carries light and light is not tracked. A Lost Sorrowsworn uses its Embrace only while it holds nobody. A Lonely Sorrowsworn's harpoon reaches the back line, and whoever it holds is next to it from its next turn on.
+- **Dire Troll (Claude's reading):** it stays down for good only if the blow that drops it does 10 or more fire or acid damage. Otherwise it gets up as long as another monster still fights. Once every monster is down, the party finishes it off.
 - **Shaking a friend out of a Harpy's song** takes an action and gives a new save with advantage (David).
 
 ## Magic weapons and armour (built)

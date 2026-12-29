@@ -41,6 +41,8 @@ export interface Ail {
   shaken?: SaveKind;
   /** Ends if the character deals this much damage to the monster in one turn (swallowed). */
   expel?: number;
+  /** Frightened too, as long as it lasts. */
+  scares?: boolean;
   /** How many characters it can do this to at once. */
   limit?: number;
   /** The armour loses 1 AC each round too. */
@@ -102,6 +104,8 @@ export interface Act {
   immune?: boolean;
   /** That lasts only until the start of the character's next turn. */
   brief?: boolean;
+  /** Only while it holds nobody. */
+  single?: boolean;
   /** Repeats the whole thing this many times. */
   times?: number;
 }
@@ -160,7 +164,22 @@ export interface Kit {
   wide?: string;
   /** Tries to hold someone this way instead of attacking, half the time. */
   grab?: { effect: Effect; keeps: boolean };
-  regen?: { n: number; stops: Damage[]; rises?: boolean };
+  /** rises: it gets up from 0 hit points. burn: only a single blow of this much of the damage that stops it keeps it down for good. */
+  regen?: { n: number; stops: Damage[]; rises?: boolean; burn?: number };
+  /** Each of these attacks that holds someone cannot be used, and it makes the other one against each of them. */
+  clutch?: { hand: string; mouth: string };
+  /** Regains the damage of this attack that is not weapon damage. */
+  sups?: string;
+  /** Once another creature has regained hit points, until the end of its next turn: advantage, and this with whatever it sups with. */
+  hunger?: Dmg;
+  /** Hurt since its last turn: advantage, and this on its first hit. If not: disadvantage. */
+  anger?: Dmg;
+  /** A reaction when someone hits it in melee: its first attack. */
+  strikesBack?: boolean;
+  /** This attack gets to anyone, back line too, and pulls whoever it holds next to it. */
+  harpoon?: string;
+  /** Each time it is hurt, whoever it holds takes this. */
+  tightens?: Dmg;
   thorns?: Dmg;
   /** Wears down weapons that hit it. */
   corrodes?: boolean;
@@ -182,7 +201,7 @@ export interface Kit {
   noHealing?: boolean;
   dies?: Effect;
   summons?: { names: string[][]; crows?: boolean };
-  latch?: { dmg: Dmg; limit: number };
+  latch?: { dmg: Dmg; limit: number; /** It regains what it drinks. */ feeds?: boolean };
   haste?: number;
   consumes?: Effect;
   feasts?: boolean;
@@ -246,6 +265,7 @@ export const KITS: Record<string, Record<string, Part>> = {
   "Giant Rat": { "Pack Tactics": pack },
   Kobold: { "Pack Tactics": pack },
   Mastiff: { Knockdown: on("bite", prone) },
+  "Wretched Sorrowsworn": { Latch: { latch: { dmg: [1, 4, 0, "piercing"], limit: Infinity, feeds: true } } },
   Stirge: { "Blood Drain": { latch: { dmg: [2, 4, 0, "piercing"], limit: 10 } } },
   Owl: { Flyby: { flyby: true } },
   "Giant Bat": { Flyby: { flyby: true } },
@@ -261,7 +281,7 @@ export const KITS: Record<string, Record<string, Part>> = {
   Piercer: { "Acid Slime": { thorns: [0, 0, 1, "acid"] }, "One Chance": handled },
   Scarecrow: { "Whispering Aura": aura("Whispering Aura", "front", e("spell", { tag: "mind", dmg: [1, 6, 0, "psychic"] })), "Summon Crows": { summons: { names: [["Swarm of Crows"]], crows: true } } },
   Shadow: { "Draining Touch": on("touch", { odd: "str" }) },
-  Svirfneblin: { "Stun Dart": act("Stun Dart", "two", e("death", { ail: { state: C.STUNNED, rounds: 1 } }), { uses: 1, immune: true, flock: true, brief: true }) },
+  Svirfneblin: { "Stun Dart": act("Stun Dart", "two", e("death", { mod: 4, ail: { state: C.STUNNED, rounds: 1 } }), { uses: 1, immune: true, flock: true, brief: true }) },
   "Swarm of Insects": { "Reduced Swarm": { swarm: [[1, 4, 0, "piercing"]] }, "Distracting Buzz": distracting },
   Thief: { Backstab: { ambush: { times: 2 } } },
   Velociraptor: { "Pack Tactics": pack },
@@ -306,10 +326,10 @@ export const KITS: Record<string, Record<string, Part>> = {
   Ghast: { "Paralyzing Claw": on("claw", paralysis), Stench: stench },
   "Giant Eagle": { Snatch: { combo: { on: "rend", effect: held } } },
   Grick: { Hold: { ...on("tentacle", held), needs: { beak: C.HELD } } },
-  "Intellect Devourer": { "Devour Intellect": act("Devour Intellect", "one", e("death", { dmg: [2, 10, 0, "psychic"], odd: "mindless" }), { free: true }) },
+  "Intellect Devourer": { "Devour Intellect": act("Devour Intellect", "one", e("death", { mod: 4, dmg: [2, 10, 0, "psychic"], odd: "mindless" }), { free: true }) },
   "Will-o'-Wisp": { "Consume Life": { consumes: e("death", { dmg: [3, 6, 0, "necrotic"] }) } },
   Banshee: { Keening: act("Keening", "all", e("death", { odd: "banshee", dmg: [3, 6, 0, "psychic"] }), { recharge: 3, delay: true }) },
-  "Carrion Crawler": { "Paralyzing Tentacle": on("tentacle", e("death", { ail: paralyzed([2, 6]) })), Bite: { needs: { bite: C.PARALYZED } } },
+  "Carrion Crawler": { "Paralyzing Tentacle": on("tentacle", e("death", { mod: 4, ail: paralyzed([2, 6]) })), Bite: { needs: { bite: C.PARALYZED } } },
   "Carrion Ghast": { "Paralyzing Claw": on("claw", paralysis), "Savage Hunger": { ambush: { crit: true } }, Feast: { feasts: true } },
   Deinonychus: { Pounce: { charge: { on: "claw", prone: true, extra: { hit: 5, dmg: [2, 6, 1, "slashing"], replaces: "bite" } } }, "Pack Tactics": pack },
   "Gelatinous Cube": {
@@ -323,8 +343,8 @@ export const KITS: Record<string, Record<string, Part>> = {
     Gibbering: aura("Gibbering", "all", confusing),
   },
   "Gnoll Pack Leader": { Rampage: { rampage: true }, Packmaster: { leads: { who: "Gnoll", pack: true } }, "Slay Foe": { bonus: { when: "hurt", dmg: [2, 8, 0, "slashing"] } } },
-  Grell: { "Paralyzing Tentacle": on("tentacle", e("death", { ail: paralyzed([2, 4]) })), Hold: on("tentacle", held) },
-  Harpy: { "Luring Song": act("Luring Song", "all", e("spell", { tag: "charm", edge: "elf", ail: { state: C.SONG, urge: "spell" } }), { immune: true, flock: true }) },
+  Grell: { "Paralyzing Tentacle": on("tentacle", e("death", { mod: 4, ail: paralyzed([2, 4]) })) },
+  Harpy: { "Luring Song": act("Luring Song", "all", e("spell", { mod: 4, tag: "charm", edge: "elf", ail: { state: C.SONG, urge: "spell" } }), { immune: true, flock: true }) },
   "Lizardfolk War Leader": { Reckless: { edge: ["reckless"] } },
   Mimic: { Adhesive: on("pseudopod|bite", { ail: { ...HELD, stuck: true } }) },
   Nothic: { "Rotting Gaze": act("Rotting Gaze", "one", e("spell", { dmg: [4, 6, 0, "necrotic"] })) },
@@ -378,6 +398,16 @@ export const KITS: Record<string, Record<string, Part>> = {
   "Hobgoblin Warlord": { "Martial Advantage": { bonus: { when: "ally", dmg: [3, 6, 0, "slashing"] } }, "Aura of Tyranny": { leads: { die: 6 } } },
   "Hook Horror": { Hold: on("hook", held), Beak: { needs: { beak: C.HELD } } },
   Manticore: { "Tail Volley": act("Tail Volley", "one", { dmg: [1, 6, 2, "piercing"] }, { uses: 4, shots: { hit: 7, n: 2, d: 4 } }) },
+  // A creature its Embrace holds is frightened, takes damage every round, and more whenever the Lost is hurt.
+  "Lost Sorrowsworn": {
+    Embrace: act("Embrace", "one", [{ dmg: [3, 10, 2, "piercing"] }, e("STR", { ail: { ...HELD, limit: 1, scares: true, dot: { dmg: [4, 8, 0, "psychic"], on: "foe" } } })], { shots: { hit: 8, n: 1, d: 0, melee: true }, single: true }),
+    Panic: handled, "Tightening Embrace": { tightens: [1, 8, 0, "psychic"] },
+  },
+  "Lonely Sorrowsworn": { Harpoon: { ...on("harpoon arm", e("STR", { ail: { ...HELD, limit: 2 } })), harpoon: "harpoon arm" }, "Will Drain": aura("Will Drain", "front", e("spell", { dmg: [3, 6, 0, "psychic"] })) },
+  "Two-headed Troll": { Regeneration: { regen: { n: 15, stops: ["fire", "acid"], rises: true } } },
+  "Dire Troll": { Regeneration: { regen: { n: 15, stops: ["fire", "acid"], rises: true, burn: 10 } } },
+  "Hungry Sorrowsworn": { Grab: { ...on("claw", e("STR", { ail: { ...HELD, limit: 2 } })), clutch: { hand: "claw", mouth: "bite" } }, Feed: { sups: "bite" }, "Life Hunger": { hunger: [2, 10, 0, "necrotic"] } },
+  "Angry Sorrowsworn": { "Rising Anger": { anger: [3, 12, 0, "psychic"] }, "Strike Back": { strikesBack: true } },
   Troll: { Regeneration: { regen: { n: 10, stops: ["fire", "acid"], rises: true } } },
   "Barbed Devil": { "Hurl Flame": act("Hurl Flame", "one", { dmg: [3, 6, 0, "fire"] }, { shots: { hit: 9, n: 1, d: 0 } }) },
   Barlgura: { Reckless: { edge: ["reckless"] }, "Innate Spells": innate(0, { Entangle: 1, "Phantasmal Force": 1 }) },
@@ -394,7 +424,7 @@ export const KITS: Record<string, Record<string, Part>> = {
   Gorgon: { Charge: charge("gore", 2, 8, "piercing"), "Petrifying Breath": act("Petrifying Breath", "two", stoning, { recharge: 5 }) },
   "High Priest": { Spells: casts(0, -2, "5,4,4,3,2,1", "Bless, Command, Cure Wounds, Hold Person, Spiritual Hammer, Banishment, Flame Strike, Mass Cure Wounds, Heal, Dispel Magic") },
   "Hill Giant": { Kick: on("kick", prone) },
-  "Mud Golem": { Smother: on("slam", { save: "STR", ail: { state: C.HELD | C.BLINDED, escape: true, dot: { dmg: [2, 8, 0, "bludgeoning"], on: "own" } } }) },
+  "Mud Golem": { Smother: on("slam", { save: "STR", ail: { state: C.HELD | C.BLINDED, escape: true, dot: { dmg: [1, 8, 0, "bludgeoning"], on: "own" } } }) },
   Roper: { "Venomous Grip": on("tentacle", { ail: HELD }, { save: "death", by: 6, worse: { state: C.PARALYZED, rounds: 1 } }) },
   "Shambling Mound": { Engulf: { combo: { on: "slam", effect: { ail: { state: C.HELD | C.BLINDED, escape: true, dot: { dmg: [1, 6, 0, "bludgeoning"], on: "own" } } } } } },
   "Umber Hulk": {
@@ -691,7 +721,7 @@ export const NO_EFFECT: Record<string, string> = {};
 const skip = (why: string, names: string) => names.split("|").forEach((n) => (NO_EFFECT[n] = why));
 skip("moving about: there is no map", "Agile|Skirmisher|Swarm|Reel|Leap|Standing Leap|Snow Burst|Reactive Heads|Incorporeal Movement|Slippery|Teleport|Heat and Noise|Flapping Cloud|Web Walker|Swamp Strider|Amorphous|Spider Climb|Strong Swimmer|Squeeze|Tunneler|Ice Walk|Poor Depth Perception|Siege|Eats Metal and Wood");
 skip("holding someone does nothing by itself without a map", "Net");
-skip("darkness and hiding: light is not tracked", "Fog Sight|Blinding Sand|Shadow Cloak|Invisibility|Variable Illumination|Sunlight|Sunlight Sensitive|Sunlight Weakness|Sunlight Sensitivity|Sunlight Hypersensitivity|Light Sensitivity|Light Blindness|Clear Water");
+skip("darkness and hiding: light is not tracked", "Shadowborn|Fog Sight|Blinding Sand|Shadow Cloak|Invisibility|Variable Illumination|Sunlight|Sunlight Sensitive|Sunlight Weakness|Sunlight Sensitivity|Sunlight Hypersensitivity|Light Sensitivity|Light Blindness|Clear Water");
 skip("surprise is one d6 for everyone (David)", "Keen Sight|Keen Smell|Keen Sight and Smell|False Appearance|Transparent|Vigilant|Iron Scent|Echolocation|Detect Sentience");
 skip("modelled with the monster's defences", "Magic Resistance|Spell Immunity|Limited Magic Immunity|Lightning Absorption|Fire Absorption|Avoidance");
 skip("needs something the party does not have", "Turn Undead|Warding Globe|Blessed Bolt|Doused|Stone Vulnerability|Earth Spells");
@@ -718,6 +748,7 @@ skip("gives one ally advantage on its next attack: not tracked", "Exposing Blow"
 export const PARTLY: string[] = [
   "Roper: Strength is not halved after a failed save",
   "Vampires, wights, wraiths and mummies: nobody they kill rises later",
+  "Dire Troll: nobody burns it while it is down and others still fight; it only stays down if the blow that drops it does 10 fire or acid damage",
   "Champion and Drow House Captain: Bodyguard and Living Shield work against weapon attacks, not attacks of spells",
   "Skriaxit: its storm does not hurt monsters of other kinds, and Strips Magic leaves spells on weapons alone",
 ];
@@ -805,5 +836,5 @@ export const PLAIN: Loaded = { hit: [], acts: {}, auras: {}, edge: [], magic: []
 
 export const HEX_NAMES = Object.keys(HEXES);
 /** Whether each use of an ability adds to the totals. The rest only change a number, or are part of another ability. */
-const QUIET = new Set(["crit", "needs", "wide", "grip", "slowed", "displaced", "formation", "leads", "noHealing", "swarm", "transfers", "wall", "gloom", "storm"]);
+const QUIET = new Set(["clutch", "harpoon", "crit", "needs", "wide", "grip", "slowed", "displaced", "formation", "leads", "noHealing", "swarm", "transfers", "wall", "gloom", "storm"]);
 export const counted = (monster: string, name: string) => Object.keys(KITS[monster]?.[name] ?? {}).some((k) => !QUIET.has(k));

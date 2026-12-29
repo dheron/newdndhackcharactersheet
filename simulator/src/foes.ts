@@ -67,6 +67,13 @@ export class Foe {
   turnDamage = 0;
   /** Took damage that stops its regeneration. */
   seared = false;
+  /** Down for good: a Dire Troll that was burned hard enough. */
+  ashes = false;
+  /** Hurt since the end of its last turn. */
+  angered = false;
+  /** Someone regained hit points since the end of its last turn, and how much of that it had noticed. */
+  hungry = false;
+  noticed = 0;
   /** Displacement stops once it is hit, until the end of its next turn. */
   seen = false;
   slowed = 0;
@@ -146,15 +153,20 @@ export abstract class MonsterSide {
   protected L: Log = null;
   /** The party has had a turn, so there is no more room for a run-up (David). */
   acted = false;
+  /** Counts every time anyone regains hit points. */
+  protected regained = 0;
+  /** A monster is striking back, out of turn. */
+  protected reacting = false;
   constructor(readonly dice: Dice) {}
 
   protected enter(f: Foe, def: Monster, i: number): void {
     f.def = def;
     f.kit = def.kit;
     f.hp = def.hp;
-    f.used = f.back = f.hurt = f.charged = f.rushed = f.reacted = f.bonused = f.smote = f.seared = f.seen = f.spared = f.winded = f.called = false;
+    f.used = f.back = f.hurt = f.charged = f.rushed = f.reacted = f.bonused = f.smote = f.ashes = f.angered = f.hungry = f.seared = f.seen = f.spared = f.winded = f.called = false;
     f.at = null;
     f.holder = f.mark = f.hurtBy = f.prey = f.latched = null;
+    f.noticed = this.regained;
     f.held = f.casting = f.pending = null;
     f.lasting.length = f.running.length = f.grips.length = f.warded.length = 0;
     f.state = f.heldFor = 0;
@@ -687,9 +699,14 @@ export abstract class MonsterSide {
     if (had && !c.armour) this.S.armourLost++;
     this.say(`${c.build.name}'s gear ${rusts ? "rusts" : "corrodes"}: AC ${c.ac}${had && !c.armour ? `, the ${had} is destroyed` : ""}`);
   }
+  /** Frightened for as long as it is held: until the end of its next turn, over and over. */
+  private scare(f: Foe, c: Character, src: number): void {
+    afflict(c, { state: C.FRIGHTENED, rounds: 1 }, f, src, 0, "fear", this.dice);
+  }
   private put(f: Foe, c: Character, ail: Ail, src: number, mod: number, x: Effect): void {
     if (ail.limit && this.party.filter((t) => t.ails.some((a) => a.by === f && a.state === ail.state)).length >= ail.limit) return;
     if (afflict(c, ail, f, src, mod, x.tag, this.dice) && this.L) this.say(`${c.build.name} is ${statesOf(ail.state)}`);
+    if (ail.scares && this.holds(f, c)) this.scare(f, c, src);
   }
   /** Killed outright. */
   private wither(f: Foe, c: Character, src: number): void {
@@ -764,7 +781,7 @@ export abstract class MonsterSide {
         if ((a.at === "end") !== (at === "end")) continue;
         // Everyone who can looks away from a gaze, and pays for it when attacking. The surprised cannot.
         if (a.gaze && !asleep) continue;
-        if (a.reach === "front" && !(c.front || c.crowded)) continue;
+        if (a.reach === "front" && !(c.front || c.crowded || (f.kit.harpoon && this.holds(f, c)))) continue;
         const key = i * 1000 + f.kit.owner[name]!;
         if (a.immune && c.immune.includes(key)) continue;
         if (a.each && f.state & F.ASLEEP) continue;
@@ -786,7 +803,12 @@ export abstract class MonsterSide {
       }
     }
   }
+  /** Is this monster holding this character? */
+  private holds(f: Foe, c: Character): boolean {
+    return !c.dead && c.ails.some((a) => a.by === f && (a.state & C.HELD) !== 0);
+  }
   private tick(a: Ailment, c: Character): void {
+    if (a.ail.scares) this.scare(a.by!, c, a.src);
     const [n, s, flat, type] = a.ail.dot!.dmg;
     this.injure(a.by!, c, this.dice.roll(n, s) + flat, a.src, type);
     if (a.ail.corrodes) this.eat(c);
@@ -795,7 +817,7 @@ export abstract class MonsterSide {
   private harmless(a: Ailment): boolean {
     if (a.state !== C.HELD || a.ail.dot || !a.by) return false;
     const { kit } = a.by;
-    if (kit.crush || kit.needs || kit.hit.some((r) => r.effect.holding)) return false;
+    if (kit.crush || kit.needs || kit.clutch || kit.harpoon || kit.hit.some((r) => r.effect.holding)) return false;
     for (const k in kit.acts) if (kit.acts[k]!.reach === "held") return false;
     return true;
   }
@@ -918,7 +940,15 @@ export abstract class MonsterSide {
         dmg -= dmg >> 1;
       }
     }
-    if (kit.regen && type !== "weapon" && kit.regen.stops.includes(type)) f.seared = true;
+    f.angered = true;
+    if (kit.regen && type !== "weapon" && kit.regen.stops.includes(type)) {
+      f.seared = true;
+      if (kit.regen.burn && dmg >= kit.regen.burn && dmg >= f.hp) f.ashes = true;
+    }
+    if (kit.tightens) for (const t of this.party) if (t.hp > 0 && this.holds(f, t)) {
+      this.S.trick.uses[kit.owner.tightens!]!++;
+      this.injure(f, t, this.dice.roll(kit.tightens[0], kit.tightens[1]), kit.owner.tightens!, kit.tightens[3]);
+    }
     if (kit.heads && type === "fire") f.seared = true;
     if (kit.slowed && type !== "weapon" && kit.slowed.by.includes(type)) f.slowed = this.dice.roll(kit.slowed.rounds[0], kit.slowed.rounds[1]);
     const dealt = Math.min(dmg, f.hp);
@@ -1066,7 +1096,12 @@ export abstract class MonsterSide {
       const f = this.foes[i]!;
       if (f.used) continue;
       // A troll gets up again unless fire or acid stopped it.
-      if (f.hp <= 0 && !(f.kit.regen?.rises && !f.seared && !this.over())) continue;
+      if (f.hp <= 0 && f.kit.regen?.burn && f.seared && !f.ashes) {
+        // A burn stops a Dire Troll for one turn only.
+        f.seared = false;
+        continue;
+      }
+      if (f.hp <= 0 && !(f.kit.regen?.rises && !f.seared && !f.ashes && !this.over())) continue;
       this.foeTurn(f, bonusRound);
       if (this.lost()) return true;
     }
@@ -1086,10 +1121,12 @@ export abstract class MonsterSide {
       if (!f.seared && f.hp < f.def.hp) {
         S.trick.uses[kit.owner.regen!]!++;
         f.hp = Math.min(f.def.hp, f.hp + kit.regen.n);
+        this.regained++;
         this.say(`${f.label} regains hit points: ${f.hp}`);
       }
       f.seared = false;
     }
+    if (kit.hunger) f.hungry = this.regained > f.noticed;
     if (f.hp <= 0) return;
     if (f.state & F.GONE) {
       const g = f.grips.find((x) => x.state & F.GONE)!;
@@ -1143,7 +1180,8 @@ export abstract class MonsterSide {
     if (f.slowed > 0) f.slowed--;
     if (f.haste > 0) f.haste--;
     if (f.cried > 0) f.cried--;
-    f.seen = false;
+    f.seen = f.angered = f.hungry = false;
+    f.noticed = this.regained;
   }
 
   /** Up to n different characters the monsters can reach, at random (David: a monster's area hits two). */
@@ -1241,6 +1279,7 @@ export abstract class MonsterSide {
       if (worst && (f.def.int >= THINKS || dice.next() < 0.5)) {
         uses.touch = (uses.touch ?? kit.touch.n) - 1;
         worst.hp = Math.min(worst.def.hp, worst.hp + dice.roll(kit.touch.dice[0], kit.touch.dice[1]));
+      this.regained++;
         this.S.trick.uses[kit.owner.touch!]!++;
         this.say(`${f.label} heals ${worst.label}: ${worst.hp} hp`);
         return true;
@@ -1704,6 +1743,7 @@ export abstract class MonsterSide {
     return this.party.some((c) => this.open(f, name, a, c));
   }
   private open(f: Foe, name: string, a: Act, c: Character): boolean {
+    if (a.single && this.party.some((t) => this.holds(f, t))) return false;
     if (!this.fair(c) || (CLOSE.has(name) && this.above(f, c)) || (a.immune && c.immune.includes(this.keyOf(f, name)))) return false;
     if (a.effects.some((x) => x.dmg)) return true;
     const x = a.effects[0]!;
@@ -1765,6 +1805,7 @@ export abstract class MonsterSide {
           if (!t) return;
           const r = this.rollToHit(f, t, a.shots.hit, !a.shots.melee, true);
           if (r.hit) this.injure(f, t, dice.roll(a.effects[0]!.dmg![0] * (r.crit ? 2 : 1), a.effects[0]!.dmg![1]) + a.effects[0]!.dmg![2], src, name);
+          if (r.hit) for (const x of a.effects.slice(1)) if (t.hp > 0) this.suffer(f, t, x, src);
         }
         continue;
       }
@@ -1871,8 +1912,12 @@ export abstract class MonsterSide {
     let raging = kit.rampage ?? false;
     const landed = new Map<Character, number>();
     const downs = this.downs;
+    // Whoever its harpoon caught earlier is next to it by now.
+    const reeled = kit.harpoon ? this.party.filter((c) => this.holds(f, c)) : [];
     for (const a of option.attacks) {
-      const count = f.heads && a.name === "bite" ? f.heads : a.count;
+      const mouthful = kit.clutch ? this.party.filter((c) => c.hp > 0 && this.holds(f, c)) : [];
+      const count = f.heads && a.name === "bite" ? f.heads : kit.clutch?.hand === a.name ? a.count - mouthful.length : kit.clutch?.mouth === a.name ? Math.max(1, mouthful.length) : a.count;
+      if (kit.harpoon && kit.harpoon !== a.name && t && !t.front && !reeled.includes(t)) t = null;
       for (let k = 0; k < count && left > 0; k++, left--) {
         if (f.hp <= 0) return;
         const prey = f.prey;
@@ -1881,7 +1926,7 @@ export abstract class MonsterSide {
           continue;
         }
         f.prey = null;
-        if (!t || !this.fair(t)) t = this.pickTarget(f, a.ranged, a.hit);
+        if (!t || !this.fair(t)) t = kit.harpoon === a.name ? this.victim(f, 0) : this.pickTarget(f, a.ranged, a.hit);
         if (!t) {
           if (f.hp <= 0 || a.ranged) return;
           if (first && f.def.ranged && f.def.ranged !== option) return this.attack(f, f.def.ranged, bonusRound);
@@ -1899,6 +1944,7 @@ export abstract class MonsterSide {
           if (!held) continue;
           on = held;
         }
+        if (kit.clutch?.mouth === a.name && mouthful[k] && mouthful[k]!.hp > 0) on = mouthful[k]!;
         if (kit.crush?.replaces === a.name) {
           if (crushed || this.crush(f)) {
             crushed = true;
@@ -1981,11 +2027,15 @@ export abstract class MonsterSide {
       f.latched = null;
       return;
     }
-    const { dmg, limit } = f.kit.latch!;
+    const { dmg, limit, feeds } = f.kit.latch!;
     const n = this.dice.roll(dmg[0], dmg[1]);
     this.S.trick.uses[src]!++;
     this.injure(f, c, n, src, "blood drain");
     f.drank += n;
+    if (feeds) {
+      f.hp = Math.min(f.def.hp, f.hp + n);
+      this.regained++;
+    }
     if (f.drank >= limit || c.hp <= 0) {
       this.say(`${f.label} flies off, full`);
       f.hp = 0;
@@ -2052,8 +2102,13 @@ export abstract class MonsterSide {
   private edge(f: Foe, c: Character, ranged: boolean, first: boolean, rush: boolean): number {
     let up = c.reckless || (c.frenzy && !ranged) || (c.state & EXPOSED) !== 0 || (!ranged && (c.state & C.PRONE) !== 0) || f.cried > 0 || rush || (f.veil > 0 && !(f.state & F.OUTLINED));
     const { sees } = f.def;
-    const down = (c.wards !== 0 && ((c.wards & (sees ? HARD_TO_HIT & ~FOOLS : HARD_TO_HIT)) !== 0 || ((c.wards & W.HOLY) !== 0 && UNNATURAL.includes(f.def.type)) || ((c.wards & W.BANISH) !== 0 && OUTLANDISH.includes(f.def.type)))) || (!sees && (c.veiled || c.unseen)) || (c.dodges && c.hp > 0 && !(c.state & (OUT | PINNED))) || (ranged && (c.state & C.PRONE) !== 0) || (f.state !== 0 && ((f.state & UNSTEADY) !== 0 || ((f.state & F.DUELLING) !== 0 && !f.grips.some((g) => g.state & F.DUELLING && g.by === c))));
+    let down = (c.wards !== 0 && ((c.wards & (sees ? HARD_TO_HIT & ~FOOLS : HARD_TO_HIT)) !== 0 || ((c.wards & W.HOLY) !== 0 && UNNATURAL.includes(f.def.type)) || ((c.wards & W.BANISH) !== 0 && OUTLANDISH.includes(f.def.type)))) || (!sees && (c.veiled || c.unseen)) || (c.dodges && c.hp > 0 && !(c.state & (OUT | PINNED))) || (ranged && (c.state & C.PRONE) !== 0) || (f.state !== 0 && ((f.state & UNSTEADY) !== 0 || ((f.state & F.DUELLING) !== 0 && !f.grips.some((g) => g.state & F.DUELLING && g.by === c))));
     if (!up && !ranged) up = gazes(f) && f.def.name !== "Bodak";
+    if (f.kit.anger && !this.reacting) {
+      if (f.angered) up = true;
+      else down = true;
+    }
+    up ||= f.hungry;
     if (!up)
       for (const k of f.kit.edge) {
         if (k === "reckless") up = !ranged;
@@ -2157,6 +2212,8 @@ export abstract class MonsterSide {
     const crit = roll.crit || (!!unready?.crit && !c.solid);
     const x = crit ? 2 : 1;
     let dmg = a.flat;
+    /** The part that is not weapon damage. */
+    let sup = 0;
     if (kit.swarm && f.hp <= f.def.hp / 2) for (const d of kit.swarm) dmg += dice.roll(d[0] * x, d[1]);
     else if (c.soak || c.guise || c.wards & (W.STONE | OTHERS)) {
       const soak = c.soak ?? {};
@@ -2165,9 +2222,17 @@ export abstract class MonsterSide {
       const physical = Math.min(soak.slashing ?? 1, stone ? 0.5 : 1);
       if (stone) this.S.spell.landed[c.on.find((w) => w.state === W.STONE)!.id]!++;
       dmg = a.flat * physical;
-      a.dice.forEach((d, i) => (dmg += dice.roll(d[0]! * x, d[1]!) * (a.other?.[i] ? shareOf(c, a.other[i]!) : physical)));
+      a.dice.forEach((d, i) => {
+        const n = dice.roll(d[0]! * x, d[1]!) * (a.other?.[i] ? shareOf(c, a.other[i]!) : physical);
+        dmg += n;
+        if (a.other?.[i]) sup += n;
+      });
       dmg = Math.floor(dmg);
-    } else for (const d of a.dice) dmg += dice.roll(d[0]! * x, d[1]!);
+    } else for (let i = 0; i < a.dice.length; i++) {
+      const n = dice.roll(a.dice[i]![0]! * x, a.dice[i]![1]!);
+      dmg += n;
+      if (a.other?.[i]) sup += n;
+    }
     if (this.prayer > 0) dmg--;
     if (dmg < 0) dmg = 0;
     if (unready && (first || unready.times)) {
@@ -2186,6 +2251,23 @@ export abstract class MonsterSide {
       f.bonused = true;
       dmg += more;
       this.tally(kit.owner.bonus!, more);
+    }
+    if (kit.anger && f.angered && !this.reacting && !f.bonused) {
+      f.bonused = true;
+      const more = this.soften(c, kit.anger[3], dice.roll(kit.anger[0] * x, kit.anger[1]));
+      dmg += more;
+      this.tally(kit.owner.anger!, more);
+    }
+    if (kit.sups === a.name) {
+      if (f.hungry && kit.hunger) {
+        const more = this.soften(c, kit.hunger[3], dice.roll(kit.hunger[0] * x, kit.hunger[1]));
+        dmg += more;
+        sup += more;
+        this.tally(kit.owner.hunger!, more);
+      }
+      this.S.trick.uses[kit.owner.sups!]!++;
+      f.hp = Math.min(f.def.hp, f.hp + Math.floor(sup));
+      this.regained++;
     }
     if (kit.smite && !a.ranged && !f.smote && (f.uses.smite ?? kit.smite.n) > 0) {
       f.smote = true;
@@ -2483,6 +2565,7 @@ export abstract class MonsterSide {
     const hurt = this.foes.slice(0, this.n).filter((g) => g.hp > 0 && g.hp < g.def.hp).sort((a, b) => a.hp / a.def.hp - b.hp / b.def.hp);
     for (const g of h.all ? hurt : hurt.slice(0, 1)) {
       g.hp = Math.min(g.def.hp, g.hp + this.dice.roll(h.n + h.up * above, h.s) + h.flat + h.upFlat * above);
+      this.regained++;
       this.say(`${g.label} is healed: ${g.hp} hp`);
     }
   }

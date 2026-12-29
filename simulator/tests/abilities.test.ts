@@ -613,3 +613,98 @@ test("the monsters David added on 2026-12-25", () => {
   // The Champion's extra 2d6 is not in its attack line too (3d6 and 2d6 are David's, 2026-12-26).
   expect(by("Champion").melee!.attacks[0]!.dice).toEqual([[3, 6]]);
 });
+
+// The monsters added on 2026-12-28.
+/** One long fight against a monster that nobody can hurt and that always hits, unless told otherwise. */
+function watch(name: string, party: Character[], over: Partial<Monster> = {}, seed = 21, look: () => void = () => {}): { lines: string[]; stats: Stats } {
+  const dice = new Dice();
+  dice.seed(seed);
+  const m = by(name);
+  const lines: string[] = [];
+  const stats = new Stats();
+  new Fight(dice, false).run(party, [{ ...m, ac: 99, hp: 1e6, melee: { ...m.melee!, attacks: m.melee!.attacks.map((a) => ({ ...a, hit: 1000 })) }, ...over }], cautious, stats, (l) => { lines.push(l); look(); });
+  return { lines, stats };
+}
+const uses = (s: Stats, name: string, ability: string) => s.trick.uses[abilityId(name, ability)]!;
+const harm = (s: Stats, name: string, ability: string) => s.trick.damage[abilityId(name, ability)]!;
+const weakling = (over: Partial<Character> = {}, id = "fighter-great") => {
+  const dice = new Dice();
+  dice.seed(5);
+  const c = hero(dice, id, over);
+  c.scores.STR = 1;
+  return c;
+};
+
+test("a Wretched Sorrowsworn latches on, drinks 1d4 a round and stops biting", () => {
+  const { stats } = watch("Wretched Sorrowsworn", [weakling()]);
+  const n = uses(stats, "Wretched Sorrowsworn", "Latch");
+  expect(n).toBeGreaterThan(300);
+  near(harm(stats, "Wretched Sorrowsworn", "Latch") / n, 2.5, 0.25);
+});
+
+test("a Lost Sorrowsworn holds one creature, and hurting it hurts them", () => {
+  const c = weakling();
+  let scared = 0;
+  let held = 0;
+  const { stats } = watch("Lost Sorrowsworn", [c], {}, 21, () => {
+    if (c.state & C.HELD) held++;
+    if (c.state & C.HELD && c.state & C.FRIGHTENED) scared++;
+  });
+  expect(uses(stats, "Lost Sorrowsworn", "Embrace")).toBeGreaterThan(0);
+  expect(held).toBeGreaterThan(100);
+  // It lapses as their turn ends and is back as its turn starts.
+  expect(scared / held).toBeGreaterThan(0.7);
+  const hurt = watch("Lost Sorrowsworn", [weakling(), weakling()], { ac: 1 });
+  expect(harm(hurt.stats, "Lost Sorrowsworn", "Tightening Embrace")).toBeGreaterThan(0);
+});
+
+test("a Lonely Sorrowsworn drains whoever it stands next to", () => {
+  const { stats } = watch("Lonely Sorrowsworn", [weakling()]);
+  expect(uses(stats, "Lonely Sorrowsworn", "Will Drain")).toBeGreaterThan(100);
+  expect(stats.trick.tries[abilityId("Lonely Sorrowsworn", "Harpoon")]!).toBeGreaterThan(0);
+});
+
+test("a Hungry Sorrowsworn's claws are busy with whoever it holds, and it bites each of them", () => {
+  const name = "Hungry Sorrowsworn";
+  // Nobody hits hard enough to matter, so count its attacks in a turn once both are held.
+  const { lines, stats } = watch(name, [weakling(), weakling()]);
+  expect(uses(stats, name, "Feed")).toBeGreaterThan(300);
+  const last = lines.slice(Math.floor(lines.length / 2));
+  const bites = last.filter((l) => l.includes(name) && l.includes("bite")).length;
+  const claws = last.filter((l) => l.includes(name) && l.includes("claw")).length;
+  expect(bites).toBeGreaterThan(claws * 3);
+  // Nobody regained hit points but itself.
+  expect(harm(stats, name, "Life Hunger")).toBe(0);
+});
+
+test("an Angry Sorrowsworn is only angry when it has been hurt, and strikes back once a round", () => {
+  const name = "Angry Sorrowsworn";
+  const calm = watch(name, [weakling()]);
+  // Only a 20 hits it here.
+  expect(uses(calm.stats, name, "Strike Back")).toBeLessThan(50);
+  const cross = watch(name, [weakling(), weakling()], { ac: 1 });
+  const rounds = cross.lines.filter((l) => /round \d+/i.test(l)).length;
+  expect(uses(cross.stats, name, "Strike Back")).toBeGreaterThan(rounds * 0.8);
+  expect(uses(cross.stats, name, "Strike Back")).toBeLessThanOrEqual(rounds + 1);
+  expect(harm(cross.stats, name, "Rising Anger")).toBeGreaterThan(rounds * 15);
+  expect(harm(calm.stats, name, "Rising Anger")).toBeLessThan(harm(cross.stats, name, "Rising Anger") / 5);
+  expect(by(name).steady).toContain("fear");
+});
+
+test("only a single blow of 10 or more fire or acid damage keeps a Dire Troll down", () => {
+  const dice = new Dice();
+  dice.seed(6);
+  const c = hero(dice, "fighter-great");
+  const fight = new Fight(dice, false);
+  const m = by("Dire Troll");
+  fight.run([c], [m], cautious, new Stats(), null);
+  const f = fight.foes[0]! as never as { hp: number; ashes: boolean; seared: boolean };
+  const hit = (hp: number, dmg: number, type: string) => {
+    Object.assign(f, { hp, ashes: false, seared: false });
+    (fight as never as { hitFoe(c: Character, f: unknown, n: number, t: string, crit: boolean): number }).hitFoe(c, f, dmg, type, false);
+    return [f.hp, f.ashes];
+  };
+  expect([hit(5, 9, "fire"), hit(5, 10, "fire"), hit(5, 12, "acid"), hit(5, 40, "weapon"), hit(5, 40, "cold"), hit(30, 12, "fire")]).toEqual([[0, false], [0, true], [0, true], [0, false], [0, false], [18, false]]);
+  expect(by("Two-headed Troll").kit.regen).toMatchObject({ n: 15, rises: true });
+  expect(by("Two-headed Troll").kit.regen!.burn).toBeUndefined();
+});

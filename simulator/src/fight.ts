@@ -264,7 +264,10 @@ export class Fight extends MonsterSide {
       c.away = false;
       c.near = null;
       c.veiled = c.displaces;
-      if (c.regrows && c.hp > 0 && c.hp < c.maxHp && this.canMend(c)) c.hp = Math.min(c.maxHp, c.hp + c.regrows);
+      if (c.regrows && c.hp > 0 && c.hp < c.maxHp && this.canMend(c)) {
+        c.hp = Math.min(c.maxHp, c.hp + c.regrows);
+        this.regained++;
+      }
       if (c.wards & W.LIVING && c.hp <= 0 && !c.dead && this.canMend(c)) {
         wake(c, 1);
         const id = c.on.find((w) => w.state === W.LIVING)!.id;
@@ -854,6 +857,14 @@ export class Fight extends MonsterSide {
       this.injure(f, c, dice.roll(thorns[0], thorns[1]) + thorns[2], src, thorns[3]);
     }
     if (w.slashing && f.hp > 0) this.split(f);
+    if (f.kit.strikesBack && dealt > 0 && !w.ranged && f.hp > 0 && c.hp > 0 && f.def.melee && this.canReact(f)) {
+      f.reacted = true;
+      stats.trick.uses[f.kit.owner.strikesBack!]!++;
+      if (log) log(`    ${f.label} strikes back`);
+      this.reacting = true;
+      this.maul(f, c, f.def.melee.attacks[0]!);
+      this.reacting = false;
+    }
   }
 
   /** A Skriaxit's sandstorm. */
@@ -2522,6 +2533,7 @@ export class Fight extends MonsterSide {
       stats.spell.healed[id]! += n;
       if (t.hp <= 0) wake(t, n);
       else t.hp += n;
+      this.regained++;
       if (log) log(`    ${s.name}: ${t.build.name} regains ${n}, ${t.hp} hp`);
     }
   }
@@ -2586,6 +2598,7 @@ export class Fight extends MonsterSide {
     if (s.special === "drain") {
       const n = this.canMend(c) ? Math.min(c.maxHp - c.hp, dealt >> 1) : 0;
       c.hp += n;
+      if (n > 0) this.regained++;
       stats.spell.healed[id]! += n;
     }
     return true;
