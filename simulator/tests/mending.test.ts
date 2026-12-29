@@ -4,6 +4,7 @@ import { expect, test } from "vitest";
 import { Campaign } from "../src/campaign";
 import { BUILDS, newCharacter, type Character } from "../src/character";
 import { potion, type Potion } from "../src/devices";
+import { MONSTERS } from "../src/monsters";
 import { Dice } from "../src/rng";
 import { STYLES } from "../src/settings";
 import { CASTS as SPELLS, spellByName } from "../src/spells";
@@ -75,4 +76,19 @@ test("potions are drunk between rooms when the healer has nothing to spare", () 
   x.recover();
   expect(hurt.hp).toBeGreaterThanOrEqual(20);
   expect(x.bag.length).toBeLessThan(9);
+});
+
+test("a Dracolich the party ran from does not stop healing between rooms", () => {
+  const { x, healer, hurt } = party(0.4, [cure]);
+  const { fight } = x as unknown as { fight: { run(...a: unknown[]): string; foes: { hp: number }[] } };
+  const slow = { ...MONSTERS.find((m) => m.name === "Dracolich")!, melee: null, ranged: null, hp: 1e6 };
+  fight.run(x.party, [slow], { ...STYLES[0]!, fleeHp: 2, fleeDowns: 0 }, new Stats(), null);
+  expect(fight.foes[0]!.hp).toBeGreaterThan(0);
+  for (const c of x.party) Object.assign(c, { hp: 40, maxHp: 40, dead: false, dying: false });
+  hurt.hp = 16;
+  healer.slots = [8, 0, 0];
+  healer.ready = [cure];
+  x.recover();
+  expect(hurt.hp).toBeGreaterThanOrEqual(20);
+  expect(sum(healer.slots)).toBeLessThan(8);
 });

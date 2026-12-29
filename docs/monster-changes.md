@@ -17,6 +17,7 @@ These stay out of the Monster Manual: stat blocks do not say how many appear. Th
 - **Black Bear, Brown Bear, Cave Bear:** at most 2 together.
 - **Battle Horror, Champion, Fire Giant Dreadnought, Skriaxit:** at most 2 together.
 - **Cult Fanatic, Manticore:** at most 2 together (David, 2026-12-27).
+- **Two-headed Troll, Dire Troll, Hungry Sorrowsworn:** at most 2 together (David, 2026-12-29).
 - **War Priest, Priest, Hedge Wizard, Mummy, Carrion Crawler, Intellect Devourer, Gorgon, Basilisk, Cockatrice:** at most 2 together (David, 2026-12-27: they hold, paralyze or petrify). As before, two only when they are at least 2 steps of DL below the Primary DL, and only one from dungeon level 8.
 - **Minotaur:** at most 3 together.
 - **Templar, Drow Priestess:** never in a group or as a follower. Alone, or as a boss.

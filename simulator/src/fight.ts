@@ -75,14 +75,18 @@ export class Fight extends MonsterSide {
     this.surprised = this.ambush = this.acted = false;
     return "won";
   }
+  /** Between fights, a monster the party ran from no longer stops healing. */
+  private fighting = false;
 
   /** Runs the fight until one side is beaten or the party gets away. Whoever is still in a beast's form then leaves it. */
   run(party: Character[], monsters: Monster[], style: Style, stats: Stats, log: Log): Outcome {
+    this.fighting = true;
     this.readers = party;
     unroll(party, this.scrolls);
     try {
       return this.play(party, monsters, style, stats, log);
     } finally {
+      this.fighting = false;
       for (const c of party) {
         if (c.shape) this.unshape(c);
         disguise(c, null);
@@ -2048,6 +2052,7 @@ export class Fight extends MonsterSide {
   /** Can this character be healed now? A dracolich near by stops all healing. */
   private canMend(c: Character): boolean {
     if (!mends(c) || c.pet || c.away) return false;
+    if (!this.fighting) return true;
     for (let i = 0; i < this.n; i++) if (this.foes[i]!.kit.noHealing && this.foes[i]!.hp > 0) return false;
     return true;
   }
