@@ -42,17 +42,19 @@ const danger = (m: Monster) => m.hp * 1.08 ** (m.ac - 14) * m.melee!.average;
 export const BEASTS = MONSTERS.filter((m) => m.type === "Beast" && !m.name.startsWith("Swarm") && m.melee && (m.walk >= 20 || m.fly)).sort((a, b) => danger(b) - danger(a));
 export const ELEMENTALS = ["Air Elemental", "Earth Elemental", "Fire Elemental", "Water Elemental"].map((n) => MONSTERS.find((m) => m.name === n)!);
 
-/** The highest Danger Level of a beast, by Druid level: half the level rounded down, at least 1/4. */
-export const FORM_DL = Array.from({ length: 21 }, (_, l) => Math.max(0.25, Math.floor(l / 2)));
-/** The beasts a Druid of this level can become, the best fighters first. Any size (David). */
+/** The highest Danger Level of a beast, by Druid level: the level itself up to 5th, then one more at 7th, 9th, 12th, 15th and 18th (David). */
+export const FORM_DL = [0, 1, 2, 3, 4, 5, 5, 6, 6, 7, 7, 7, 8, 8, 8, 9, 9, 9, 10, 10, 10];
+/** The level a Druid can first become an elemental (David). */
+export const ELEMENTAL_LEVEL = 15;
+/** The beasts a Druid of this level can become, the best fighters first. Any size, swimmers too (David). */
 export function beastsFor(level: number): Monster[] {
-  return BEASTS.filter((m) => m.dl <= FORM_DL[level]! && (level >= 4 || !m.swim) && (level >= 8 || !m.fly));
+  return BEASTS.filter((m) => m.dl <= FORM_DL[level]! && (level >= 8 || !m.fly));
 }
 export const CHOICES = Array.from({ length: 21 }, (_, l) => beastsFor(l).slice(0, 3));
 /** One of the three best beasts, or an elemental for both uses if that is stronger. */
 export function chooseForm(level: number, uses: number, dice: Dice): { form: Monster; cost: number } {
   const beasts = CHOICES[level]!;
-  if (level >= 10 && uses >= 2) {
+  if (level >= ELEMENTAL_LEVEL && uses >= 2) {
     const form = dice.pick(ELEMENTALS);
     if (danger(form) > danger(beasts[0]!)) return { form, cost: 2 };
   }

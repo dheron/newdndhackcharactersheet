@@ -5,7 +5,7 @@ import { BUILDS, fillSlots, newCharacter, refresh, type Character } from "../src
 import { check, save } from "../src/conditions";
 import { build, deviceByName } from "../src/devices";
 import { Fight } from "../src/fight";
-import { BEASTS, ELEMENTALS, beastsFor, chooseForm, inspirationDie, inspirations, revert, transform, type Gift } from "../src/gifts";
+import { BEASTS, ELEMENTALS, ELEMENTAL_LEVEL, beastsFor, chooseForm, inspirationDie, inspirations, revert, transform, type Gift } from "../src/gifts";
 import { MONSTERS, type Monster } from "../src/monsters";
 import { W, lapse, shelter } from "../src/protect";
 import { Dice } from "../src/rng";
@@ -48,17 +48,20 @@ function play(c: Character[], m: Monster[], rounds: number, dice: Dice, o: { wit
 }
 const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
 
-test("beasts by level follow the handbook", () => {
+test("beasts by level follow David's table", () => {
+  const highest = [1, 2, 3, 4, 5, 5, 6, 6, 7, 7, 7, 8, 8, 8, 9, 9, 9, 10, 10, 10];
   for (let level = 1; level <= 20; level++) {
     const list = beastsFor(level);
     expect(list.length, `level ${level}`).toBeGreaterThanOrEqual(3);
     for (const m of list) {
       expect(m.type).toBe("Beast");
-      expect(m.dl).toBeLessThanOrEqual(Math.max(0.25, Math.floor(level / 2)));
-      if (level < 4) expect(m.swim).toBe(false);
+      expect(m.dl).toBeLessThanOrEqual(highest[level - 1]!);
       if (level < 8) expect(m.fly).toBe(false);
     }
   }
+  const first = (name: string) => highest.findIndex((_, i) => beastsFor(i + 1).some((m) => m.name === name)) + 1;
+  // The Black Bear and the Cave Bear can swim, which no longer matters.
+  expect(["Black Bear", "Dire Wolf", "Brown Bear", "Cave Bear", "Allosaurus", "Giant Ape", "Tyrannosaurus Rex"].map(first)).toEqual([1, 1, 2, 5, 9, 15, 18]);
   expect(beastsFor(8).some((m) => m.name === "Giant Eagle")).toBe(true);
   expect(beastsFor(7).some((m) => m.name === "Giant Eagle")).toBe(false);
   expect(beastsFor(20)[0]!.dl).toBe(10);
@@ -66,13 +69,14 @@ test("beasts by level follow the handbook", () => {
   expect(ELEMENTALS.map((m) => m.dl)).toEqual([6, 6, 6, 6]);
 });
 
-test("an elemental costs both uses, from 10th level", () => {
+test("no elementals before 15th level (David), and none after while a beast is stronger", () => {
   const dice = seeded(1);
-  for (let i = 0; i < 200; i++) {
-    expect(chooseForm(9, 2, dice).cost).toBe(1);
-    expect(chooseForm(10, 1, dice).form.type).toBe("Beast");
-    const x = chooseForm(10, 2, dice);
-    expect([x.form.type, x.cost]).toEqual(["Elemental", 2]);
+  expect(ELEMENTAL_LEVEL).toBe(15);
+  for (let level = 1; level <= 20; level++) {
+    for (let i = 0; i < 50; i++) {
+      const x = chooseForm(level, 2, dice);
+      expect([x.form.type, x.cost]).toEqual(["Beast", 1]);
+    }
   }
 });
 
