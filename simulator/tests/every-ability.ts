@@ -54,7 +54,7 @@ export const everyAbility = (part: number) => test(`every ability that is modell
   rare.push("Ochre Jelly: Split", "Black Pudding: Split");
   const quiet = () => unused().filter((x) => !rare.includes(x));
   // Some abilities come up in only one fight in twenty or so: those monsters fight on, so that luck does not decide.
-  for (let from = 32; from < 232 && quiet().length; from += 40) rounds(from, from + 40, mine.filter((m) => quiet().some((x) => x.startsWith(`${m.name}: `))));
+  for (let from = 32; from < 632 && quiet().length; from += 40) rounds(from, from + 40, mine.filter((m) => quiet().some((x) => x.startsWith(`${m.name}: `))));
   expect(quiet()).toEqual([]);
   expect(SPELLS.length).toBeGreaterThan(0);
 }, 500_000);

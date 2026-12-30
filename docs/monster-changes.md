@@ -4,7 +4,17 @@ Changes David decides on while testing in the dungeon simulator that the Monster
 
 ## Waiting for the manual
 
-Nothing. Every change up to 2026-12-28 is in the manual, and the simulator has imported it as of 2026-12-29 (297 monsters).
+DL changes only (David, 2026-12-30). XP and gold are the manual's own for the new DL. Nothing else in the stat blocks changes.
+
+| Monster | DL | XP | Gold |
+|---|---|---|---|
+| Annis Hag | 7 to 9 | 1,300 | 2,150 gp |
+| Fomorian | 10 to 11 | 2,200 | 4,850 gp |
+| Keeper of Secrets | 15 to 16 | 6,200 | 36,500 gp |
+| Lord of Change | 17 to 20 | 11,200 | 66,000 gp |
+| Bloodthirster | 18 to 21 | 9,400 | 84,600 gp |
+
+Every change up to 2026-12-28 is in the manual, and the simulator has imported it as of 2026-12-29 (297 monsters).
 
 **Do not lower these** (David, 2026-12-27): Drow Priestess (DL 8), Cult Leader (DL 8), Druid (DL 6), Cult Fanatic (DL 3). They looked weak only because the simulator played them badly.
 
@@ -21,6 +31,7 @@ These stay out of the Monster Manual: stat blocks do not say how many appear. Th
 - **War Priest, Priest, Hedge Wizard, Mummy, Carrion Crawler, Intellect Devourer, Gorgon, Basilisk, Cockatrice:** at most 2 together (David, 2026-12-27: they hold, paralyze or petrify). As before, two only when they are at least 2 steps of DL below the Primary DL, and only one from dungeon level 8.
 - **Minotaur:** at most 3 together.
 - **Templar, Drow Priestess:** never in a group or as a follower. Alone, or as a boss.
+- **Keeper of Secrets, Great Unclean One, Lord of Change, Bloodthirster:** never in a group or as a follower (David, 2026-12-30).
 
 ## Rules for charging, pouncing and diving
 
