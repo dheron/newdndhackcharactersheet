@@ -73,6 +73,7 @@ const KIND_NAMES = ["single monster", "group", "boss and minions"];
 
 /** Classes with Remove Curse, a 3rd level spell, on their list. */
 const RAISES = ["Raise Dead", "Resurrection"].map((n) => spellByName.get(n)!);
+const RESTORES = new Set(Object.entries(spells).filter(([, c]) => c?.levels[2]?.includes("Lesser Restoration")).map(([name]) => name));
 const REMOVES_CURSES = new Set(Object.entries(spells).filter(([, c]) => c?.levels[3]?.includes("Remove Curse")).map(([name]) => name));
 
 const total = (slots: readonly number[]) => slots.reduce((a, b) => a + b, 0);
@@ -716,6 +717,21 @@ export class Campaign {
       c.maxLost = 0;
     }
   }
+  /** Magic for a disease: Lay on Hands, or Lesser Restoration by anyone who has it on their class list and a slot for it. */
+  private treat(c: Character): void {
+    if (!c.rot && !c.diseased) return;
+    const paladin = this.party.find((x) => x.layOnHands >= 5 && x.hp > 0);
+    const spare = (b: Book | null) => b !== null && RESTORES.has(b.castAs) && b.slots.some((n, i) => i >= 1 && n > 0);
+    const h = paladin ?? (c.diseased ? this.party.find((x) => x.hp > 0 && (spare(x) || spare(x.two))) : undefined);
+    if (!h) return;
+    if (paladin) paladin.layOnHands -= 5;
+    else {
+      const { slots } = spare(h) ? h : h.two!;
+      slots[slots.findIndex((n, i) => i >= 1 && n > 0)]!--;
+    }
+    c.rot = c.diseased = false;
+    if (this.log) this.log(`  ${h.build.name} cures ${c.build.name} of a disease`);
+  }
   /** Curses and diseases, once a day at the long rest. Anyone with Remove Curse on their class list and a slot for it casts it. */
   private sicken(): void {
     for (const c of this.party) {
@@ -730,13 +746,7 @@ export class Campaign {
           if (this.log) this.log(`  ${h.build.name} lifts the curse on ${c.build.name}`);
         }
       }
-      const paladin = c.rot && this.party.find((x) => x.layOnHands >= 5 && x.hp > 0);
-      if (paladin) {
-        // Lay on Hands cures a disease for 5 points.
-        paladin.layOnHands -= 5;
-        c.rot = false;
-        if (this.log) this.log(`  ${paladin.build.name} cures ${c.build.name} of a disease`);
-      }
+      this.treat(c);
       if (c.rot && save(c, "spell", 0, {}, this.dice) >= 0) c.rot = false;
       if (!c.cursed && !c.rot) continue;
       const n = c.cursed ? this.dice.roll(3, 6) : this.dice.d(10);
@@ -907,7 +917,7 @@ export class Campaign {
   }
 
   private below(share: number, onlyIfNoDice: boolean): boolean {
-    for (const c of this.party) if (!c.cursed && c.hp < c.maxHp * share && (!onlyIfNoDice || c.hitDice === 0)) return true;
+    for (const c of this.party) if (!c.cursed && !c.diseased && c.hp < c.maxHp * share && (!onlyIfNoDice || c.hitDice === 0)) return true;
     return false;
   }
 
@@ -1005,7 +1015,7 @@ export class Campaign {
             t.feast = this.dice.roll(2, 10);
             t.maxHp += t.feast;
             t.hp += t.feast;
-            t.rot = false;
+            t.rot = t.diseased = false;
           } else if (k.state === W.AID) {
             t.aid = 5 * (1 + slot - s.level);
             t.maxHp += t.aid;
@@ -1249,7 +1259,7 @@ export class Campaign {
       c.shifts = 2; // Wild Shape
       c.stowed = null; // both uses are back, so it rests in its own body
       for (const t of c.inborn) if (t.device.quick) t.charges = 1;
-      while (c.hitDice > 0 && !c.cursed && c.maxHp - c.hp >= dieWorth(c)) {
+      while (c.hitDice > 0 && !c.cursed && !c.diseased && c.maxHp - c.hp >= dieWorth(c)) {
         const before = c.hp;
         c.hp = Math.min(c.maxHp, c.hp + spendDie(c, this.dice) + charm);
         this.stats.level.restDice[this.averageLevel()]!++;
@@ -1477,12 +1487,14 @@ export class Campaign {
     this.stats.level.treasureXp[level]! += this.hoard;
     this.share(this.hoard);
     this.hoard = 0;
+    // Before they sleep, so that the rest heals them.
+    for (const c of this.party) if (c.diseased) this.treat(c);
     for (const c of this.party) {
       this.refreshed(c);
       prepareUsual(c);
       const n = levelUp(c, this.dice);
       if (n > 0 && this.log) this.log(`  ${describe(c)} (level up)`);
-      if (!c.cursed) c.hp = c.maxHp;
+      if (!c.cursed && !c.diseased) c.hp = c.maxHp;
       regainDice(c);
       c.layOnHands = 5 * levelIn(c, "Paladin");
       fillSlots(c);
@@ -1506,6 +1518,7 @@ export class Campaign {
     // Town is a full reset, also for anyone just raised or hired. A curse still has to be lifted.
     if (town) for (const c of this.party) {
       while (c.hitDice < c.hitDiceMax) regainDice(c);
+      c.diseased = false; // someone there cures it
       if (!c.cursed) c.hp = c.maxHp;
       c.layOnHands = 5 * levelIn(c, "Paladin");
       fillSlots(c);

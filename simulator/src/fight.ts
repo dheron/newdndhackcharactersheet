@@ -122,6 +122,8 @@ export class Fight extends MonsterSide {
     this.opened.length = this.prayed.length = this.turning.length = 0;
     this.gale = this.prayer = this.chant = this.still = this.tallied = 0;
     this.shell = this.globe = null;
+    this.coming.length = 0;
+    this.musky = monsters.some((m) => m.kit.dulls);
     this.threats = null;
     let shooters = Math.floor(monsters.length / 2);
     for (let i = 0; i < this.n; i++) {
@@ -497,6 +499,7 @@ export class Fight extends MonsterSide {
   }
 
   private reach(c: Character, w: Weapon, f: Foe, times: number): number {
+    if (f.doomed) return -1; // nothing hurts it any more, and it is about to fall
     if (f.state & F.ALOFT && !w.ranged && !(w.item?.gear.hurls && !c.crowded)) return -1;
     const n = !f.def.picky && !w.item ? w.average : this.dent(c, this.arm(c, w, f), f);
     return n < 0 ? -1 : (n + (c.favoured === f.def.type ? 4 : 0)) * times;
@@ -713,7 +716,7 @@ export class Fight extends MonsterSide {
 
   protected swipe(c: Character, f: Foe): boolean {
     const w = c.shape ? c.shape.claws.find((x) => !x.weapon.ranged)?.weapon : c.main.ranged ? c.melee : c.main;
-    if (!w || c.hp <= 0 || c.away || c.countered === this.rounds || (this.surprised && this.rounds === 1) || c.state & (OUT | C.SWALLOWED | C.DOMINATED | C.CONFUSED | C.SLOWED)) return false;
+    if (!w || c.hp <= 0 || c.away || this.dulled(c) || c.countered === this.rounds || (this.surprised && this.rounds === 1) || c.state & (OUT | C.SWALLOWED | C.DOMINATED | C.CONFUSED | C.SLOWED)) return false;
     c.countered = this.rounds;
     this.S.swipes++;
     if (this.L) this.L(`    ${c.build.name} gets an opportunity attack on ${f.label}`);
@@ -722,6 +725,7 @@ export class Fight extends MonsterSide {
   }
   private strike(c: Character, f: Foe, w: Weapon, hampered: boolean, stats: Stats, log: Log): void {
     const dice = this.dice;
+    const came = !w.ranged && c.near !== f && f.at !== c;
     if (!w.ranged) c.near = f;
     if (!w.ranged && !(w.item?.gear.hurls && !c.crowded)) c.closed = true;
     const { kit } = f;
@@ -735,6 +739,15 @@ export class Fight extends MonsterSide {
         f = g;
         break;
       }
+    }
+    const tail = came && f.kit.faces && this.canReact(f) && !(this.ambush && this.rounds === 1) ? f.def.melee?.attacks.find((a) => a.name === f.kit.faces) : undefined;
+    if (tail) {
+      f.reacted = true;
+      stats.trick.uses[f.kit.owner.faces!]!++;
+      if (log) log(`    ${f.label} meets ${c.build.name} with its tail`);
+      const { shape } = c;
+      this.maul(f, c, tail);
+      if (c.hp <= 0 || c.shape !== shape) return;
     }
     if (w.ranged && (this.gale > 0 || this.stormy())) hampered = true;
     this.breakDuel(c, f);
@@ -750,6 +763,7 @@ export class Fight extends MonsterSide {
     const edge = (c.reckless || c.aided || guard > 0 || c.frenzy || unseen || c.wards & W.SIGHT || boons.some((b) => b.arm.edge) || (c.shape && this.beastEdge(c, f, w)) ? 1 : 0) - (hampered || w.heavyPenalty || guard < 0 || c.state & SHAKY || (c.worn.armour?.gear.demonic && f.def.abilities.includes("Abyssal Restoration")) ? 1 : 0);
     c.aided = false;
     reveal(c);
+    if (this.allured(c, f)) return;
     let r = dice.d(20);
     if (edge !== 0) {
       const s = dice.d(20);
@@ -1080,7 +1094,7 @@ export class Fight extends MonsterSide {
   }
   /** Absorb Elements: a reaction and a slot, when the damage is worth it. */
   protected absorbs(c: Character, type: Damage, dmg: number): boolean {
-    if (this.unprotected || !c.ready.includes(ABSORB) || c.hp <= 0 || c.away || c.countered === this.rounds || (this.surprised && this.rounds === 1) || c.state & (OUT | C.SWALLOWED | C.DOMINATED | C.CONFUSED | C.SLOWED)) return false;
+    if (this.unprotected || !c.ready.includes(ABSORB) || c.hp <= 0 || c.away || this.dulled(c) || c.countered === this.rounds || (this.surprised && this.rounds === 1) || c.state & (OUT | C.SWALLOWED | C.DOMINATED | C.CONFUSED | C.SLOWED)) return false;
     if (dmg < c.hp / 4) return false;
     const slot = this.spare(c, ABSORB, 1);
     if (!slot || (slot > 1 && dmg < c.hp)) return false;
@@ -2038,7 +2052,7 @@ export class Fight extends MonsterSide {
   }
   /** Shield: +5 AC until its next turn, if it has its reaction and a slot. Slots above 1st only below half hit points. */
   protected shields(c: Character): boolean {
-    if (this.unprotected || c.hp <= 0 || c.countered === this.rounds || (this.surprised && this.rounds === 1) || c.state & (OUT | C.SWALLOWED | C.DOMINATED | C.CONFUSED | C.SLOWED)) return false;
+    if (this.unprotected || c.hp <= 0 || c.countered === this.rounds || this.dulled(c) || (this.surprised && this.rounds === 1) || c.state & (OUT | C.SWALLOWED | C.DOMINATED | C.CONFUSED | C.SLOWED)) return false;
     const slot = this.spare(c, SHIELD, 1);
     if (!slot || (slot > 1 && c.hp >= c.maxHp / 2)) return false;
     if (c.hp >= c.maxHp / 2 && this.listens(c)) return false;
@@ -2315,7 +2329,7 @@ export class Fight extends MonsterSide {
   private counterers(slot: number): { c: Character; own: number; odds: number; wand?: Thing }[] {
     const list: { c: Character; own: number; odds: number; wand?: Thing }[] = [];
     for (const c of this.party) {
-      if (c.hp <= 0 || c.away || c.countered === this.rounds || c.state & (OUT | C.SWALLOWED | C.BLINDED | C.DOMINATED | C.CONFUSED | C.SLOWED)) continue;
+      if (c.hp <= 0 || c.away || c.countered === this.rounds || this.dulled(c) || c.state & (OUT | C.SWALLOWED | C.BLINDED | C.DOMINATED | C.CONFUSED | C.SLOWED)) continue;
       const wand = this.things(c).find((t) => t.device.powers.some((p) => SPELLS[p.cast]!.name === "Counterspell" && this.charged(c, t, p)));
       const own = wand ? wand.device.powers[0]!.slot : c.ready.includes(COUNTER) ? this.spare(c, COUNTER, slot) : 0;
       if (!own) continue;
@@ -2365,6 +2379,14 @@ export class Fight extends MonsterSide {
   private thwarted(s: Spell, slot: number): boolean {
     for (let i = 0; i < this.n; i++) {
       const f = this.foes[i]!;
+      // Three times a day, so a Bloodthirster keeps it for spells that matter to it (Claude's number).
+      if (f.kit.eats && f.hp > 0 && slot >= 4 && (f.uses.eats ?? f.kit.eats) > 0 && this.canReact(f)) {
+        f.reacted = true;
+        f.uses.eats = (f.uses.eats ?? f.kit.eats) - 1;
+        this.S.trick.uses[f.kit.owner.eats!]!++;
+        if (this.L) this.L(`    ${f.label} makes ${s.name} fail`);
+        return true;
+      }
       const k = f.hp > 0 && this.canReact(f) && !(f.state & F.BLINDED) ? f.kit.magic.findIndex((m) => m.spells.includes("Counterspell")) : -1;
       const own = k < 0 ? 0 : counterSlot(f.slots[k]!, slot);
       if (!own) continue;
@@ -2602,6 +2624,7 @@ export class Fight extends MonsterSide {
   private shoot(c: Character, f: Foe, s: Spell, id: number, above: number, stats: Stats, log: Log): boolean {
     let r = this.dice.d(20);
     this.breakDuel(c, f);
+    if (this.allured(c, f)) return false;
     const guard = this.guard(f, s.attack === "ranged");
     const edge = (guard > 0 ? 1 : 0) - ((s.attack === "ranged" && c.crowded) || guard < 0 || c.state & SHAKY ? 1 : 0);
     if (edge) r = edge > 0 ? Math.max(r, this.dice.d(20)) : Math.min(r, this.dice.d(20));
@@ -2691,6 +2714,7 @@ export class Fight extends MonsterSide {
     if (!down !== !up) r = down ? Math.min(r, this.dice.d(20)) : Math.max(r, this.dice.d(20));
     const n = r + extra - (f.state & F.BANED ? this.dice.d(4) : 0) + (s.item || this.scrolled ? 0 : bookFor(c, s).potency) + (f.def.magic.bonus ?? 0) + (this.n > 1 || f.kit.leads ? this.boost(f, true) : 0) - (kind === "blast" && f.slowed > 0 ? 2 : 0) - (this.prayer > 0 ? 1 : 0) + (f.blessed > 0 ? this.dice.d(4) : 0) + (this.chant > 0 ? 1 : 0);
     this.margin = n - f.def.saves[kind];
+    if (this.margin < 0 && this.bend(f)) return this.saves(c, f, s, kind, extra);
     return this.margin >= 0;
   }
   /** By how much the last monster save succeeded. */
@@ -2764,7 +2788,7 @@ export class Fight extends MonsterSide {
   /** Whether anyone is still in an area this caster keeps in place. No caster: in any area of this spell. */
   /** Average damage of a spell to one enemy, or below 0 if none. */
   private spellValue(s: Spell, slot: number, f: Foe): number {
-    if (!affects(s, slot, f)) return -1;
+    if (f.doomed || !affects(s, slot, f)) return -1;
     if (s.special === "kill") return f.hp <= 100 ? f.hp : -1;
     if (s.special === "prismatic") return 35;
     let t = 0;

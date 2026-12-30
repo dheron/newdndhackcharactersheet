@@ -4,7 +4,7 @@ Changes David decides on while testing in the dungeon simulator that the Monster
 
 ## Waiting for the manual
 
-Nothing. Every change up to 2026-12-28 is in the manual, and the simulator has imported it (270 monsters).
+Nothing. Every change up to 2026-12-28 is in the manual, and the simulator has imported it as of 2026-12-29 (297 monsters).
 
 **Do not lower these** (David, 2026-12-27): Drow Priestess (DL 8), Cult Leader (DL 8), Druid (DL 6), Cult Fanatic (DL 3). They looked weak only because the simulator played them badly.
 

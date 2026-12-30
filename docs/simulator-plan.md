@@ -33,7 +33,7 @@ There is no town. Its jobs (buying, turning treasure into XP, finding new charac
 | Need | Source |
 |---|---|
 | Characters, combat, resting, XP | Player's Handbook v3 |
-| Monsters, with their XP and gp | `monster-manual.md` in the monster repo (270 monsters). David's decisions it does not have yet are in `simulator/data/rulings.json` |
+| Monsters, with their XP and gp | `monster-manual.md` in the monster repo (297 monsters). David's decisions it does not have yet are in `simulator/data/rulings.json` |
 | Room types and group sizes | DM SIM Worksheet, Basic Dungeon Room Rolls |
 | Monster DL by dungeon level | DM SIM Worksheet, Monster Rolls by Dungeon Levels (the odds are in the formulas) |
 | Item tables | DM SIM Worksheet, Loot Tables v12 |
@@ -242,7 +242,7 @@ Claude's assumptions, waiting for David:
 
 ## Monster abilities (built)
 
-Every ability of all 270 monsters is in `simulator/src/abilities.ts`: either modelled or listed with a reason. Conditions follow the handbook.
+Every ability of all 297 monsters is in `simulator/src/abilities.ts`: either modelled or listed with a reason. Conditions follow the handbook.
 
 Claude's assumptions, waiting for David:
 
@@ -286,6 +286,13 @@ Claude's assumptions, waiting for David:
 - **Level check:** no party is created at a high level. It plays up from level 1, winning every fight until it reaches the level being tested, and keeps only what it found and bought (David, 2026-12-25). `--start-level` works the same way.
 - **Group sizes:** 1d2+1 monsters at PM +1, 1d3+1 at the Primary Monster DL and 1d3+2 below it (David, 2026-12-25). The worksheet still says 1d3+2 for all, and its own averages for groups assume that.
 - **Many weaker monsters** (David, 2026-12-25): from dungeon level 8, four groups in five are 4 to 6 monsters of 5 steps of DL below the Primary, 6 to 8 of 6 below or 8 to 10 of 7 below. The rest are as before. Every boss there has 2 to 4, 4 to 6 or 6 to 8 of the same as followers. Treasure stays that of the DL the worksheet rolled, and XP is that of the monsters. The idea is David's; the numbers are Claude's, approved by David. See `docs/damage-by-dl.md`.
+- **The 27 monsters published by 2026-12-29** (seven lycanthropes and the Jackalwere, Sea Hag, Annis Hag, nine dinosaurs, Mountain Giant, Fomorian, Bloodletter, Plaguebearer and the four greater daemons) are in with their abilities. What is left out or simplified:
+  - The lycanthropes' Curse: the moon is not tracked. The party has silver weapons but no cold iron, so a Jackalwere is only hurt by magic.
+  - Droning Count: the handbook does not say what Maintaining a spell is. Burst: the manual has no stat block for a swarm of nurglings.
+  - A disease that stops natural healing is cured by Lay on Hands, Lesser Restoration, or a visit to town (Claude's reading of "cured by magic").
+  - Only the front line counts as within 5 or 10 feet, as for every other monster. Siren Song costs someone in the back line their turn.
+  - The Bloodthirster spends Spell Eater on spells from 4th level slots and up (Claude's number).
+  - The four greater daemons never come in numbers, like every other monster with legendary actions (Claude: David has not decided).
 - **The 11 monsters published on 2026-12-25** (Fog Giant, Aboleth, Drow House Captain, Champion, Grand Templar, Blackguard, Fire Giant Dreadnought, Battle Horror, Planetar, Skriaxit, Marilith), with High Priest STR 13 and Goblin Wizard AC 11. Ten were made to come in numbers. Claude's choices: the Aboleth, with its legendary actions, is solo; those that both fight and cast cast on half their turns; each Skriaxit in a storm adds its 2d8, as its text says, although an aura never stacks; a dropped weapon is picked up for free, so Disarm does nothing; Slime Skin is cured after the fight.
 - **Monsters that rarely come in numbers** (David, 2026-12-25): thirteen that hold, paralyze or petrify, listed in `simulator/data/groups.json`. They come in groups or as followers only two steps of DL or more below the Primary DL. Three of them later moved to the next list. **From dungeon level 8 the others never come in numbers** (David, 2026-12-26): only alone, or as a boss. **And never more than 2 at once** (David, 2026-12-27): the rule had set when they come in numbers, not how many, and up to 5 Priests came together on dungeon levels 5 and 6. With both rules those of DL 5 and more (Mummy, Basilisk, War Priest, Gorgon) never come in numbers at all. The Templar never does, at any level (David, same day).
 - **Monsters that only come alone** (David, 2026-12-25): 85, in the same file, and the Aboleth (Claude's addition). When a DL has no monster for a group, a boss of that DL with followers comes instead (David), with the group room's treasure. Followers with the same gap come from the nearest lower DL (Claude's choice). See `docs/monster-suggestions.md`.

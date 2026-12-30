@@ -23,6 +23,8 @@ export interface Ail {
   stone?: boolean;
   /** An action and a Strength check end it (David: every escape takes an action). */
   escape?: boolean;
+  /** The action is this save instead of a Strength check. */
+  resave?: SaveKind;
   /** That check has disadvantage. */
   stuck?: boolean;
   /** Broken by hitting it, by the character or an ally, instead of a check. */
@@ -65,7 +67,7 @@ export interface Effect {
   by?: number;
   worse?: "stone" | "drop" | Ail;
   /** drain: hit point maximum lost equal to the hit's damage. feed: the monster regains them too. str: 1d4 Strength lost. */
-  odd?: "drain" | "feed" | "str" | "curse" | "rot" | "armour" | "rust" | "die" | "mindless" | "strip" | "stable" | "banshee" | "devour";
+  odd?: "drain" | "feed" | "str" | "curse" | "rot" | "armour" | "rust" | "die" | "mindless" | "strip" | "stable" | "banshee" | "devour" | "halve" | "zero" | "disease" | "unravel";
   /** Only someone it is already holding. */
   holding?: boolean;
   /** Only a Small character. */
@@ -106,6 +108,8 @@ export interface Act {
   brief?: boolean;
   /** Only while it holds nobody. */
   single?: boolean;
+  /** One attack of this name with it. */
+  strikes?: string;
   /** Repeats the whole thing this many times. */
   times?: number;
 }
@@ -118,10 +122,10 @@ export interface Kit {
   auras: Record<string, Aura>;
   /** Everyone, once, when the fight begins. */
   presence?: Effect;
-  /** Advantage on attacks: with an ally beside the target; against the hurt; against someone alone in front; always, at a price; at half hit points; on the first attack each turn. */
-  edge: ("pack" | "hurt" | "duel" | "reckless" | "bloodied" | "first")[];
+  /** Advantage on attacks: with an ally beside the target; against the hurt; against the prone and those at half hit points; against someone alone in front; always, at a price; at half hit points; on the first attack each turn. */
+  edge: ("pack" | "hurt" | "weak" | "duel" | "reckless" | "bloodied" | "first")[];
   /** First attack turn of the fight only. */
-  charge?: { on: string; dmg?: Dmg; prone?: boolean; hit?: number; edge?: boolean; again?: string; /** An attack of its own. swap: in place of the first one. replaces: this attack is not made that turn. */ extra?: { hit: number; dmg: Dmg; swap?: boolean; replaces?: string }; /** From the air, so it can do it again and again. */ dive?: boolean };
+  charge?: { on: string; dmg?: Dmg; prone?: boolean; hit?: number; edge?: boolean; again?: string; /** How many more of those. */ rakes?: number; /** An attack of its own. swap: in place of the first one. replaces: this attack is not made that turn. */ extra?: { hit: number; dmg: Dmg; swap?: boolean; replaces?: string }; /** From the air, so it can do it again and again. */ dive?: boolean };
   /** Extra damage once a turn: with an ally beside the target, against someone hurt, or with advantage (every hit). */
   bonus?: { when: "ally" | "hurt" | "edge" | "bloodless"; dmg: Dmg; every?: boolean };
   /** Extra damage on a hit, once a turn, this many times a fight. */
@@ -156,6 +160,30 @@ export interface Kit {
   crush?: { dmg: Dmg; replaces: string };
   /** While it holds someone it cannot use this attack on anyone else. */
   grip?: string;
+  /** While it holds someone it can use this attack on them. */
+  regrips?: boolean;
+  /** Its tail cannot hit whoever it bit this turn, or whoever it holds. */
+  apart?: "bitten" | "held";
+  /** Armour Class while prone: this, or this much less. */
+  belly?: { ac?: number; less?: number };
+  /** Each hit adds 1 to its damage for the fight, up to this. */
+  feeds?: number;
+  /** Melee attacks against it have disadvantage. */
+  flies?: boolean;
+  /** Once a fight for the whole pack, 1d6 of these come in 1d4 rounds. each: and one more for each of its kind. */
+  calls?: { name: string; each: boolean };
+  /** It goes on for 1d4 rounds at 0 hit points. */
+  fightsOn?: boolean;
+  /** Whoever attacks it saves first, or misses. */
+  allure?: boolean;
+  /** Nobody next to it has reactions. */
+  dulls?: boolean;
+  /** One roll again each round. */
+  fate?: boolean;
+  /** Spells it can make fail, as a reaction. */
+  eats?: number;
+  /** A reaction when someone comes up to it: this attack. */
+  faces?: string;
   /** In place of one of these attacks, if the target is prone. */
   trample?: { on: string; effect: Effect };
   /** In place of one attack, half the time. */
@@ -318,7 +346,7 @@ export const KITS: Record<string, Record<string, Part>> = {
   "Swarm of Snakes": { "Reduced Swarm": { swarm: [[1, 4, 0, "piercing"], [1, 6, 0, "poison"]] } },
   Tiger: { Knockdown: on("rend", prone) },
   Warhorse: { Charge: charge("hooves", 2, 4, "bludgeoning") },
-  Ankheg: { Hold: on("bite", held), "Acid Spray": act("Acid Spray", "two", e("blast", { dmg: [3, 6, 0, "acid"], half: true }), { uses: 1 }) },
+  Ankheg: { "Soft Underside": { belly: { less: 3 } }, Hold: on("bite", held), "Acid Spray": act("Acid Spray", "two", e("blast", { dmg: [3, 6, 0, "acid"], half: true }), { uses: 1 }) },
   Bugbear: { Ambush: { ambush: { dmg: [2, 6, 0, "piercing"] } } },
   "Cult Fanatic": { Spells: casts(0, 0, "3,1", "Bane, Command, Inflict Wounds, Hold Person, Spiritual Hammer") },
   Duelist: { Duel: { edge: ["duel"] } },
@@ -420,7 +448,7 @@ export const KITS: Record<string, Record<string, Part>> = {
     "Innate Spells": innate(0, { "Faerie Fire": 1 }),
   },
   "Flesh Golem": { "Fire and Cold Slow": { slowed: { by: ["fire", "cold"], rounds: [2, 6] } } },
-  "Giant Crocodile": { "Death Grip": on("bite", held), "Tail Sweep": on("tail", prone) },
+  "Giant Crocodile": { "Death Grip": { ...on("bite", held), apart: "held" }, "Tail Sweep": on("tail", prone) },
   Gorgon: { Charge: charge("gore", 2, 8, "piercing"), "Petrifying Breath": act("Petrifying Breath", "two", stoning, { recharge: 5 }) },
   "High Priest": { Spells: casts(0, -2, "5,4,4,3,2,1", "Bless, Command, Cure Wounds, Hold Person, Spiritual Hammer, Banishment, Flame Strike, Mass Cure Wounds, Heal, Dispel Magic") },
   "Hill Giant": { Kick: on("kick", prone) },
@@ -652,6 +680,70 @@ Object.assign(KITS, {
   },
 } satisfies typeof KITS);
 
+// Added on 2026-12-30.
+const diseased = e("item", { odd: "disease" });
+const pulped = (n: number, s: number, flat: number): Effect => e("blast", { dmg: [n, s, flat, "bludgeoning"], half: true });
+Object.assign(KITS, {
+  Jackalwere: { "Sleep Gaze": act("Sleep Gaze", "one", e("spell", { tag: "sleep", ail: { state: C.ASLEEP, rounds: MINUTE, fragile: true, shake: true } }), { ambush: true }), "Pack Tactics": pack },
+  Dimetrodon: { "Tearing Bite": { crit: 19 } },
+  "Swarm of Compsognathus": { "Reduced Swarm": { swarm: [[1, 6, 0, "piercing"]] }, "Numbing Venom": on("bites", e("spell", { ail: { state: C.HAMPERED, rounds: 1 } })), "Picks on the Weak": { edge: ["weak"] } },
+  Wererat: { Bite: handled, "Call Rats": { calls: { name: "Giant Rat", each: true } } },
+  Bloodletter: { "Feeding Blade": { feeds: 5 }, Rampage: { rampage: true } },
+  Pachycephalosaurus: { Charge: { charge: { on: "kick", prone: true, extra: { hit: 7, dmg: [4, 6, 3, "bludgeoning"], swap: true } } } },
+  Plaguebearer: { Regeneration: { regen: { n: 3, stops: [] } }, "Diseased Wounds": on("melee weapon", diseased), "Cloud of Flies": { flies: true } },
+  Dilophosaurus: { "Blinding Spit": act("Blinding Spit", "one", e("spell", { ail: { state: C.BLINDED, escape: true, resave: "spell" } })) },
+  "Sea Hag": {
+    "Horrific Appearance": aura("Horrific Appearance", "all", e("spell", { odd: "halve" }), { gaze: true, immune: true }),
+    "Death Glare": act("Death Glare", "one", e("death", { odd: "zero" }), { uses: 3 }),
+    "Innate Spells": innate(0, { Thunderwave: 2, "Tidal Wave": 1 }),
+  },
+  Wereboar: { Charge: charge("gore", 2, 6, "piercing"), "Bloodied Fury": { edge: ["bloodied"] }, "Fights On": { fightsOn: true } },
+  Werecrocodile: { "Death Grip": { ...on("bite", held), apart: "held" }, "Tail Sweep": on("tail", prone), "Death Roll": { crush: { dmg: [4, 10, 4, "piercing"], replaces: "" } } },
+  Werewolf: { "Call Wolves": { calls: { name: "Wolf", each: true } } },
+  Ankylosaurus: { "Soft Belly": { belly: { ac: 11 } } },
+  "Annis Hag": {
+    Hug: { combo: { on: "claw", clasps: true, effect: { ail: { ...HELD, dot: { dmg: [4, 8, 0, "bludgeoning"], on: "foe" } } } } },
+    "Despairing Cackle": act("Despairing Cackle", "all", e("spell", { tag: "fear", ail: frightened }), { immune: true }),
+  },
+  Weretiger: { Pounce: { charge: { on: "claw", prone: true, again: "claw", rakes: 2 } } },
+  "Mountain Giant": { Kick: on("kick", prone) },
+  Werebear: {
+    Hug: { combo: { on: "claw", clasps: true, effect: { ail: { ...HELD, dot: { dmg: [2, 8, 0, "bludgeoning"], on: "foe" } } } } },
+    "Fights On": { fightsOn: true }, "Call Bears": { calls: { name: "Brown Bear", each: false } },
+  },
+  Diplodocus: { "Tail Sweep": on("tail", prone), "Wide Sweep": act("Wide Sweep", "two", pulped(3, 8, 5)), "Rear Up": act("Rear Up", "two", pulped(3, 10, 5)), "Walk Through": act("Walk Through", "two", pulped(3, 8, 5)) },
+  Fomorian: {
+    "Evil Eye": act("Evil Eye", "one", e("spell", { dmg: [6, 8, 0, "psychic"], half: true, then: { ail: { state: C.HAMPERED, limit: 1 } } }), { recharge: 5, strikes: "melee weapon" }),
+    "Curse of the Evil Eye": handled,
+  },
+  Spinosaurus: { "Long Body": { apart: "bitten" }, "Death Grip": { ...on("bite", held), grip: "bite", regrips: true }, "Tail Sweep": on("tail", prone), "Frightful Presence": presence(0) },
+  Stegosaurus: { "Always Facing You": { faces: "tail" } },
+  Brachiosaurus: { "Tail Sweep": on("tail", prone), "Earthshaking Steps": act("Earthshaking Steps", "two", prone, { free: true, uses: 1 }), "Rear Up": act("Rear Up", "two", pulped(8, 10, 6)), "Walk Through": act("Walk Through", "two", pulped(5, 10, 6)) },
+  "Keeper of Secrets": {
+    Allure: { allure: true }, "Dulling Musk": { dulls: true },
+    "Siren Song": act("Siren Song", "one", e("spell", { ail: { state: C.STALLED, rounds: 1 } }), { uses: 0 }),
+    Spells: casts(5, -2, "4,4,4,3,2,1", "Charm Person, Tasha's Hideous Laughter, Hold Person, Mirror Image, Fear, Hypnotic Pattern, Suggestion, Charm Monster, Confusion, Dominate Person, Mass Suggestion"),
+    "Legendary Actions": legend(3, { cost: 1, attack: "claw" }, { cost: 2, act: "Siren Song" }, { cost: 2, spell: 9 }),
+  },
+  "Great Unclean One": {
+    Regeneration: { regen: { n: 15, stops: [] } }, "Diseased Wounds": on("sword|flail", diseased),
+    "Crawling with Nurglings": aura("Crawling with Nurglings", "front", { dmg: [2, 6, 0, "piercing"] }, { at: "end" }),
+    Vomit: breath("Vomit", 0, [10, 6, 0, "poison"], { tag: "poison" }),
+    Spells: casts(5, -2, "4,4,4,3,2,1", "Grease, Ray of Sickness, Blindness/Deafness, Ray of Enfeeblement, Stinking Cloud, Bestow Curse, Slow, Blight, Vitriolic Sphere, Cloudkill, Circle of Death"),
+    "Legendary Actions": legend(3, { cost: 1, recharge: true }, { cost: 2, attack: "sword" }, { cost: 2, attack: "flail" }),
+  },
+  "Lord of Change": {
+    "Bends Fate": { fate: true }, "Paralyzing Gaze": act("Paralyzing Gaze", "one", glare), "Unravel Magic": act("Unravel Magic", "one", { odd: "unravel" }, { uses: 0 }),
+    Spells: casts(8, -4, "5,5,5,5,5,3,2,1", "Charm Person, Magic Missile, Mirror Image, Scorching Ray, Fireball, Suggestion, Confusion, Dominate Person, Chain Lightning, Flesh to Stone, Prismatic Spray, Feeblemind"),
+    "Legendary Actions": legend(3, { cost: 1, attack: "talon" }, { cost: 1, act: "Unravel Magic" }, { cost: 2, spell: 9 }),
+  },
+  Bloodthirster: {
+    "Melting Whip": on("whip", corrode), Rampage: { rampage: true }, "Spell Eater": { eats: 3 },
+    Hoof: act("Hoof", "one", [{ dmg: [3, 8, 6, "bludgeoning"] }, prone], { uses: 0, shots: { hit: 18, n: 1, d: 0, melee: true } }),
+    "Legendary Actions": legend(3, { cost: 1, act: "Hoof" }, { cost: 2, attack: "melee weapon" }),
+  },
+} satisfies typeof KITS);
+
 /** The beholder's rays, 1 to 10. */
 export const EYE_RAYS: { name: string; effect: Effect; hit?: number }[] = [
   { name: "Charm", effect: e("spell", { mod: -1, tag: "charm", edge: "all", ail: { state: C.CHARMED, rounds: HOUR } }) },
@@ -688,6 +780,9 @@ export const HEXES: Record<string, Hex> = {
   Bane: { level: 1, reach: "three", up: 1, effect: e("spell", { ail: { state: C.BANED, rounds: MINUTE } }) },
   "Cause Fear": { level: 1, reach: "one", up: 1, effect: e("spell", { tag: "fear", ail: { state: C.FRIGHTENED, rounds: MINUTE } }) },
   "Charm Person": { level: 1, reach: "one", up: 1, effect: e("spell", { tag: "charm", edge: "all", ail: { state: C.CHARMED, rounds: HOUR } }) },
+  "Tasha's Hideous Laughter": { level: 1, reach: "one", effect: e("spell", { ail: { state: C.STALLED | C.PRONE, rounds: MINUTE } }) },
+  "Charm Monster": { level: 4, reach: "one", up: 1, effect: e("spell", { tag: "charm", edge: "all", ail: { state: C.CHARMED, rounds: HOUR } }) },
+  "Flesh to Stone": { level: 6, reach: "one", effect: e("petri", { by: 0, worse: "stone" }) },
   Command: { level: 1, reach: "one", up: 1, effect: e("spell", { tag: "mind", ail: { state: C.STALLED, rounds: 1 } }) },
   Entangle: { level: 1, reach: "two", effect: e("spell", { ail: { state: C.RESTRAINED, rounds: MINUTE, escape: true } }) },
   "Faerie Fire": { level: 1, reach: "two", effect: e("spell", { ail: { state: C.OUTLINED, rounds: MINUTE } }) },
@@ -742,7 +837,7 @@ skip("the cone would stop the party's spells and its own eye rays alike", "Antim
 skip("thrown rocks: no character throws them", "Catch Missiles");
 skip("only when a character grabs it", "Barbed Hide");
 skip("modelled with Engulf", "Pull Out");
-skip("not in a fight", "Reads Desires|Move|Swim Move|Burrow Move|All-Around Sight|Wakeful|Mimicry|Beast of Burden|Dragon's Friend|Weird Insight|Trusted Face|Twisted Wishes|Servitude");
+skip("not in a fight", "Hears All|Reads Desires|Move|Swim Move|Burrow Move|All-Around Sight|Wakeful|Mimicry|Beast of Burden|Dragon's Friend|Weird Insight|Trusted Face|Twisted Wishes|Servitude");
 skip("gives one ally advantage on its next attack: not tracked", "Exposing Blow");
 /** Parts of modelled abilities that are left out. */
 export const PARTLY: string[] = [
@@ -750,6 +845,10 @@ export const PARTLY: string[] = [
   "Vampires, wights, wraiths and mummies: nobody they kill rises later",
   "Dire Troll: nobody burns it while it is down and others still fight; it only stays down if the blow that drops it does 10 fire or acid damage",
   "Champion and Drow House Captain: Bodyguard and Living Shield work against weapon attacks, not attacks of spells",
+  "Fomorian: the Curse of the Evil Eye gives disadvantage on attacks until the fight ends, and nothing on Blast saves",
+  "Keeper of Secrets: its Siren Song costs someone in the back line their turn; the front line is next to it already",
+  "Lord of Change: Feeblemind only does its damage, as for every caster here",
+  "Annis Hag: nobody loses a turn to pick up what the Despairing Cackle makes them drop",
   "Skriaxit: its storm does not hurt monsters of other kinds, and Strips Magic leaves spells on weapons alone",
 ];
 /** Left out for one monster only. */
@@ -765,8 +864,13 @@ export const LEFT_OUT: Record<string, Record<string, string>> = {
   Archdruid: { "Change Shape": "turning into another monster is not built: it would have the beast's hit points as well as its own" },
   Oni: { "Change Shape": "its statistics stay the same" },
   Grimlock: { "Sound Sensitive": "needs a loud noise" },
-  Ankheg: { "Soft Underside": "the party does not knock monsters prone yet" },
+  "Annis Hag": { "Innate Spells": "Fog Cloud and Disguise Self: light and sight are not tracked" },
+  Plaguebearer: { "Droning Count": "the handbook does not say what Maintaining a spell is" },
+  "Great Unclean One": { Burst: "the manual has no stat block for a swarm of nurglings" },
 };
+
+for (const were of ["Jackalwere", "Wererat", "Wereraven", "Wereboar", "Werecrocodile", "Werewolf", "Weretiger", "Werebear"])
+  LEFT_OUT[were] = { ...LEFT_OUT[were], "Change Shape": "its statistics stay the same", ...(were === "Jackalwere" ? {} : { Curse: "after the fight, on the night of a full moon: days are counted, the moon is not" }) };
 
 /** Spells on monsters' lists that they do not cast here, and why. */
 export const NOT_CAST: Record<string, string> = {};
@@ -775,6 +879,7 @@ notCast("protection and illusion on themselves: not built for monsters yet, only
 notCast("walls and silence, which need a map", "Silence|Wall of Force|Forcecage");
 notCast("summons: comes with summoning spells", "Animate Dead|Conjure Animals|Danse Macabre|Create Undead");
 notCast("raises the dead", "Revivify|Raise Dead|Resurrection|Regenerate");
+notCast("takes its action every turn, or needs someone with few hit points: it always has something better", "Crown of Madness|Color Spray");
 notCast("works on beasts only", "Dominate Beast");
 notCast("ends the fight for someone by sending them to another plane", "Plane Shift");
 notCast("not in the Spell Compendium", "Power Word Blind|Produce Flame|Detect Invisibility|Read Magic");
@@ -836,5 +941,5 @@ export const PLAIN: Loaded = { hit: [], acts: {}, auras: {}, edge: [], magic: []
 
 export const HEX_NAMES = Object.keys(HEXES);
 /** Whether each use of an ability adds to the totals. The rest only change a number, or are part of another ability. */
-const QUIET = new Set(["clutch", "harpoon", "crit", "needs", "wide", "grip", "slowed", "displaced", "formation", "leads", "noHealing", "swarm", "transfers", "wall", "gloom", "storm"]);
+const QUIET = new Set(["clutch", "harpoon", "crit", "belly", "apart", "flies", "dulls", "regrips", "needs", "wide", "grip", "slowed", "displaced", "formation", "leads", "noHealing", "swarm", "transfers", "wall", "gloom", "storm"]);
 export const counted = (monster: string, name: string) => Object.keys(KITS[monster]?.[name] ?? {}).some((k) => !QUIET.has(k));

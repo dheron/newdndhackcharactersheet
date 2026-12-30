@@ -270,7 +270,7 @@ test("a party that outnumbers the monsters picks who takes the melee attacks", (
 });
 
 test("only the monsters described that way finish off the fallen", () => {
-  expect(MONSTERS.filter((m) => m.finishes)).toHaveLength(26);
+  expect(MONSTERS.filter((m) => m.finishes)).toHaveLength(28);
   const dice = new Dice();
   dice.seed(17);
   const run = (finishes: boolean) => {

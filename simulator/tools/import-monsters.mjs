@@ -67,7 +67,10 @@ for (const block of text.split(/\n### /).slice(1)) {
   const lines = block.split("\n").map((l) => l.trim());
   const atkAt = lines.findIndex((l) => l.startsWith("**Atk**"));
   const atk = lines[atkAt].replace("**Atk** ", "");
-  const options = atk === "none" ? [] : atk.split(/,? or (?=\d+ [a-z])/).map((o) => o.split(/ and (?=\d+ [a-z])/).map((a) => parseAttack(a, name)));
+  const options = atk === "none" ? [] : atk.split(/,? or (?=\d+ [a-z])/).map((o) => o.split(/(?:,| and) (?=\d+ [a-z])/).map((a) => parseAttack(a, name)));
+  // "One of its attacks can be a bite, +3 2d4 piercing."
+  const bite = /\*\*Bite:\*\* One of its attacks can be a bite, ([+-]\d+ .+?)\./.exec(block);
+  if (bite) options.unshift([{ ...options[0][0], count: options[0][0].count - 1 }, parseAttack(`1 bite ${bite[1]}`, name)]);
   const italic = lines.slice(atkAt + 1).find((l) => /^\*[^*]/.test(l)) ?? "";
   const defences = [...italic.replaceAll("*", "").matchAll(/(Resist|Immune|Vulnerable) ([^;]+)/g)].map((m) => m[0].trim());
   const abilities = lines.slice(atkAt + 1).map((l) => /^\*\*(.+?):?\*\*/.exec(l)?.[1].replace(/:$/, "")).filter(Boolean);
@@ -83,7 +86,7 @@ for (const block of text.split(/\n### /).slice(1)) {
   if (/\*\*Blunt Magic Only:\*\*/.test(block)) guard.blunt = true;
   // The share of a silvered weapon's damage that gets through.
   if (/Silver Half/.test(italic)) guard.silver = 0.5;
-  if (/except silvered/.test(italic)) guard.silver = 1;
+  if (/except silver(ed)?\b/.test(italic)) guard.silver = 1;
   // Resist, Immune and Vulnerable against each kind of damage.
   const takes = {};
   let holdable = true;

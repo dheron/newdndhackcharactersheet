@@ -8,7 +8,7 @@ import { Dice } from "../src/rng";
 const dice = new Dice();
 
 test("every monster is imported, and every DL the dungeon needs has one", () => {
-  expect(MONSTERS).toHaveLength(270);
+  expect(MONSTERS).toHaveLength(297);
   for (let level = 1; level <= 19; level++) for (const dl of (tables.dlByDungeonLevel as Record<string, number[]>)[level]!) expect(BY_DL.get(dl)?.length, `DL ${dl}`).toBeGreaterThan(0);
 });
 

@@ -289,6 +289,8 @@ export class Character {
   /** A mummy's curse, and an otyugh's disease. */
   cursed = false;
   rot = false;
+  /** Cannot heal naturally until magic cures it. */
+  diseased = false;
   /** What it usually prepares, for each class, while it has something else ready that the party needed. */
   usual: [string[], string[]] | null = null;
   /** Turned to stone, or mindless. Has no hit points left to fight with, but is not dead. */
