@@ -3,5 +3,7 @@
   "Fomorian": { "dl": 11 },
   "Keeper of Secrets": { "dl": 16 },
   "Lord of Change": { "dl": 20 },
-  "Bloodthirster": { "dl": 21 }
+  "Bloodthirster": { "dl": 21, "xp": 12700 },
+  "Ancient Blue Dragon": { "xp": 12700 },
+  "Ancient Red Dragon": { "xp": 14300 }
 }

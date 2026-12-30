@@ -357,7 +357,7 @@ If most parties die early, few will reach the high levels. The report always sho
 - **Magic items worn:** no doc says how many a character can use. One in each place on the body and two rings are assumed.
 - **Horn of Blasting:** the sheet gives no limit on uses and no damage type. David: force damage, and a 20% chance to be destroyed with each use. **Ring of the Ram:** David: a save avoids all damage. **Ring of Shocking Grasp:** no attack bonus. **Gem of Brightness** and **Robe of Scintillating Colors:** no number of uses.
 - The Cloak of the Manta Ray is in the sheet twice, as Uncommon B and Uncommon C.
-- The Monster Manual gives less XP for DL 21 (9,400) and DL 22 (11,000) than for DL 20 (11,200). They can appear at dungeon level 19.
+- The Monster Manual gave less XP for DL 21 (9,400) and DL 22 (11,000) than for DL 20 (11,200). David raised them to 12,700 and 14,300 on 2026-12-30. They can appear at dungeon level 19.
 - High DLs have few monsters: 26 in total at DL 13 and up. High level results will rest on a handful of stat blocks.
 - Six magic items have no rarity or price, so they cannot drop: Mace of Disruption, Sun Blade, Sword of Quickness, Trident of Fish Command, Armor of Etherealness and Armor of Invulnerability.
 - Four lines of the loot tables have no item in the sheet: Common Armour A, Legendary Weapon E, Artifact Weapon D and Artifact Weapon E.

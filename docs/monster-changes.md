@@ -4,7 +4,7 @@ Changes David decides on while testing in the dungeon simulator that the Monster
 
 ## Waiting for the manual
 
-DL changes only (David, 2026-12-30). XP and gold are the manual's own for the new DL. Nothing else in the stat blocks changes.
+DL, XP and gold only (David, 2026-12-30). Nothing else in the stat blocks changes.
 
 | Monster | DL | XP | Gold |
 |---|---|---|---|
@@ -12,7 +12,11 @@ DL changes only (David, 2026-12-30). XP and gold are the manual's own for the ne
 | Fomorian | 10 to 11 | 2,200 | 4,850 gp |
 | Keeper of Secrets | 15 to 16 | 6,200 | 36,500 gp |
 | Lord of Change | 17 to 20 | 11,200 | 66,000 gp |
-| Bloodthirster | 18 to 21 | 9,400 | 84,600 gp |
+| Bloodthirster | 18 to 21 | 12,700 | 84,600 gp |
+| Ancient Blue Dragon | 21, no change | 9,400 to 12,700 | no change |
+| Ancient Red Dragon | 22, no change | 11,000 to 14,300 | no change |
+
+Every monster of DL 21 is worth 12,700 XP and every monster of DL 22 14,300 XP: they were worth less than DL 20 (11,200).
 
 Every change up to 2026-12-28 is in the manual, and the simulator has imported it as of 2026-12-29 (297 monsters).
 
