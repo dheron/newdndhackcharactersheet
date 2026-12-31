@@ -32,13 +32,15 @@ export interface Ail {
   /** An ally can pull the character out with an action and a Strength check, and takes this. */
   pull?: Dmg;
   /** Damage each round, at the start of the monster's turn or of the character's own. */
-  dot?: { dmg: Dmg; on: "foe" | "own" };
+  dot?: { dmg: Dmg; on: "foe" | "own"; /** Another kind of damage with it. */ also?: Dmg };
   /** Ends when the character takes damage. */
   fragile?: boolean;
   /** An ally can end it with an action. */
   shake?: boolean;
   /** An ally can use an action to give another save against it, with advantage (David). */
   urge?: SaveKind;
+  /** Another save each time the character takes damage. */
+  jars?: SaveKind;
   /** Another save each time the monster that did it takes damage. */
   shaken?: SaveKind;
   /** Ends if the character deals this much damage to the monster in one turn (swallowed). */
@@ -122,12 +124,12 @@ export interface Kit {
   auras: Record<string, Aura>;
   /** Everyone, once, when the fight begins. */
   presence?: Effect;
-  /** Advantage on attacks: with an ally beside the target; against the hurt; against the prone and those at half hit points; against someone alone in front; always, at a price; at half hit points; on the first attack each turn. */
-  edge: ("pack" | "hurt" | "weak" | "duel" | "reckless" | "bloodied" | "first")[];
+  /** Advantage on attacks: with an ally beside the target; against the hurt; against the prone and those at half hit points; against someone alone in front; always, at a price; at half hit points; on the first attack each turn; on every attack of its first turn; against whoever killed the one it came from. */
+  edge: ("pack" | "hurt" | "weak" | "duel" | "reckless" | "bloodied" | "first" | "emerges" | "grudge")[];
   /** First attack turn of the fight only. */
   charge?: { on: string; dmg?: Dmg; prone?: boolean; hit?: number; edge?: boolean; again?: string; /** How many more of those. */ rakes?: number; /** An attack of its own. swap: in place of the first one. replaces: this attack is not made that turn. */ extra?: { hit: number; dmg: Dmg; swap?: boolean; replaces?: string }; /** From the air, so it can do it again and again. */ dive?: boolean };
   /** Extra damage once a turn: with an ally beside the target, against someone hurt, or with advantage (every hit). */
-  bonus?: { when: "ally" | "hurt" | "edge" | "bloodless"; dmg: Dmg; every?: boolean };
+  bonus?: { when: "ally" | "hurt" | "edge" | "bloodless" | "prone"; dmg: Dmg; every?: boolean; /** Only this attack. */ on?: string };
   /** Extra damage on a hit, once a turn, this many times a fight. */
   smite?: { n: number; dmg: Dmg };
   /** Heals the worst hurt monster by touch, itself included: how many times, and the dice. */
@@ -160,6 +162,18 @@ export interface Kit {
   crush?: { dmg: Dmg; replaces: string };
   /** While it holds someone it cannot use this attack on anyone else. */
   grip?: string;
+  /** While it holds someone it cannot use this attack at all. */
+  busy?: string;
+  /** While it holds someone it can only make this attack, at them, and it hits. */
+  locks?: string;
+  /** Each turn, if it holds nobody, this or higher on a d12: advantage and this on its next attack. */
+  blinks?: { from: number; dmg: Dmg };
+  /** The party never sees it. */
+  unseen?: boolean;
+  /** It leaves alone whoever cannot move. */
+  playful?: boolean;
+  /** These appear when it drops to 0 hit points. */
+  leaves?: { name: string; n: number };
   /** While it holds someone it can use this attack on them. */
   regrips?: boolean;
   /** Its tail cannot hit whoever it bit this turn, or whoever it holds. */
@@ -728,6 +742,7 @@ Object.assign(KITS, {
   "Great Unclean One": {
     Regeneration: { regen: { n: 15, stops: [] } }, "Diseased Wounds": on("sword|flail", diseased),
     "Crawling with Nurglings": aura("Crawling with Nurglings", "front", { dmg: [2, 6, 0, "piercing"] }, { at: "end" }),
+    Burst: { leaves: { name: "Swarm of Nurglings", n: 1 } },
     Vomit: breath("Vomit", 0, [10, 6, 0, "poison"], { tag: "poison" }),
     Spells: casts(5, -2, "4,4,4,3,2,1", "Grease, Ray of Sickness, Blindness/Deafness, Ray of Enfeeblement, Stinking Cloud, Bestow Curse, Slow, Blight, Vitriolic Sphere, Cloudkill, Circle of Death"),
     "Legendary Actions": legend(3, { cost: 1, recharge: true }, { cost: 2, attack: "sword" }, { cost: 2, attack: "flail" }),
@@ -741,6 +756,42 @@ Object.assign(KITS, {
     "Melting Whip": on("whip", corrode), Rampage: { rampage: true }, "Spell Eater": { eats: 3 },
     Hoof: act("Hoof", "one", [{ dmg: [3, 8, 6, "bludgeoning"] }, prone], { uses: 0, shots: { hit: 18, n: 1, d: 0, melee: true } }),
     "Legendary Actions": legend(3, { cost: 1, act: "Hoof" }, { cost: 2, attack: "melee weapon" }),
+  },
+} satisfies typeof KITS);
+
+// Added on 2026-12-31.
+/** Within 10 feet at the start of a turn: disadvantage until the next. */
+const dizzying = (name: string) => aura(name, "front", e("spell", { ail: { state: C.HAMPERED, rounds: 1 } }), { immune: true });
+Object.assign(KITS, {
+  "Blue Horror": { Grudge: { edge: ["grudge"] } },
+  Pixie: {
+    "Sleep Arrows": act("Sleep Arrows", "one", e("spell", { tag: "sleep", ail: { state: C.ASLEEP, rounds: HOUR, fragile: true, shake: true } }), { shots: { hit: 5, n: 1, d: 0 } }),
+    "Confusing Touch": act("Confusing Touch", "one", e("spell", { tag: "mind", ail: { state: C.CONFUSED, rounds: MINUTE } }), { uses: 1 }),
+    "Innate Spells": innate(-1, { Confusion: 1, "Dispel Magic": 1, Entangle: 1, "Phantasmal Force": 1, Sleep: 1 }),
+  },
+  "Blink Dog": { "Locked Jaw": { ...on("bite", held), locks: "bite" }, Blink: { blinks: { from: 7, dmg: [1, 6, 0, "piercing"] } } },
+  "Chaos Fury": { "Picks on the Weak": { edge: ["weak"] } },
+  Dryad: { Charm: act("Charm", "one", e("spell", { mod: 2, tag: "charm", ail: { state: C.DOMINATED, jars: "spell" } }), { uses: 1 }) },
+  "Pink Horror": {
+    "Mad Cackling": dizzying("Mad Cackling"), Split: { leaves: { name: "Blue Horror", n: 2 } },
+    Spells: casts(0, 0, "3", "Grease, Magic Missile, Tasha's Hideous Laughter"),
+  },
+  "Swarm of Nurglings": { "Reduced Swarm": { swarm: [[1, 6, 0, "piercing"], [1, 4, 0, "poison"]] }, "Diseased Wounds": on("bites", diseased) },
+  Daemonette: { "Slips Away": { flyby: true } },
+  "Flesh Hound": { "Pack Tactics": pack },
+  "Screamer of Tzeentch": { "Slashing Pass": act("Slashing Pass", "two", e("blast", { dmg: [3, 6, 0, "slashing"], half: true })), "Eats Spells": on("bite", { odd: "unravel" }) },
+  "Flamer of Tzeentch": { "Sheet of Fire": breath("Sheet of Fire", 0, [5, 6, 0, "fire"], { tag: "fire" }) },
+  "Invisible Stalker": { Invisible: { unseen: true } },
+  "Rot Fly of Nurgle": { Regeneration: { regen: { n: 3, stops: [] } }, "Diseased Wounds": on("proboscis", diseased), "Acid Spray": breath("Acid Spray", 0, [5, 6, 0, "acid"]) },
+  Salamander: { "Burning Coils": { ...on("tail", e("STR", { ail: { ...HELD, dot: { dmg: [2, 6, 0, "bludgeoning"], also: [1, 6, 0, "fire"], on: "foe" } } })), busy: "tail" } },
+  "Beast of Nurgle": { Regeneration: { regen: { n: 5, stops: [] } }, "Diseased Touch": on("tentacle", e("death", { odd: "disease", ail: paralyzed([1, 4]) })), "New Playmate": { playful: true } },
+  "Fiend of Slaanesh": { "Drowsy Musk": dizzying("Drowsy Musk") },
+  "Green Hag": { "Innate Spells": innate(0, { "Ray of Enfeeblement": Infinity, Entangle: 2 }) },
+  Xorn: { Lunge: { edge: ["emerges"] } },
+  "Juggernaut of Khorne": {
+    "Burning Blood": { thorns: [1, 8, 0, "fire"] },
+    Stampede: act("Stampede", "two", e("blast", { dmg: [4, 8, 0, "bludgeoning"], half: true, ail: PRONE }), { recharge: 5 }),
+    Trample: { bonus: { when: "prone", dmg: [1, 8, 0, "bludgeoning"], every: true, on: "hoof" } },
   },
 } satisfies typeof KITS);
 
@@ -814,11 +865,11 @@ export const HEXES: Record<string, Hex> = {
 /** Abilities that change nothing here, by name, and why. Any monster. */
 export const NO_EFFECT: Record<string, string> = {};
 const skip = (why: string, names: string) => names.split("|").forEach((n) => (NO_EFFECT[n] = why));
-skip("moving about: there is no map", "Agile|Skirmisher|Swarm|Reel|Leap|Standing Leap|Snow Burst|Reactive Heads|Incorporeal Movement|Slippery|Teleport|Heat and Noise|Flapping Cloud|Web Walker|Swamp Strider|Amorphous|Spider Climb|Strong Swimmer|Squeeze|Tunneler|Ice Walk|Poor Depth Perception|Siege|Eats Metal and Wood");
+skip("moving about: there is no map", "Agile|Skirmisher|Swarm|Reel|Leap|Standing Leap|Snow Burst|Reactive Heads|Incorporeal Movement|Slippery|Teleport|Heat and Noise|Flapping Cloud|Web Walker|Swamp Strider|Amorphous|Spider Climb|Strong Swimmer|Squeeze|Tunneler|Ice Walk|Poor Depth Perception|Siege|Eats Metal and Wood|Tree Stride|Bounding|Air Form");
 skip("holding someone does nothing by itself without a map", "Net");
 skip("darkness and hiding: light is not tracked", "Shadowborn|Fog Sight|Blinding Sand|Shadow Cloak|Invisibility|Variable Illumination|Sunlight|Sunlight Sensitive|Sunlight Weakness|Sunlight Sensitivity|Sunlight Hypersensitivity|Light Sensitivity|Light Blindness|Clear Water");
-skip("surprise is one d6 for everyone (David)", "Keen Sight|Keen Smell|Keen Sight and Smell|False Appearance|Transparent|Vigilant|Iron Scent|Echolocation|Detect Sentience");
-skip("modelled with the monster's defences", "Magic Resistance|Spell Immunity|Limited Magic Immunity|Lightning Absorption|Fire Absorption|Avoidance");
+skip("surprise is one d6 for everyone (David)", "Keen Sight|Keen Smell|Keen Sight and Smell|False Appearance|Transparent|Vigilant|Iron Scent|Echolocation|Detect Sentience|Beautiful Disguise|Silent");
+skip("modelled with the monster's defences", "Magic Resistance|Spell Immunity|Limited Magic Immunity|Brass Collar|Lightning Absorption|Fire Absorption|Avoidance");
 skip("needs something the party does not have", "Turn Undead|Warding Globe|Blessed Bolt|Doused|Stone Vulnerability|Earth Spells");
 skip("the party saves Dispel Magic for its own people, and Antimagic Field is not modelled", "Antimagic Susceptibility");
 skip("needs sunlight, running water, garlic, a stake or alcohol", "Running Water|Stake|Forbiddance|Repelled|Alcohol");
@@ -837,7 +888,7 @@ skip("the cone would stop the party's spells and its own eye rays alike", "Antim
 skip("thrown rocks: no character throws them", "Catch Missiles");
 skip("only when a character grabs it", "Barbed Hide");
 skip("modelled with Engulf", "Pull Out");
-skip("not in a fight", "Hears All|Reads Desires|Move|Swim Move|Burrow Move|All-Around Sight|Wakeful|Mimicry|Beast of Burden|Dragon's Friend|Weird Insight|Trusted Face|Twisted Wishes|Servitude");
+skip("not in a fight", "Hears All|Reads Desires|Move|Swim Move|Burrow Move|All-Around Sight|Wakeful|Mimicry|Beast of Burden|Dragon's Friend|Weird Insight|Trusted Face|Twisted Wishes|Servitude|Speak with Plants|Never Loses the Trail|Perfect Tracking|Trackless|Treasure Sense");
 skip("gives one ally advantage on its next attack: not tracked", "Exposing Blow");
 /** Parts of modelled abilities that are left out. */
 export const PARTLY: string[] = [
@@ -849,6 +900,8 @@ export const PARTLY: string[] = [
   "Keeper of Secrets: its Siren Song costs someone in the back line their turn; the front line is next to it already",
   "Lord of Change: Feeblemind only does its damage, as for every caster here",
   "Annis Hag: nobody loses a turn to pick up what the Despairing Cackle makes them drop",
+  "Xorn: its Lunge works on its first turn only: it does not go back into the stone during a fight",
+  "Pink Horror and Great Unclean One: what comes out of them is worth no XP, like everything that joins during a fight",
   "Skriaxit: its storm does not hurt monsters of other kinds, and Strips Magic leaves spells on weapons alone",
 ];
 /** Left out for one monster only. */
@@ -866,7 +919,9 @@ export const LEFT_OUT: Record<string, Record<string, string>> = {
   Grimlock: { "Sound Sensitive": "needs a loud noise" },
   "Annis Hag": { "Innate Spells": "Fog Cloud and Disguise Self: light and sight are not tracked" },
   Plaguebearer: { "Droning Count": "the handbook does not say what Maintaining a spell is" },
-  "Great Unclean One": { Burst: "the manual has no stat block for a swarm of nurglings" },
+  "Blue Horror": { Scrambler: "moving about: there is no map" },
+  "Swarm of Nurglings": { Thieving: "it steals one small object: what characters carry loose is not tracked" },
+  Xorn: { "Stone Spells": "the party does not know that these spells hurt it" },
 };
 
 for (const were of ["Jackalwere", "Wererat", "Wereraven", "Wereboar", "Werecrocodile", "Werewolf", "Weretiger", "Werebear"])
@@ -941,5 +996,5 @@ export const PLAIN: Loaded = { hit: [], acts: {}, auras: {}, edge: [], magic: []
 
 export const HEX_NAMES = Object.keys(HEXES);
 /** Whether each use of an ability adds to the totals. The rest only change a number, or are part of another ability. */
-const QUIET = new Set(["clutch", "harpoon", "crit", "belly", "apart", "flies", "dulls", "regrips", "needs", "wide", "grip", "slowed", "displaced", "formation", "leads", "noHealing", "swarm", "transfers", "wall", "gloom", "storm"]);
+const QUIET = new Set(["unseen", "playful", "busy", "clutch", "harpoon", "crit", "belly", "apart", "flies", "dulls", "regrips", "needs", "wide", "grip", "slowed", "displaced", "formation", "leads", "noHealing", "swarm", "transfers", "wall", "gloom", "storm"]);
 export const counted = (monster: string, name: string) => Object.keys(KITS[monster]?.[name] ?? {}).some((k) => !QUIET.has(k));

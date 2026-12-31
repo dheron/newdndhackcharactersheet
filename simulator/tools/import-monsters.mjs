@@ -47,7 +47,7 @@ function parseAttack(s, name) {
   t = t.replace(/ plus \d+d\d+ \w+ while it has more than half its HP/, "");
   const m = /^(\d+) (.+?) ([+-]\d+) (.+)$/.exec(t);
   if (!m) throw new Error(`${name}: cannot read attack "${s}"`);
-  const ranged = /\d+\/\d+ ft\./.test(m[2]) || /range \d+ ft\./.test(m[4]);
+  const ranged = /\d+\/\d+ ft\./.test(m[2]) || /\(\d+ ft\.\)/.test(m[2]) || /range \d+ ft\./.test(m[4]);
   const thrownOrMelee = m[2].includes("melee/thrown");
   return { count: Number(m[1]), name: m[2].replace(/ \(.*\)/, ""), hit: Number(m[3]), ranged: ranged && !thrownOrMelee, ...parseDamage(m[4]) };
 }
@@ -104,6 +104,7 @@ for (const block of text.split(/\n### /).slice(1)) {
   if (resist) magic.bonus = Number(resist[1]);
   if (/\*\*Limited Magic Immunity:\*\*.*6th level or lower/.test(block)) magic.immuneTo = 6;
   if (/\*\*Spell Immunity:\*\* Spells (don't affect|and other magical effects)/.test(block)) magic.immuneTo = 9;
+  if (/\*\*Brass Collar:\*\*.*immune to spells of 3rd level or lower/.test(block)) magic.immuneTo = 3;
   const except = /\*\*Spell Immunity:\*\* Spells don't affect the wisp, except magic missile/.test(block);
   if (except) magic.except = "Magic Missile";
   if (/\*\*Avoidance:\*\*/.test(block)) magic.avoids = true;

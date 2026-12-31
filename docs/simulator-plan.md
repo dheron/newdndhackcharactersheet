@@ -33,7 +33,7 @@ There is no town. Its jobs (buying, turning treasure into XP, finding new charac
 | Need | Source |
 |---|---|
 | Characters, combat, resting, XP | Player's Handbook v3 |
-| Monsters, with their XP and gp | `monster-manual.md` in the monster repo (297 monsters). David's decisions it does not have yet are in `simulator/data/rulings.json` |
+| Monsters, with their XP and gp | `monster-manual.md` in the monster repo (316 monsters). David's decisions it does not have yet are in `simulator/data/rulings.json` |
 | Room types and group sizes | DM SIM Worksheet, Basic Dungeon Room Rolls |
 | Monster DL by dungeon level | DM SIM Worksheet, Monster Rolls by Dungeon Levels (the odds are in the formulas) |
 | Item tables | DM SIM Worksheet, Loot Tables v12 |
@@ -242,7 +242,7 @@ Claude's assumptions, waiting for David:
 
 ## Monster abilities (built)
 
-Every ability of all 297 monsters is in `simulator/src/abilities.ts`: either modelled or listed with a reason. Conditions follow the handbook.
+Every ability of all 316 monsters is in `simulator/src/abilities.ts`: either modelled or listed with a reason. Conditions follow the handbook.
 
 Claude's assumptions, waiting for David:
 
@@ -288,12 +288,18 @@ Claude's assumptions, waiting for David:
 - **Many weaker monsters** (David, 2026-12-25): from dungeon level 8, four groups in five are 4 to 6 monsters of 5 steps of DL below the Primary, 6 to 8 of 6 below or 8 to 10 of 7 below. The rest are as before. Every boss there has 2 to 4, 4 to 6 or 6 to 8 of the same as followers. Treasure stays that of the DL the worksheet rolled, and XP is that of the monsters. The idea is David's; the numbers are Claude's, approved by David. See `docs/damage-by-dl.md`.
 - **The 27 monsters published by 2026-12-29** (seven lycanthropes and the Jackalwere, Sea Hag, Annis Hag, nine dinosaurs, Mountain Giant, Fomorian, Bloodletter, Plaguebearer and the four greater daemons) are in with their abilities. What is left out or simplified:
   - The lycanthropes' Curse: the moon is not tracked. The party has silver weapons but no cold iron, so a Jackalwere is only hurt by magic.
-  - Droning Count: the handbook does not say what Maintaining a spell is. Burst: the manual has no stat block for a swarm of nurglings.
+  - Droning Count: the handbook does not say what Maintaining a spell is.
   - A disease that stops natural healing is cured by Lay on Hands, Lesser Restoration, or a visit to town (Claude's reading of "cured by magic").
   - Only the front line counts as within 5 or 10 feet, as for every other monster. Siren Song costs someone in the back line their turn.
   - The Bloodthirster spends Spell Eater on spells from 4th level slots and up (Claude's number).
   - The four greater daemons never come in numbers, like every other monster with legendary actions (David, 2026-12-30).
   - Result, 20,000 campaigns before and after: parties reaching level 5, 10, 15 and 20 went from 98.7, 96.6, 88.3 and 41.8% to 98.7, 96.7, 87.3 and 37.8%. Annis Hag, Lord of Change, Keeper of Secrets, Fomorian and Bloodthirster stand out as too dangerous for their DL. None of the 27 stands out as weak. David moved their DLs on 2026-12-30: 9, 20, 16, 11 and 21. With that, 39.5% reach level 20.
+- **The 19 monsters published by 2026-12-31** (Blue and Pink Horror, Chaos Fury, Swarm of Nurglings, Daemonette, Flesh Hound, Screamer, Flamer, Rot Fly, Beast of Nurgle, Fiend of Slaanesh, Juggernaut, Pixie, Blink Dog, Dryad, Invisible Stalker, Salamander, Green Hag and Xorn) are in with their abilities, and a Great Unclean One now leaves a swarm of nurglings. Attack bonus and saves follow a new DL (David, 2026-12-31). What is left out or simplified:
+  - Xorn: Lunge works on its first turn only, as it does not go back into the stone during a fight (Claude's choice). Stone Spells: the party does not know that they hurt it.
+  - Thieving and moving about (Tree Stride, Bounding, Air Form) do nothing here.
+  - What comes out of a Pink Horror or a Great Unclean One is worth no XP, like everything that joins during a fight.
+  - A Pixie or Pink Horror in the front line uses its melee attack, like every other monster that also shoots.
+  - None of the 19 has a limit on how many appear: David has not decided.
 - **The 11 monsters published on 2026-12-25** (Fog Giant, Aboleth, Drow House Captain, Champion, Grand Templar, Blackguard, Fire Giant Dreadnought, Battle Horror, Planetar, Skriaxit, Marilith), with High Priest STR 13 and Goblin Wizard AC 11. Ten were made to come in numbers. Claude's choices: the Aboleth, with its legendary actions, is solo; those that both fight and cast cast on half their turns; each Skriaxit in a storm adds its 2d8, as its text says, although an aura never stacks; a dropped weapon is picked up for free, so Disarm does nothing; Slime Skin is cured after the fight.
 - **Monsters that rarely come in numbers** (David, 2026-12-25): thirteen that hold, paralyze or petrify, listed in `simulator/data/groups.json`. They come in groups or as followers only two steps of DL or more below the Primary DL. Three of them later moved to the next list. **From dungeon level 8 the others never come in numbers** (David, 2026-12-26): only alone, or as a boss. **And never more than 2 at once** (David, 2026-12-27): the rule had set when they come in numbers, not how many, and up to 5 Priests came together on dungeon levels 5 and 6. With both rules those of DL 5 and more (Mummy, Basilisk, War Priest, Gorgon) never come in numbers at all. The Templar never does, at any level (David, same day).
 - **Monsters that only come alone** (David, 2026-12-25): 85, in the same file, and the Aboleth (Claude's addition). When a DL has no monster for a group, a boss of that DL with followers comes instead (David), with the group room's treasure. Followers with the same gap come from the nearest lower DL (Claude's choice). See `docs/monster-suggestions.md`.
