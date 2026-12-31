@@ -1,1 +1,7 @@
-{}
+{
+  "Dryad": {"dl": 2, "saves": {"death": 13, "item": 17, "petri": 13, "blast": 15, "spell": 18}},
+  "Pink Horror": {"dl": 3, "options": [[{"count": 2, "name": "claw", "hit": 4, "ranged": false, "dice": [[1, 6]], "flat": 0}], [{"count": 1, "name": "fire bolt", "hit": 4, "ranged": true, "dice": [[3, 6]], "flat": 0, "other": {"0": "fire"}}]]},
+  "Invisible Stalker": {"dl": 7, "saves": {"death": 11, "item": 15, "petri": 11, "blast": 13, "spell": 15}},
+  "Flamer of Tzeentch": {"dl": 7},
+  "Beast of Nurgle": {"dl": 8, "saves": {"death": 9, "item": 10, "petri": 9, "blast": 10, "spell": 9}, "options": [[{"count": 2, "name": "tentacle", "hit": 9, "ranged": false, "dice": [[2, 8]], "flat": 3}]]}
+}

@@ -76,6 +76,14 @@ test("Flyby: a Peryton dives again, and flyers get past the front line, without 
   }
 });
 
+test("Daemonettes with the front line full slip past it without opportunity attacks", () => {
+  for (const seed of [2, 3, 4, 5]) {
+    const { log, stats } = brawl(Array.from({ length: 9 }, () => by("Daemonette")), seed);
+    expect(stats.trick.uses[abilityId("Daemonette", "Slips Away")], `${seed}`).toBeGreaterThan(0);
+    expect(log, `${seed}`).not.toContain("gets an opportunity attack");
+  }
+});
+
 test("under a low ceiling flying monsters fight on the ground: no dives, and no Flyby (David)", () => {
   // Nobody can fly off, so nobody gets to strike at whoever does, and the dive's extra damage never comes.
   const perytons = (high: boolean) => brawl(Array.from({ length: 4 }, () => by("Peryton")), 2, 2, {}, high);
