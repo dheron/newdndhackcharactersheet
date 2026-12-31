@@ -4,11 +4,11 @@ Changes David decides on while testing in the dungeon simulator that the Monster
 
 ## Waiting for the manual
 
-DL, XP and gold only (David, 2026-12-30). Nothing else in the stat blocks changes.
+DL, XP and gold only (David, 2026-12-30; Annis Hag confirmed at DL 9 on 2026-12-31, after the manual gave her DL 8, HP 72 and bite 1d12, which stay). Nothing else in the stat blocks changes.
 
 | Monster | DL | XP | Gold |
 |---|---|---|---|
-| Annis Hag | 7 to 9 | 1,300 | 2,150 gp |
+| Annis Hag | 8 to 9 | 1,300 | 2,150 gp |
 | Fomorian | 10 to 11 | 2,200 | 4,850 gp |
 | Keeper of Secrets | 15 to 16 | 6,200 | 36,500 gp |
 | Lord of Change | 17 to 20 | 11,200 | 66,000 gp |
