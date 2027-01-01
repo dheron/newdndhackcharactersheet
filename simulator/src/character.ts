@@ -428,7 +428,7 @@ export function levelIn(c: Character, cls: ClassName): number {
   return i < 0 ? 0 : c.levels[i]!;
 }
 /** The best of its classes in one column. Extra Attack and Cleave from two classes do not add up. */
-function most(c: Character, column: "attack" | "attacks" | "cleaveDl" | "backstab"): number {
+export function most(c: Character, column: "attack" | "attacks" | "cleaveDl" | "backstab"): number {
   let top = CLASS_TABLES[c.classes[0]!][column][c.levels[0]! - 1]!;
   for (let i = 1; i < c.classes.length; i++) top = Math.max(top, CLASS_TABLES[c.classes[i]!][column][c.levels[i]! - 1]!);
   return top;

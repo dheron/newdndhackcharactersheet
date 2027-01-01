@@ -2,7 +2,7 @@
 // Positions are a front line and a back line. This is the party's side; the monsters' side is in foes.ts.
 import { GLOBE_STOPS, ABILITIES, C, HEX_NAMES, type Effect } from "./abilities";
 import { CALM, F, FAR, FLACCID, IDLE, OUTSIDERS, MAMMALS, gripNames, type Control, type Grip, type Guard } from "./control";
-import { canPoint, bookFor, levelIn, burnDie, ownAttack, wearWeapon, type Character, type Running, type Weapon } from "./character";
+import { canPoint, bookFor, levelIn, most, burnDie, ownAttack, wearWeapon, type Character, type Running, type Weapon } from "./character";
 import { LIMP, OUT, PINNED, SHAKY, check, clear, cure, mends, reachable, release, save } from "./conditions";
 import { MonsterSide, SHIELD, levelOf, sourceOf, type Foe, type Log, share } from "./foes";
 import { beheads, type Found, type Gear } from "./magic";
@@ -363,6 +363,8 @@ export class Fight extends MonsterSide {
       }
       if (c.dead && !revive) return 1;
       if (!c.dead && !c.stone) c.hp > 0 ? up++ : down++;
+      // Friends under the enemy's control are no help: their hit points do not count (David).
+      if (c.state & C.DOMINATED) continue;
       // A Druid in a beast's form still has its own hit points underneath.
       const own = c.shape?.own ?? c;
       hp += own.hp;
@@ -670,18 +672,22 @@ export class Fight extends MonsterSide {
     return Math.min(0.95, Math.max(0.05, (21 + w.hit + (w === c.main && !w.item ? c.honed : 0) - this.acOf(f)) / 20));
   }
 
-  /** An ally who is free wakes someone asleep or spellbound. */
+  /** An ally who is free wakes someone asleep or spellbound, or slaps whoever a Dryad has charmed (David). */
   private tendSleepers(party: Character[]): void {
     for (const c of party) c.waker = null;
     for (const t of party) {
-      if (t.hp <= 0 || !t.state || !t.ails.some((a) => a.ail.shake || a.ail.urge)) continue;
-      const c = party.find((x) => x.hp > 0 && !x.pet && !x.lost && x.casting < 0 && !party.some((y) => y.helper === x || y.waker === x));
+      if (t.hp <= 0 || !t.state || !t.ails.some((a) => a.ail.shake || a.ail.urge || (a.ail.jars && t.hp > 1))) continue;
+      const c = party.find((x) => x !== t && x.hp > 0 && !x.pet && !x.lost && x.casting < 0 && !party.some((y) => y.helper === x || y.waker === x));
       if (c) t.waker = c;
     }
   }
   private shake(c: Character, party: Character[]): boolean {
-    const t = party.find((x) => x.waker === c && x.ails.some((a) => a.ail.shake || a.ail.urge));
+    const t = party.find((x) => x.waker === c && x.ails.some((a) => a.ail.shake || a.ail.urge || a.ail.jars));
     if (!t) return false;
+    if (!t.ails.some((a) => a.ail.shake || a.ail.urge)) {
+      this.slap(c, t);
+      return true;
+    }
     if (!t.ails.some((a) => a.ail.shake)) {
       const free = cure(t, (a) => !!a.ail.urge && this.unsung(t, a, "all"));
       if (this.L) this.L(`    ${c.build.name} shakes ${t.build.name}, who ${free ? "comes to its senses" : "is still charmed"}`);
@@ -690,6 +696,20 @@ export class Fight extends MonsterSide {
     cure(t, (a) => !!a.ail.shake);
     if (this.L) this.L(`    ${c.build.name} shakes ${t.build.name} awake`);
     return true;
+  }
+  /** Unarmed attacks for 1 damage each, as every wound gives a new save against the charm (David). Nobody is slapped down to 0. */
+  private slap(c: Character, t: Character): void {
+    const hit = most(c, "attack") + c.bonuses.meleeHit - c.weak;
+    for (let k = c.attacks; k > 0 && t.hp > 1; k--) {
+      const a = t.ails.find((x) => x.ail.jars);
+      if (!a?.by) return;
+      const r = this.dice.d(20);
+      const lands = r === 20 || (r > 1 && r + hit >= defence(t));
+      if (this.L) this.L(`    ${c.build.name} ${lands ? "slaps" : "tries to slap"} ${t.build.name}`);
+      if (!lands) continue;
+      this.injure(a.by, t, 1, a.src, "slap");
+      if (this.L) this.L(`    ${t.build.name} ${t.ails.includes(a) ? "is still charmed" : "comes to its senses"}`);
+    }
   }
 
   /** Confused or dominated: attacks on an ally, or for the confused on whoever is near. */

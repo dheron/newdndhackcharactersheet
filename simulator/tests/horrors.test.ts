@@ -116,6 +116,34 @@ test("whoever a Dryad charms fights for her until she dies, with a new save for 
   expect(c.state & C.DOMINATED).toBe(0);
 });
 
+test("friends slap whoever a Dryad has charmed, for 1 damage and a new save each time (David)", () => {
+  const party = [saves(hero(), 99), saves(hero(), -99)];
+  const { lines } = watch([{ name: "Dryad" }], party);
+  expect(count(lines, / slaps /)).toBeGreaterThan(0);
+  expect(count(lines, / takes 1 \(slap\)/)).toBe(count(lines, / slaps /));
+  expect(lines.filter((l) => /\(slap\)/.test(l) && !/ takes 1 /.test(l))).toEqual([]);
+  // Whoever always makes the save comes round at the first slap, and nobody is slapped down to 0.
+  const easy = [saves(hero(), 99), saves(hero(), 99)];
+  const turned = watch([{ name: "Dryad" }], easy, (f, l) => {
+    if (/uses Charm/.test(l)) for (const c of f.party) saves(c, 99);
+    if (/is dominated/.test(l)) for (const c of f.party) saves(c, -99);
+  }).lines;
+  expect(count(turned, / slaps /)).toBe(1);
+  expect(count(turned, /comes to its senses/)).toBe(1);
+  const frail = [saves(hero(), -99), saves(hero("fighter-great", { hp: 1, maxHp: 1e6 }), 99)];
+  expect(watch([{ name: "Dryad" }], frail).lines.filter((l) => /\(slap\), 0 hp/.test(l))).toEqual([]);
+});
+
+test("the hit points of charmed friends do not keep the party in a fight (David)", () => {
+  const f = new Fight(new Dice(), true) as unknown as Inner & { wantsOut(p: Character[]): number };
+  const party = [hero("fighter-great", { hp: 40, maxHp: 100 }), hero("fighter-great", { hp: 100, maxHp: 100 }), hero("fighter-great", { hp: 100, maxHp: 100 })];
+  expect(f.wantsOut(party)).toBe(-1);
+  for (const c of party.slice(1)) c.state = C.DOMINATED;
+  expect(f.wantsOut(party)).toBe(2);
+  party[0]!.hp = 60;
+  expect(f.wantsOut(party)).toBe(-1);
+});
+
 test("a Salamander's coils crush and burn, and its tail is busy meanwhile", () => {
   const weak = hero("fighter-great", { scores: { ...hero().scores, STR: 1 } });
   let tails = 0;
