@@ -1,5 +1,7 @@
 # Encounter guidelines: a proposal
 
+**Not to be used for anything unless David explicitly says so. He does not like it as it is (2027-01-02).**
+
 For David, 2027-01-02. A proposal by Claude, nothing decided. It is for the gap in the Dungeon Master's Guide under "Encounter building". These are guidelines: nothing here says what a DM may or may not run.
 
 Each point says where it comes from: **David** (his docs or rulings), **measured** (the simulator), or **Claude** (a judgement, not tested).
